@@ -1,0 +1,280 @@
+# V0.6.1-alpha Topic 状态协议
+
+## 位置与职责
+
+每个学习主题使用一个机器可读状态文件：
+
+```text
+<learn-root>/topics/<topic-id>/state.json
+```
+
+它是该 Topic 的进度、调度、优先级、下一动作和轻量 evidence index 的唯一事实源。全局 `index.json` 只索引 Topic；`OVERVIEW.md` 保存 Topic 当前总览；`notes/<concept-id>.md` 保存 Concept 当前知识；`practice/` 与 `reviews/` 保存证据。它们不得互相复制成冲突的进度表。
+
+所有持久路径相对 `.learn/`，使用 `/` 分隔。完整发现与 Topic 索引规则见 [INDEX_SCHEMA.md](INDEX_SCHEMA.md)，Topic 总览见 [OVERVIEW_SCHEMA.md](OVERVIEW_SCHEMA.md)，Concept Note 规则见 [NOTE_SCHEMA.md](NOTE_SCHEMA.md)，旧数据升级见 [MIGRATION.md](MIGRATION.md)。
+
+## 参考结构
+
+```json
+{
+  "schema_version": "0.6.1-alpha",
+  "topic": "LangGraph",
+  "slug": "langgraph",
+  "category": "ai",
+  "target": {
+    "outcome": "理解完整核心链并跑通包含 State、Node、Edge、Routing 的最小 Graph",
+    "context": "求职与项目原型",
+    "constraints": []
+  },
+  "created_at": "2026-08-25T10:00:00+08:00",
+  "updated_at": "2026-08-25T14:30:00+08:00",
+  "current_mode": "select",
+  "survey": {
+    "source_verification": {
+      "status": "done",
+      "checked_at": "2026-08-25",
+      "sources": [
+        {
+          "title": "LangGraph official documentation",
+          "url": "https://docs.langchain.com/oss/python/langgraph/overview",
+          "kind": "official_docs"
+        }
+      ]
+    },
+    "conceptual_preload_status": "done",
+    "prototype_status": "passed",
+    "prototype_kind": "runnable-code",
+    "prototype_path": "topics/langgraph/prototype",
+    "blocking_issue": null,
+    "knowledge_map_status": "ready",
+    "completed_at": "2026-08-25T10:55:00+08:00"
+  },
+  "overview_path": "topics/langgraph/OVERVIEW.md",
+  "concepts": [
+    {
+      "id": "state",
+      "name": "State",
+      "area": "core-flow",
+      "plain_language": "工作流运行过程中由各节点共享和更新的数据",
+      "exposure": "seen",
+      "priority": "high",
+      "priority_reason": "贯穿节点输入、输出和路由，是后续知识的基础",
+      "learning_cost": "low",
+      "value_signals": {
+        "career": "high",
+        "project": "high",
+        "interview": "high",
+        "dependency": "high"
+      },
+      "selected_depth": "interview",
+      "learning_status": "working",
+      "confidence": "unknown",
+      "note_path": "topics/langgraph/notes/state.md",
+      "last_practice": null,
+      "practice_outcome": null,
+      "last_review": null,
+      "important_errors": [],
+      "review_schedule": {
+        "eligible": true,
+        "last_review_at": null,
+        "next_review_on": "2026-08-26",
+        "interval_days": 1,
+        "last_result": null
+      }
+    },
+    {
+      "id": "superstep",
+      "name": "Superstep",
+      "area": "runtime-internals",
+      "plain_language": "底层运行时把一批可并行节点组织成一个执行轮次的方式",
+      "exposure": "seen",
+      "priority": "defer",
+      "priority_reason": "当前最小项目不依赖其内部细节",
+      "learning_cost": "high",
+      "value_signals": {
+        "project": "low",
+        "interview": "low",
+        "dependency": "low"
+      },
+      "selected_depth": "none",
+      "learning_status": "deferred",
+      "confidence": "unknown",
+      "note_path": null,
+      "last_practice": null,
+      "practice_outcome": null,
+      "last_review": null,
+      "important_errors": [],
+      "review_schedule": null
+    }
+  ],
+  "deferred_topics": ["superstep"],
+  "completed_deep_dives": [
+    {
+      "concept_id": "state",
+      "depth": "interview",
+      "scope": "State 的作用、更新语义、项目用法与常见面试点；不含运行时源码",
+      "completed_at": "2026-08-25T11:20:00+08:00"
+    }
+  ],
+  "weak_areas": [],
+  "practice_records": [],
+  "review_records": [],
+  "pending_review": null,
+  "next_action": {
+    "skill": "learn-practice",
+    "concept_id": "state",
+    "request": "修改现有 Graph，让两个节点对同一列表安全聚合",
+    "reason": "用真实代码检验 State 更新语义"
+  }
+}
+```
+
+## 通用枚举
+
+| 字段 | 允许值 |
+|---|---|
+| `current_mode` | `survey`, `select`, `explain`, `practice`, `review` |
+| `source_verification.status` | `not_started`, `done`, `blocked`, `not_applicable` |
+| `conceptual_preload_status` | `not_started`, `done` |
+| `prototype_status` | `not_started`, `prepared`, `running`, `passed`, `blocked`, `not_applicable` |
+| `knowledge_map_status` | `not_started`, `ready` |
+| `exposure` | `unseen`, `seen` |
+| `priority` | `high`, `medium`, `low`, `defer` |
+| `learning_cost` | `low`, `medium`, `high` |
+| `selected_depth` | `none`, `quick`, `interview`, `deep` |
+| `learning_status` | `unseen`, `seen`, `working`, `strong`, `weak`, `deferred` |
+| `confidence` | `unknown`, `low`, `medium`, `high` |
+| `practice_outcome` | `passed`, `partial`, `blocked`, `not_verified`, or `null` |
+| Review 题目结果 | `correct`, `partial`, `incorrect`, `unknown` |
+| Concept 调度结果 | `strong`, `partial`, `incorrect`, `unknown`, or `null` |
+
+展示时，`priority` 映射为：`high` → 🔥 HIGH，`medium` → ⭐ MEDIUM，`low` → ○ LOW，`defer` → ⏸ DEFER。
+
+## Topic 与 Value Triage
+
+- `category` 使用粗粒度分类；不建立深层 taxonomy。
+- `target.outcome` 是可观察结果，不是宽泛课程标题。`target.context` 可用于项目、职业、日常、考试或其他真实场景，不强制技术求职语义。
+- 每个 Concept 都必须有 `priority`、`priority_reason` 和 `learning_cost`。
+- `value_signals` 是可扩展对象，值优先使用 `high / medium / low`，但 signal 名由 Topic 决定：
+
+  ```json
+  { "project": "high", "interview": "high", "dependency": "high" }
+  ```
+
+  ```json
+  { "daily_use": "high", "career": "high", "exam": "low" }
+  ```
+
+不得强制英语、数学或其他非编程 Topic 填写 `project`、`interview`。V0.5 的 `project_value / interview_value / dependency_value` 是迁移后可保留的 legacy 字段；V0.6.1 新写入以 `value_signals` 为准。
+
+## Concept Note 与 Evidence 索引
+
+- `overview_path` 仅在 Topic `OVERVIEW.md` 已成功创建后写入固定的 `topics/<slug>/OVERVIEW.md`，否则为 `null`。它只是路径，不复制总览正文或进度。新 Topic 完成有效 Survey 后必须创建；0.6 历史 Topic 允许为 `null` 并采用 Lazy Backfill。
+- `note_path` 仅在对应 Note 已成功创建后写入，否则为 `null`。
+- `note_path` 永远指向 `notes/<concept-id>.md` 的 canonical current Note，不得指向 `notes/_archive/`；默认 Review 不读取 archive。
+- `practice_records` 只保留日期、相对路径、concept ID、练习类型和粗粒度结果。
+- `review_records` 只保留日期、相对路径、covered concept IDs、模式和粗粒度结果。
+- `important_errors` 是重要误解或真实 Bug 的压缩对象数组。更新时先读旧数组，去除同一错误的完全重复项后追加；不得覆盖已有内容。
+- 完整文件、日志、题目和原答放在 `practice/` 或 `reviews/`，不塞进 JSON。
+
+参考轻量记录：
+
+```json
+{
+  "date": "2026-08-25",
+  "path": "topics/langgraph/reviews/2026-08-25-1400-due-review.md",
+  "covered_concepts": ["state", "routing"],
+  "mode": "due",
+  "result": "partial"
+}
+```
+
+## Spaced Review Schedule
+
+只有值得长期记忆的 Concept 才设置非空 `review_schedule`。默认排除 `priority: low/defer`、`exposure: unseen` 与 `learning_status: deferred/unseen`；用户可以明确把某个 Concept 纳入或移出。
+
+首次进入调度时：
+
+```json
+{
+  "eligible": true,
+  "last_review_at": null,
+  "next_review_on": "<真实次日日期>",
+  "interval_days": 1,
+  "last_result": null
+}
+```
+
+日期使用本地 `YYYY-MM-DD`，Review 时间使用带时区 ISO 8601。阶梯为：
+
+```text
+1 → 3 → 7 → 14 → 30 → 60 天
+```
+
+统一评估后按 Concept 的真实表现调整：
+
+- `strong`：前进到下一个更长间隔，60 天封顶；
+- `partial`：当前间隔不超过 3 天时保持，否则退回一个阶梯；
+- `incorrect / unknown`：回到 1 天；
+- `next_review_on = 本次真实 Review 日期 + 新 interval_days`。
+
+这是粗粒度调度，不记录记忆强度百分比或遗忘概率。Explain/Practice 可以初始化 eligibility 和首次日期，但只有 Review 表现推进或缩短阶梯。
+
+## Due Review 批次
+
+扫描所有未归档 Topic 后，只选择 `next_review_on <= today` 且仍 eligible 的 Concept。paused/completed Topic 仍可复习，archived Topic 排除。默认 5 个，单批最多 7 个。排序固定为：
+
+1. `learning_status: weak` 或上次 `incorrect/unknown`；
+2. `priority: high`；
+3. 逾期天数更长；
+4. Topic ID、Concept ID 作为稳定 tie-breaker。
+
+积压数量只展示总数与本批剩余数，不在一轮塞入全部。辅助命令：
+
+```text
+python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit 5
+```
+
+## Pending Review 与跨会话恢复
+
+阶段 A 出题后，在 `reviews/` 创建 evidence 草稿，保存题目与真实开始时间，并写入：
+
+```json
+{
+  "batch_id": "2026-08-25-1400-due",
+  "mode": "due",
+  "status": "awaiting_answers",
+  "path": "topics/langgraph/reviews/2026-08-25-1400-due-review.md",
+  "covered_concepts": ["state", "routing"],
+  "started_at": "2026-08-25T14:00:00+08:00"
+}
+```
+
+新聊天可据此重新展示同一题组。跨 Topic 的 due 批次使用同一 `batch_id`，但每个 Topic 保存自己的 evidence 文件与 `pending_review`，避免证据串 Topic。收到答案后先原样追加到 evidence，再评分；评分完成后将 `pending_review` 清空。
+
+## 时间、结构化更新与写入频率
+
+1. 所有时间取自执行环境的真实时钟。没有可靠时钟时说明阻塞，不写示例或猜测时间。
+2. 更新前解析完整 JSON，在内存中做局部修改，保留未知字段；使用原子写入或等价安全方式，写后重新解析。
+3. `updated_at` 只在该 Topic 确有持久数据变化时更新；只访问 Topic 不更新它。
+4. 只在阶段里程碑写入：START 完成/阻塞、Explain Scope 完成、Practice 建立等待状态或得到真实结果、Review 出题等待或统一评分完成。
+5. 阶段收尾顺序为：按需写 Overview、Note 或 Evidence → 一次 state 更新 → 一次 index 同步。START 只在完整面向用户流程结束后写一次 Overview；Explain/Practice/Review 只在有实质变化时最小更新，不在教学正文中频繁维护文件。
+6. `last_practice: passed` 或 `learning_status: strong` 必须来自读取真实修改并运行相关文件/测试的证据。只看到用户粘贴的“已通过”文本时，使用 `not_verified` 或请求访问实际文件，不能判通过。
+
+## 更新责任
+
+- `learn-start`：初始化 Topic、Survey、Knowledge Map、Triage、Overview、category 和 next action，并注册 index。
+- `learn-explain`：更新 selected depth、deep-dive 记录、Note path、必要的首次复习调度和 next action；有实质变化时最小更新 Overview。
+- `learn-practice`：根据真实文件/运行证据更新 practice evidence、状态、重要错误、Note 和 next action；仅在 Prototype 或核心链实质变化时更新 Overview。
+- `learn-review`：管理 pending evidence、保存原答、统一评估、更新 schedule/weak areas/Review index，并压缩重要误解到当前主 Note；archive 不参与默认 Review。
+- `learn-hub`：管理 Topic index、激活与恢复；可为完成 Survey 的历史 Topic 做一次证据化 Overview Lazy Backfill，但不改 Concept 学习判断。
+
+## 一致性规则
+
+1. `topic`、`slug`、`category`、`schema_version`、`created_at`、`updated_at` 必须存在；时间必须可解析且包含时区。
+2. `slug` 与目录名一致；`concept.id` 在 Topic 内唯一，使用稳定 kebab-case。
+3. `deferred_topics` 只引用存在的 concept ID，且相应 Concept 应为 `deferred`。
+4. `weak_areas`、`completed_deep_dives[].concept_id`、`next_action.concept_id` 和 evidence covered IDs 若非空，只引用存在的 concept ID。
+5. `overview_path`、`note_path`、Prototype、Practice、Review 路径必须是 `.learn/` 内的安全相对路径；记录为非空时目标应存在。`overview_path` 固定指向本 Topic 的 `OVERVIEW.md`，`note_path` 不得指向 `_archive/`。
+6. eligible schedule 的 `interval_days` 只能是 `1/3/7/14/30/60`，`next_review_on` 必须是合法日期。
+7. 不使用精确数值 confidence；被动阅读不能自动标记 `strong`。
+8. 更新后运行标准 JSON 解析；需要完整审计时运行 `learning_data.py validate`。

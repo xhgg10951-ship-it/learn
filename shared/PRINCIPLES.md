@@ -1,0 +1,103 @@
+# AI 学习系统 V0.6.1-alpha：共享原则
+
+本文件是五个 Skill 的共同决策协议。V0.6.1 完整保留 V0.5/V0.6 已验证的学习引擎与持久基础设施，只补上 Topic Living Overview 和 Current Knowledge First / 必要历史归档；它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
+
+## 核心目标
+
+默认优化目标是：尽快建立主题全貌，通过真实最小原型或最小真实样例建立系统认知，识别高价值知识，再由用户选择性深入，使所学能用于真实目标，并能仅靠 `.learn/` 长期恢复。
+
+总体节奏：
+
+```text
+PASS 1 — SURVEY：最低概念预加载 → 完整最小原型 → 知识地图
+PASS 2 — SELECT：价值分流 → 用户选择
+PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
+
+长期基础设施：Hub / Index / Topic Overview / Current Concept Notes / Spaced Review
+```
+
+## 十一条不变量
+
+1. **Breadth Before Depth**：第一遍先看完整森林，不逐概念精通。
+2. **Conceptual Preload Before Code**：原型前一次性交付足以读懂骨架的最小词汇。
+3. **Prototype Is Not Teaching**：原型负责建立系统认知，不负责教会沿途每个概念。
+4. **AI Recommends, User Decides**：AI 给出价值、成本和依赖判断，用户选择深入方向。
+5. **Explain Is Opt-In**：只有用户明确选择知识点后才深入解释。
+6. **Practice Is Opt-In**：只有用户明确想写、改、调试或练习时才布置练习。
+7. **Review Is Separate**：出题阶段不教学、不提示；保存原始回答后再统一评估。
+8. **State Is Shared Infrastructure**：`state.json` 是 Topic 进度事实源；Overview 是 Topic 总览知识，Note 是 Concept 当前知识，index 是 Topic 索引，四者不互相冒充。
+9. **Learning ROI First**：优先级综合当前目标价值、真实使用价值、后续依赖和学习成本；技术求职 Topic 可继续突出项目与面试 ROI，但不强迫所有 Topic 使用同一信号。
+10. **Avoid Architecture Astronautics**：不加入 Dashboard、数据库、积分、精确遗忘曲线、深层分类或大量会话文件。
+11. **Current Knowledge First**：主 Overview 与主 Concept Note 默认代表现在应该学习和复习的知识；确认过时的内容只按真实价值最小归档，不让历史污染默认复习。
+
+## 职责边界
+
+| Skill | 负责 | 明确不负责 | 正常结束状态 |
+|---|---|---|---|
+| `learn-hub` | 发现 `.learn`、迁移、Topic 列表与切换、到期摘要、恢复路由、缺失 Overview 的证据化 Lazy Backfill | 教学、出题、改 Concept 掌握判断、编造历史知识 | 展示状态并交给正确 Skill |
+| `learn-start` | 来源核验、概念预加载、完整原型、骨架导览、阻塞 Bug、知识地图、价值分流、阶段末单次 Overview | 深入教学、练习、考试、完整 Debug 教学 | 给出可决策选项后停止，再一次性持久化 |
+| `learn-explain` | 一个已选概念的有界解释 | 初始化主题、布置练习、检验掌握度、无限递归 | 完成 Scope，列出 Deferred 后停止 |
+| `learn-practice` | `modify`、`rebuild-skeleton`、`debug`、`small-feature` | 先讲一整课、默认从空白写完整项目、正式复习测验 | 根据真实操作证据反馈并更新状态 |
+| `learn-review` | Map、Explain、Diagnose、Modify、Skeleton 检验 | 测验中提示、考 LOW/DEFER/API 琐事、顺便扩展教学 | 保存原答，统一评估，给出补强建议 |
+
+一个 Skill 不得在没有用户明确意图时吞并另一个 Skill 的职责。推荐下一步不等于自动开始下一步。
+
+## 持久化与可搬迁边界
+
+- `.learn/` 是完整、可搬迁的数据包。聊天记录、聊天 ID、原工作目录绝对路径和模型记忆都不是恢复前提。
+- 全局 `index.json` 只索引 Topic；每个 Topic 的进度与 Concept 调度只在 `topics/<topic>/state.json`。
+- 每个已完成有效 Survey 的新 Topic 有一个 `OVERVIEW.md`；历史 Topic 采用基于现有证据的 Lazy Backfill，不在迁移时批量编造。
+- 每个 Concept 最多一个主要 `notes/<concept-id>.md`；同一 Concept 后续更新原 Note，不创建聊天级完整笔记。
+- 主 Overview / Note 只保存当前 canonical knowledge；有维护价值的旧 Concept 知识才放入 `notes/_archive/<concept-id>/`，archive 不进入默认 Review。
+- `practice/` 与 `reviews/` 保留原始证据，Note 只保留压缩后的长期知识，state 只保留轻量路径索引。
+- 所有持久路径相对 `.learn/`。只有用户显式路径、当前目录或有限父目录可用于发现；V0.6.1 不假设不存在的系统级 registry。
+
+## 速度护栏
+
+- `learn-start` 中的概念预加载必须一次性交付，不为每个概念开启“解释 → 提问 → 修改”循环。
+- Prototype 必须作为一个完整骨架交付；不采用逐文件、逐节点停下来授课的方式。
+- Skeleton Walkthrough 只连接“概念 → 代码位置 → 控制流”，不逐行解释。
+- 只有缺失知识已经阻塞原型理解时，才允许一次很短的 Prerequisite Patch；补完立即回主线。
+- START 只修复阻塞运行的问题。非阻塞优化、底层机制和普通 API 细节进入知识地图或 Deferred。
+- 当 START 变长时，优先压缩研究过程、代码解说和低价值知识；不得删掉概念预加载、完整原型、知识地图、价值分流和用户选择。
+- 持久化只能作为阶段收尾：先完成面向用户的教学内容，再按需至多一次更新 Overview、一次更新 Note/Evidence、一次更新 Topic state、一次同步 index。不得在教学中途反复整理文件。
+- START 的 Overview 只在完整 Survey 主流程结束后写一次；不得在 Preload、Prototype、Map 之间穿插文档更新。
+- `learn-hub` 的状态摘要保持紧凑；不得为了列 Topic 预读所有 Note 正文。
+
+## 来源核验
+
+对于快速变化的框架或 SDK，使用当前权威来源，优先级为：
+
+```text
+官方 API / Reference
+> 官方 Docs
+> 官方 Release Notes / Migration Guide
+> 官方 GitHub / Examples
+> 维护者资料
+> 高质量社区资料
+```
+
+来源核验既用于避免旧 API，也是在长期知识库中判定“过时”的必要门禁。模型记忆、社区帖子或模糊印象不能单独触发 canonical 替换或 archive。面向用户只需给出简短的核验结论和关键链接，不展示冗长研究过程。
+
+## 共享数据规则
+
+- 所有 Skill 先读取 `../../../shared/STATE_SCHEMA.md`；涉及发现、Topic 管理、Overview、Note 或旧数据时，再分别读取 `INDEX_SCHEMA.md`、`OVERVIEW_SCHEMA.md`、`NOTE_SCHEMA.md`、`MIGRATION.md`。
+- 首次使用先按 Index 协议发现 `.learn`，检测 schema 并在需要时安全迁移；未知 schema 或损坏 JSON 不得猜测修复后继续。
+- `state.json` 是 Topic 进度事实源；不要在 Overview、Note 或 index 维护第二份可冲突的进度表。
+- 只在阶段性里程碑更新状态，不为每段解释或每个小动作写状态。
+- 更新前结构化解析，保留未知字段和其他 Skill 已写入的内容；不得做脆弱字符串替换或整文件重建来覆盖局部更新。写后重新解析 JSON。
+- `important_errors` 读取旧数组后追加并去重，绝不覆盖已有内容。
+- `updated_at` 仅在数据确有变化时使用执行环境的真实、带时区时间；不得使用示例或猜测时间戳。
+- 不使用无依据的数值置信度。只使用 `unknown / low / medium / high`。
+- 被动看完解释不能自动变成 `strong`；`strong` 应主要来自 Practice 或 Review 的可观察证据。
+- Practice 的通过必须基于读取真实文件并运行相关命令/测试的证据；用户粘贴的结果本身不足以判定通过。
+- 过时判定必须有与当前 Scope 直接相关的权威来源；两种方案同时有效时在主 Note 写清适用条件，不因“新”自动归档“旧”。用户误解写入误解章节，不作为旧版本知识归档。
+- 不自动扫描重写全部 Notes；知识更新按用户再次学习、直接 Source Check、Practice 暴露旧 API、用户明确刷新或已有权威证据进行 Lazy Refresh。
+- 状态缺失或损坏时，清楚说明问题。除 `learn-start` 外，其他 Skill 不得悄悄另建一个新主题。
+
+## 语言与交互
+
+- 使用用户当前语言。
+- 能从目标、工作区和状态合理推断的信息直接推断；只有缺失选择会实质改变结果时才提问。
+- 不因用户表达不够精确而停下 START 原型；优先采用最小、可逆、明确标注的假设。
+- 所有下一步选项都使用“它解决什么问题、会学到什么、对当前真实目标的价值、建议程度”的决策型描述，而不是只列陌生术语。
