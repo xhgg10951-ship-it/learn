@@ -1,6 +1,6 @@
-# AI 学习系统 V0.6.1-alpha：共享原则
+# AI 学习系统 V0.6.2-alpha：共享原则
 
-本文件是五个 Skill 的共同决策协议。V0.6.1 完整保留 V0.5/V0.6 已验证的学习引擎与持久基础设施，只补上 Topic Living Overview 和 Current Knowledge First / 必要历史归档；它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
+本文件是五个 Skill 的共同决策协议。V0.6.2 完整保留 V0.6.1 已验证的教学引擎、Living Overview、Current Knowledge First 与 Archive，只补真实测试暴露的知识可用性和数据完整性缺口：Concept Note 可重新教学、Topic 可导航、跨 Topic 可做周总结、并发写入不静默丢数据。它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
 
 ## 核心目标
 
@@ -13,10 +13,10 @@ PASS 1 — SURVEY：最低概念预加载 → 完整最小原型 → 知识地�
 PASS 2 — SELECT：价值分流 → 用户选择
 PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 
-长期基础设施：Hub / Index / Topic Overview / Current Concept Notes / Spaced Review
+长期基础设施：Hub / Index / Topic Learning Map / 三部分 Current Concept Notes / Weekly Journal / Spaced Review
 ```
 
-## 十一条不变量
+## 十三条不变量
 
 1. **Breadth Before Depth**：第一遍先看完整森林，不逐概念精通。
 2. **Conceptual Preload Before Code**：原型前一次性交付足以读懂骨架的最小词汇。
@@ -25,18 +25,20 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 5. **Explain Is Opt-In**：只有用户明确选择知识点后才深入解释。
 6. **Practice Is Opt-In**：只有用户明确想写、改、调试或练习时才布置练习。
 7. **Review Is Separate**：出题阶段不教学、不提示；保存原始回答后再统一评估。
-8. **State Is Shared Infrastructure**：`state.json` 是 Topic 进度事实源；Overview 是 Topic 总览知识，Note 是 Concept 当前知识，index 是 Topic 索引，四者不互相冒充。
+8. **State Is Shared Infrastructure**：`state.json` 是 Topic 进度事实源；Overview 是 Topic 导航，Note 是 Concept 当前知识，Journal 是时间总结，index 是 Topic 索引，彼此不冒充。
 9. **Learning ROI First**：优先级综合当前目标价值、真实使用价值、后续依赖和学习成本；技术求职 Topic 可继续突出项目与面试 ROI，但不强迫所有 Topic 使用同一信号。
 10. **Avoid Architecture Astronautics**：不加入 Dashboard、数据库、积分、精确遗忘曲线、深层分类或大量会话文件。
 11. **Current Knowledge First**：主 Overview 与主 Concept Note 默认代表现在应该学习和复习的知识；确认过时的内容只按真实价值最小归档，不让历史污染默认复习。
+12. **Knowledge Must Remain Teachable**：Concept Note 的 Part A 用于快速恢复，Part B 保留有效教学路径，Part C 保存个人证据；持久化不能把解释压缩到只剩复习提纲。
+13. **Learning First, Persistence After**：先完整交付当前教学、练习或 Review 阶段，再一次性整理持久内容；不得回到“讲一点、写一点”的慢循环。
 
 ## 职责边界
 
 | Skill | 负责 | 明确不负责 | 正常结束状态 |
 |---|---|---|---|
-| `learn-hub` | 发现 `.learn`、迁移、Topic 列表与切换、到期摘要、恢复路由、缺失 Overview 的证据化 Lazy Backfill | 教学、出题、改 Concept 掌握判断、编造历史知识 | 展示状态并交给正确 Skill |
+| `learn-hub` | 发现 `.learn`、迁移、Topic 列表与切换、到期摘要、恢复路由、学习入口、Overview Lazy Backfill、用户触发的 Weekly 聚合 | 教学、出题、改 Concept 掌握判断、编造历史知识、自动日记 | 展示状态并交给正确 Skill |
 | `learn-start` | 来源核验、概念预加载、完整原型、骨架导览、阻塞 Bug、知识地图、价值分流、阶段末单次 Overview | 深入教学、练习、考试、完整 Debug 教学 | 给出可决策选项后停止，再一次性持久化 |
-| `learn-explain` | 一个已选概念的有界解释 | 初始化主题、布置练习、检验掌握度、无限递归 | 完成 Scope，列出 Deferred 后停止 |
+| `learn-explain` | 一个已选概念的有界解释，并提炼可复习的 Part A 与可重新学习的 Part B | 初始化主题、布置练习、检验掌握度、无限递归、聊天全文归档 | 完成 Scope，列出 Deferred 后停止 |
 | `learn-practice` | `modify`、`rebuild-skeleton`、`debug`、`small-feature` | 先讲一整课、默认从空白写完整项目、正式复习测验 | 根据真实操作证据反馈并更新状态 |
 | `learn-review` | Map、Explain、Diagnose、Modify、Skeleton 检验 | 测验中提示、考 LOW/DEFER/API 琐事、顺便扩展教学 | 保存原答，统一评估，给出补强建议 |
 
@@ -47,10 +49,14 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - `.learn/` 是完整、可搬迁的数据包。聊天记录、聊天 ID、原工作目录绝对路径和模型记忆都不是恢复前提。
 - 全局 `index.json` 只索引 Topic；每个 Topic 的进度与 Concept 调度只在 `topics/<topic>/state.json`。
 - 每个已完成有效 Survey 的新 Topic 有一个 `OVERVIEW.md`；历史 Topic 采用基于现有证据的 Lazy Backfill，不在迁移时批量编造。
+- Overview 中的 Learning Map 提供由浅入深的文本导航和真实 Note 链接；状态符号来自 state 快照，不成为第二份状态事实源。
 - 每个 Concept 最多一个主要 `notes/<concept-id>.md`；同一 Concept 后续更新原 Note，不创建聊天级完整笔记。
+- Concept 主 Note 只创建有内容的 Part A / B / C Section；Part B 保存有效教学链但不复制聊天。
 - 主 Overview / Note 只保存当前 canonical knowledge；有维护价值的旧 Concept 知识才放入 `notes/_archive/<concept-id>/`，archive 不进入默认 Review。
 - `practice/` 与 `reviews/` 保留原始证据，Note 只保留压缩后的长期知识，state 只保留轻量路径索引。
-- 所有持久路径相对 `.learn/`。只有用户显式路径、当前目录或有限父目录可用于发现；V0.6.1 不假设不存在的系统级 registry。
+- `journals/<ISO-year>/Wxx.md` 是全局跨 Topic 周总结，只由用户触发或 Hub 推荐后生成；不默认创建 Daily 或 Topic 周报。
+- 所有持久路径相对 `.learn/`。只有用户显式路径、当前目录或有限父目录可用于发现；V0.6.2 不假设不存在的系统级 registry。
+- 一次 Skill 入口确定稳定的 `session target topic`；后续读写始终使用该 ID。`index.active_topic` 只表示最近激活 Topic，不能在执行中把另一会话的切换解释成当前目标切换。
 
 ## 速度护栏
 
@@ -61,8 +67,10 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - START 只修复阻塞运行的问题。非阻塞优化、底层机制和普通 API 细节进入知识地图或 Deferred。
 - 当 START 变长时，优先压缩研究过程、代码解说和低价值知识；不得删掉概念预加载、完整原型、知识地图、价值分流和用户选择。
 - 持久化只能作为阶段收尾：先完成面向用户的教学内容，再按需至多一次更新 Overview、一次更新 Note/Evidence、一次更新 Topic state、一次同步 index。不得在教学中途反复整理文件。
+- Detailed Learning 复用本轮已经形成的解释、例子与结果，只做去重和教材化；不得为了写 Note 再做一轮完整研究或 Explain。
 - START 的 Overview 只在完整 Survey 主流程结束后写一次；不得在 Preload、Prototype、Map 之间穿插文档更新。
 - `learn-hub` 的状态摘要保持紧凑；不得为了列 Topic 预读所有 Note 正文。
+- Knowledge Tree 与 Weekly Journal 只在阶段末或 Hub 用户触发时维护，不进入教学主路径。
 
 ## 来源核验
 
@@ -81,13 +89,14 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 
 ## 共享数据规则
 
-- 所有 Skill 先读取 `../../../shared/STATE_SCHEMA.md`；涉及发现、Topic 管理、Overview、Note 或旧数据时，再分别读取 `INDEX_SCHEMA.md`、`OVERVIEW_SCHEMA.md`、`NOTE_SCHEMA.md`、`MIGRATION.md`。
+- 所有 Skill 先读取 `../../../shared/STATE_SCHEMA.md`；涉及发现、Topic 管理、Overview、Note、Weekly 或旧数据时，再分别读取 `INDEX_SCHEMA.md`、`OVERVIEW_SCHEMA.md`、`NOTE_SCHEMA.md`、`JOURNAL_SCHEMA.md`、`MIGRATION.md`。
 - 首次使用先按 Index 协议发现 `.learn`，检测 schema 并在需要时安全迁移；未知 schema 或损坏 JSON 不得猜测修复后继续。
 - `state.json` 是 Topic 进度事实源；不要在 Overview、Note 或 index 维护第二份可冲突的进度表。
 - 只在阶段性里程碑更新状态，不为每段解释或每个小动作写状态。
-- 更新前结构化解析，保留未知字段和其他 Skill 已写入的内容；不得做脆弱字符串替换或整文件重建来覆盖局部更新。写后重新解析 JSON。
+- JSON 更新使用 `learning_data.py commit-json` 或等价的“完整解析 → SHA-256 revision 检查 → 三方合并 → 原子写入 → 再解析”。保留未知字段和并发非冲突修改；不得字符串替换。
+- Note、Overview、Journal 修改前读取完整文件，使用 `inspect-markdown` / `merge-markdown` 按精确 Section 合并。目标 Section 已并发变化时停止并报告冲突；未知和用户章节不丢。
 - `important_errors` 读取旧数组后追加并去重，绝不覆盖已有内容。
-- `updated_at` 仅在数据确有变化时使用执行环境的真实、带时区时间；不得使用示例或猜测时间戳。
+- 所有系统时间调用 `learning_data.py time` 或在 `commit-json` 中使用 `{"$learn_time": "iso"}` / date token；不得接受用户、提示词、模型或示例指定的假时间。`updated_at` 只在数据确有变化时由 helper 写入。
 - 不使用无依据的数值置信度。只使用 `unknown / low / medium / high`。
 - 被动看完解释不能自动变成 `strong`；`strong` 应主要来自 Practice 或 Review 的可观察证据。
 - Practice 的通过必须基于读取真实文件并运行相关命令/测试的证据；用户粘贴的结果本身不足以判定通过。

@@ -1,30 +1,33 @@
-# V0.6.1-alpha Topic Living Overview 协议
+# V0.6.2-alpha Topic Living Overview 协议
 
 ## 角色与位置
 
-每个 Topic 长期维护一份人类可读总览：
+每个 Topic 长期维护一份人类可读导航：
 
 ```text
 <learn-root>/topics/<topic-id>/OVERVIEW.md
 ```
 
-它回答“几个月后重新打开这个 Topic，它是什么、解决什么问题、核心链是什么、我已深入到哪里”。它不是聊天记录、Session 日志、Concept Note 拼接、Review 历史或 `state.json` 的 Markdown 副本。
+它回答：
 
-数据职责保持分离：
+> 这个 Topic 的完整地图是什么？应该按什么顺序理解？哪些是前置？我学到哪里，下一步往哪走？
+
+它不是聊天记录、Session 日志、Concept Note 拼接、Review 历史或 `state.json` 的 Markdown 副本。
 
 ```text
-index.json                         → Topic 索引
-topics/<topic-id>/state.json       → 进度、调度、next action 与路径
-topics/<topic-id>/OVERVIEW.md      → 人类可读 Topic 当前总览
-topics/<topic-id>/notes/*.md       → 人类可读 Concept 当前深入知识
-practice/、reviews/                → 原始或可复现证据
+index.json                    → Topic Registry 与最近激活项
+topics/<id>/state.json        → 机器状态、调度、优先级、next action
+topics/<id>/OVERVIEW.md       → Topic 当前模型、由浅入深的 Learning Map 与导航
+topics/<id>/notes/*.md        → Concept 当前 Quick Review / Detailed Learning / Personal Evidence
+journals/                     → 跨 Topic 时间总结
+practice/、reviews/           → 原始或可复现证据
 ```
 
-OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`、`next_action`、`next_review_on` 或 due 数量。可以写“已深入 State”并链接 Note，但是否掌握仍以 `state.json` 为准。
+OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`、`next_action`、`next_review_on` 或 due 数量。知识树中的状态只是 `state.json` 的人类可读快照。
 
-## 紧凑结构
+## 推荐结构
 
-只创建有真实内容的章节，不为填模板编造内容：
+只创建有真实内容的章节：
 
 ```markdown
 # <Topic Name>
@@ -37,7 +40,11 @@ OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`
 
 ## 当前最小 Prototype / Authentic Example
 
-## 核心知识地图
+## 知识树 / Learning Map
+
+### 文本结构
+
+### Mermaid
 
 ## 高价值知识
 
@@ -50,78 +57,114 @@ OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`
 ## Sources
 ```
 
-- **核心链路**：使用紧凑数据流、关系图或适合该 Topic 的结构；非技术 Topic 不强迫使用代码流程。
-- **当前最小 Prototype / Authentic Example**：只写它是什么、相对 `.learn/` 的路径和它验证了什么；不复制完整代码或证据正文。
-- **核心知识地图**：只保留主要领域与核心 Concept，每项一句人话说明；不是完整课程目录。
-- **高价值知识**：只列当前最值得掌握的少量 Concept 及原因，不复制 Triage 的机器字段。
-- **已深入内容**：只列实际存在的 Living Note，并从 `OVERVIEW.md` 使用相对链接，例如 `[State](notes/state.md)`；不复制 Note 正文。
-- **重要变化 / 当前版本说明**：仅在版本、核心架构、推荐入口或适用条件确有重要变化时出现。
-- **Change Log**：只记录会解释当前总览为何变化的简短迁移事实，不保存完整旧课程。
-- **Sources**：只列真正支撑当前总览的权威来源。快速变化内容在实际核验时记录真实日期，例如 `verified 2026-08-25`；不得用文件更新时间冒充来源核验时间。
+- **核心链路**：紧凑说明主要数据流或因果链。
+- **Prototype / Authentic Example**：只写用途、相对路径与真实验证范围，不复制完整代码。
+- **知识树 / Learning Map**：由浅入深的概念结构、前置关系、Note 链接和轻量状态。
+- **高价值知识**：当前最值得掌握的少量 Concept 及原因，不复制全部 Triage 字段。
+- **已深入内容**：实际存在的主 Note 链接；不复制 Note 正文。
+- **Sources / Change Log**：只保存支撑当前总览的来源与必要迁移事实。
 
-## 新 Topic 的创建时机
+## 知识树 / Learning Map
+
+知识树是 V0.6.2 的导航补丁，不是第二套课程正文，也不是复杂知识图谱。它必须让用户打开 Overview 后立即看清“基础 → 进阶 → 工程/高级”的顺序，以及某个 Concept 在哪一层。
+
+### 文本 fallback 是必需的
+
+普通 Markdown 环境必须可读，例如：
+
+```markdown
+### 文本结构
+
+- ① 基础
+  - ✅ [函数](notes/function.md)
+  - 🟡 [作用域](notes/scope.md)
+- ② 函数进阶
+  - 🟡 [闭包](notes/closure.md)
+  - 🔥 ○ 装饰器（未深入）
+- ③ 工程能力
+  - ⏸ Typing（Deferred）
+```
+
+存在主 Note 的节点使用从 `OVERVIEW.md` 出发的相对链接。没有 Note 时只显示概念名和“未深入”等真实状态，不为树完整批量创建 Note。
+
+### Mermaid 是可选增强
+
+环境适合且不会造成高维护成本时，可以在同一 Section 提供紧凑的 `flowchart TD` 或 `mindmap`：
+
+```mermaid
+flowchart TD
+  function[函数] --> closure[闭包]
+  closure --> decorator[装饰器]
+```
+
+Mermaid 不得成为唯一可读版本。若文本与 Mermaid 发生冲突，优先保留简单稳定的文本结构并删除过时 Mermaid；不要维护两份细节不同的地图。
+
+### 状态来源与符号
+
+状态只能从本轮锁定 Topic 的最新 `state.json` 派生：
+
+| state 事实 | 展示符号 |
+|---|---|
+| `learning_status: strong` | ✅ 已稳定 |
+| `seen / working` | 🟡 学过 / working |
+| `priority: high` | 🔥 当前高价值（可与学习状态并列） |
+| `learning_status: weak` 或 weak area | ⚠️ 薄弱 |
+| `priority: defer` / `learning_status: deferred` | ⏸ Deferred |
+| `unseen` 或没有深入证据 | ○ 未深入 |
+
+Overview 不反向覆盖 state。普通 confidence、单次 Review 结果或小状态波动不触发整棵树重写；下一次出现新 Note、新核心 Concept、结构关系变化、显著 weak/strong 里程碑或用户明确刷新时，才最小更新相关分支。
+
+树的分组和先后属于 Topic 的人类可读知识结构，可以根据 Survey Knowledge Map、Concept 的 `area`、真实前置关系与当前 Target 整理；不得凭空扩写成完整课程。没有证据的前置关系不写。
+
+## 创建与 Living Update
 
 有效 Survey 至少完成 Conceptual Preload、Prototype / Authentic Example、Knowledge Map 与 Value Triage；Prototype 可以是 `passed`、有明确外部阻塞的 `blocked`，或合理的 `not_applicable`。
 
-`learn-start` 必须先一次性交付完整的面向用户 START 主流程，再在阶段收尾中：
+`learn-start` 必须先一次性交付完整面向用户流程，再在阶段收尾：
 
-1. 根据本轮已经交付且有证据的内容创建或最小更新 `OVERVIEW.md`；
-2. 写入成功后，在同一次 Topic state 更新中把 `overview_path` 设为 `topics/<topic-id>/OVERVIEW.md`；
-3. 最后同步 index。
+1. 创建或最小更新唯一 `OVERVIEW.md`；
+2. 用本轮已经形成的 Knowledge Map 生成文本知识树；节点链接仅指向实际存在的 Note；
+3. 写入成功后，才在 state 设置固定 `overview_path`；
+4. 最后同步 index。
 
-不得执行“讲一点 → 写 Overview → 再讲一点 → 再写 Overview”。START 每轮最多写一次 Overview；生成 Overview 不增加教学轮次，也不为地图批量创建 Concept Notes。
+不得执行“讲一点 → 写 Overview → 再讲一点 → 再写 Overview”。START 每轮最多写一次 Overview，不为地图批量创建 Notes。
 
-## V0.6 历史 Topic 的 Lazy Backfill
+以下实质变化可以触发阶段结束时一次最小更新：
 
-0.6 → 0.6.1 迁移只把 `overview_path` 初始化为 `null`，不批量生成文档。已完成 Survey、但 Overview 不存在的 Topic，在下一次由 `learn-hub` 恢复、`learn-start` 恢复、`learn-explain` 进入，或用户明确要求总览时，才创建一次最小 Overview。
+- 新的高价值核心 Concept 或真实前置关系出现；
+- 新 Living Note 已创建，需要把节点从纯文本变为链接；
+- Concept 达到显著 weak / strong 里程碑，且刷新该分支有导航价值；
+- 核心链、官方推荐入口或 Prototype 经权威证据发生变化。
 
-Backfill 只能使用当前仍存在的证据：
+普通 Practice、小措辞、一次 Review 或单纯访问不触发全文重写。只更新受影响 Section 或树分支，不复制 Note 正文。
 
-- `state.json` 中的 Target、Survey、Concept 人话说明、Triage 与 Sources；
-- 已存在 Prototype / Authentic Example 的路径及可验证说明；
-- 实际存在的 Concept Note 路径；
-- 其他实际存在且明确相关的来源或证据。
+## 历史 Topic 的 Lazy Backfill
 
-不得根据已经不存在的聊天记录补写当时学过什么，也不得仅凭 Topic 名称扩写百科内容。没有证据的章节省略；必要时可以简短标明“现有持久证据未记录该部分”，但不能把猜测写成知识。
+0.5 / 0.6 / 0.6.1 → 0.6.2 迁移不生成或扩写 Overview。已完成 Survey 但缺少 Overview 的 Topic，在下一次被 Hub/Start/Explain 实际恢复，或用户明确请求时，才基于当前持久证据创建一次最小版本。
 
-旧 `source_verification.checked_at` 不自动等于“今天仍然正确”。对快速变化且会影响当前核心链的事实，Backfill 只有在现有官方来源仍能直接支持时才写为当前结论；需要时做一次最小官方核验，否则省略或明确记录最后可验证的适用范围。不得借 Backfill 批量刷新 Notes，也不得在无新证据时宣称原知识已过时。
+Backfill 只能使用：
 
-Hub 的 Backfill 是一次基础设施维护：只读取上述最小证据，不教学、不改变 Concept 学习判断，也不预读全部 Note 正文。写入成功后只设置 `overview_path` 和必要时间，再同步 index。
+- state 中的 Target、Survey、Concept 名称、`area`、人话说明、Triage 与 Sources；
+- 真实 Prototype / Authentic Example 路径与验证范围；
+- 实际存在的主 Note 路径；
+- 当前仍可核验的相关来源。
 
-## Living Update
-
-以下实质变化可以触发阶段结束时的一次最小更新：
-
-- 出现新的高价值核心 Concept；
-- 新的 Living Note 已实际创建，需要加入“已深入内容”；
-- 当前核心链或官方推荐入口经权威来源证实发生变化；
-- Prototype / Authentic Example 被有效升级，并改变了它验证的核心内容。
-
-普通 Practice、小措辞变化、一次 Review 结果或单纯进度变化不触发 Overview 全文重写。更新时必须：
-
-1. 先读取现有文件并按章节合并；
-2. 保留仍正确的内容；
-3. 原样保留用户手写段落、未知章节和不属于本轮的内容；
-4. 只修改有新证据的最小章节；
-5. 始终更新同一个 `OVERVIEW.md`，不得创建 `OVERVIEW-2.md` 或 Session 版本；
-6. 不把 Concept Note 正文同步进总览。
+不得从已经不存在的聊天补写知识，不得仅凭 Topic 名称扩写百科内容。旧 Overview 已存在但没有知识树时，也只在该 Topic 下一次发生实质学习或用户明确请求时渐进补树，不在迁移中批量生成。
 
 ## Current Knowledge First
 
-OVERVIEW 与主 Concept Note 一样，默认代表现在应该理解和复习的当前知识。核心架构、推荐入口或 Prototype 发生经核验的重要变化时，直接把相应主章节更新为当前正确内容。
+OVERVIEW 与主 Concept Note 一样默认表示当前应该理解的知识。核心架构、推荐入口或关系经权威来源确认变化时，更新相应主章节和知识树分支；旧内容只留简短 Change Log。详细 legacy 若仍有真实价值，进入相关 Concept 的 `notes/_archive/`，默认导航和 Review 不指向 archive。
 
-旧内容只保留为简短 `Change Log`；若旧版本仍有真实维护价值，把详细历史放入相关 Concept 的 `notes/_archive/<concept-id>/`，并在 Change Log 使用相对链接。不得让 Overview 同时并列多个时代的默认核心架构。
+判定过时、同时有效方案、归档条件与来源门禁统一遵循 [Concept Note 协议](NOTE_SCHEMA.md)。
 
-判定过时、同时有效方案、归档条件和来源核验规则统一遵循 [Concept Note 协议](NOTE_SCHEMA.md)。
+## Section-aware Merge 与冲突
 
-## 状态字段
+修改前必须完整读取当前 `OVERVIEW.md`，再调用共享脚本的 `inspect-markdown` / `merge-markdown`，用完整 heading path 与读取时的 Section hash 更新“知识树”“已深入内容”或其他确有变化的 Section。
 
-Topic state 只保存：
+- 用户手写章节、未知章节和不相关 Section 原样保留；
+- 代码块中的 `#` 不当作 heading；
+- 文件并发变化但目标 Section 未变时安全 rebase；
+- 同一目标 Section 已变化时停止并报告冲突，不整文件覆盖；
+- 知识树是一个 Section；不得因为状态小改动重建其他 Overview 内容。
 
-```json
-"overview_path": "topics/langgraph/OVERVIEW.md"
-```
-
-文件尚未创建时为 `null`。非空时必须是 `.learn/` 内安全相对路径、固定指向该 Topic 的 `OVERVIEW.md`，并且文件真实存在。
-
-V0.6.1 不增加 `freshness_score` 或自动衰减状态。没有新一次官方来源核验时，任何 `current / stale` 标签都可能成为新的错误事实源；真实核验日期只在对应文档的 Sources / Change Log 中记录，并采用 Lazy Refresh。
+无法使用脚本时执行等价的完整读取、精确 heading 合并、写前复查与原子写入。始终更新同一个 `OVERVIEW.md`，不得创建 `OVERVIEW-2.md` 或 Session 副本。

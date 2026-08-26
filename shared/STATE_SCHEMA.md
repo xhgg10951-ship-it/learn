@@ -1,4 +1,4 @@
-# V0.6.1-alpha Topic 状态协议
+# V0.6.2-alpha Topic 状态协议
 
 ## 位置与职责
 
@@ -8,15 +8,19 @@
 <learn-root>/topics/<topic-id>/state.json
 ```
 
-它是该 Topic 的进度、调度、优先级、下一动作和轻量 evidence index 的唯一事实源。全局 `index.json` 只索引 Topic；`OVERVIEW.md` 保存 Topic 当前总览；`notes/<concept-id>.md` 保存 Concept 当前知识；`practice/` 与 `reviews/` 保存证据。它们不得互相复制成冲突的进度表。
+它是该 Topic 的进度、调度、优先级、下一动作和轻量 evidence index 的唯一事实源。全局 `index.json` 只索引 Topic；`OVERVIEW.md` 保存 Topic Learning Map；`notes/<concept-id>.md` 保存 Concept 当前知识；`journals/` 保存跨 Topic 时间总结；`practice/` 与 `reviews/` 保存证据。它们不得互相复制成冲突的进度表。
 
 所有持久路径相对 `.learn/`，使用 `/` 分隔。完整发现与 Topic 索引规则见 [INDEX_SCHEMA.md](INDEX_SCHEMA.md)，Topic 总览见 [OVERVIEW_SCHEMA.md](OVERVIEW_SCHEMA.md)，Concept Note 规则见 [NOTE_SCHEMA.md](NOTE_SCHEMA.md)，旧数据升级见 [MIGRATION.md](MIGRATION.md)。
+
+## 稳定 Session Target
+
+一次 Skill 开始时先确定唯一 `session target topic ID`：用户明确 Topic 优先，否则使用入口时的 `index.active_topic`。本轮后续所有 state、Note、Overview、Practice、Review 路径都从这个稳定 ID 推导，不在每次写入前重新读取 active Topic。另一会话改变全局 `active_topic` 不得使当前执行写错 Topic；无需、也不得持久化聊天 ID。
 
 ## 参考结构
 
 ```json
 {
-  "schema_version": "0.6.1-alpha",
+  "schema_version": "0.6.2-alpha",
   "topic": "LangGraph",
   "slug": "langgraph",
   "category": "ai",
@@ -164,7 +168,7 @@
   { "daily_use": "high", "career": "high", "exam": "low" }
   ```
 
-不得强制英语、数学或其他非编程 Topic 填写 `project`、`interview`。V0.5 的 `project_value / interview_value / dependency_value` 是迁移后可保留的 legacy 字段；V0.6.1 新写入以 `value_signals` 为准。
+不得强制英语、数学或其他非编程 Topic 填写 `project`、`interview`。V0.5 的 `project_value / interview_value / dependency_value` 是迁移后可保留的 legacy 字段；V0.6.2 新写入以 `value_signals` 为准。
 
 ## Concept Note 与 Evidence 索引
 
@@ -173,7 +177,7 @@
 - `note_path` 永远指向 `notes/<concept-id>.md` 的 canonical current Note，不得指向 `notes/_archive/`；默认 Review 不读取 archive。
 - `practice_records` 只保留日期、相对路径、concept ID、练习类型和粗粒度结果。
 - `review_records` 只保留日期、相对路径、covered concept IDs、模式和粗粒度结果。
-- `important_errors` 是重要误解或真实 Bug 的压缩对象数组。更新时先读旧数组，去除同一错误的完全重复项后追加；不得覆盖已有内容。
+- `important_errors` 是重要误解或真实 Bug 的压缩对象数组。更新时先读旧数组，去除同一错误的完全重复项后追加；不得覆盖已有内容。`commit-json` 将它视为 append-only，候选数组遗漏旧项会直接报冲突。
 - 完整文件、日志、题目和原答放在 `practice/` 或 `reviews/`，不塞进 JSON。
 
 参考轻量记录：
@@ -253,12 +257,31 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 
 ## 时间、结构化更新与写入频率
 
-1. 所有时间取自执行环境的真实时钟。没有可靠时钟时说明阻塞，不写示例或猜测时间。
-2. 更新前解析完整 JSON，在内存中做局部修改，保留未知字段；使用原子写入或等价安全方式，写后重新解析。
+1. 所有持久时间由 `learning_data.py time` 或 `commit-json` 的 `$learn_time` token 生成。用户、提示词或模型指定的 `2020-01-01` 一类假时间必须拒绝；没有可靠 helper 时说明阻塞。
+2. 更新前完整解析 JSON 并保留 base snapshot；候选数据使用结构化对象修改，不使用字符串替换。通过 `commit-json` 做 SHA-256 revision 检查、三方合并、原子写入和写后解析。
 3. `updated_at` 只在该 Topic 确有持久数据变化时更新；只访问 Topic 不更新它。
 4. 只在阶段里程碑写入：START 完成/阻塞、Explain Scope 完成、Practice 建立等待状态或得到真实结果、Review 出题等待或统一评分完成。
-5. 阶段收尾顺序为：按需写 Overview、Note 或 Evidence → 一次 state 更新 → 一次 index 同步。START 只在完整面向用户流程结束后写一次 Overview；Explain/Practice/Review 只在有实质变化时最小更新，不在教学正文中频繁维护文件。
+5. 阶段收尾顺序为：按需用 Section merge 写 Overview、Note 或 Evidence → 一次乐观并发 state commit → 一次 `sync-index`。START 只在完整面向用户流程结束后写一次 Overview；Explain/Practice/Review 只在有实质变化时最小更新，不在教学正文中频繁维护文件。
 6. `last_practice: passed` 或 `learning_status: strong` 必须来自读取真实修改并运行相关文件/测试的证据。只看到用户粘贴的“已通过”文本时，使用 `not_verified` 或请求访问实际文件，不能判通过。
+
+结构化提交示意：
+
+```text
+读取完整 state 作为 base
+→ 在副本中修改目标 Concept / evidence
+→ 新时间写为 {"$learn_time": "iso"} 或 date + offset token
+→ learning_data.py commit-json --base-file ... --candidate-file ...
+→ 若 revision 已变，三方合并非冲突字段；同字段冲突则停止
+→ learning_data.py validate
+```
+
+时间 token 示例：
+
+```json
+{"completed_at": {"$learn_time": "iso"}, "next_review_on": {"$learn_time": "date", "offset_days": 1}}
+```
+
+不为此在 schema 中增加 revision 字段。revision 使用文件内容 SHA-256：它比 mtime 更确定，也不会制造新的持久状态竞争。最终 check/replace 窗口可使用系统临时目录中的短时本机 advisory guard；guard 不进入 `.learn`、不保存业务状态，也不替代乐观合并。
 
 ## 更新责任
 
@@ -266,7 +289,7 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 - `learn-explain`：更新 selected depth、deep-dive 记录、Note path、必要的首次复习调度和 next action；有实质变化时最小更新 Overview。
 - `learn-practice`：根据真实文件/运行证据更新 practice evidence、状态、重要错误、Note 和 next action；仅在 Prototype 或核心链实质变化时更新 Overview。
 - `learn-review`：管理 pending evidence、保存原答、统一评估、更新 schedule/weak areas/Review index，并压缩重要误解到当前主 Note；archive 不参与默认 Review。
-- `learn-hub`：管理 Topic index、激活与恢复；可为完成 Survey 的历史 Topic 做一次证据化 Overview Lazy Backfill，但不改 Concept 学习判断。
+- `learn-hub`：管理 Topic index、激活与恢复；可为完成 Survey 的历史 Topic 做一次证据化 Overview Lazy Backfill，并在用户触发时生成全局 Weekly；两者都不改 Concept 学习判断。Journal 路径不写入 Topic state。
 
 ## 一致性规则
 

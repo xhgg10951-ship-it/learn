@@ -1,176 +1,227 @@
-# V0.6.1-alpha Persistent Concept Note 协议
+# V0.6.2-alpha Persistent Concept Note 协议
 
 ## 角色与位置
 
-一个 Concept 永久维护一个主要 Note：
+一个 Concept 永久维护一个主 Note：
 
 ```text
 <learn-root>/topics/<topic-id>/notes/<concept-id>.md
 ```
 
-文件名使用 `state.json.concepts[].id`，显示名称变化时不改稳定 ID。Topic state 的 `note_path` 只在文件实际存在后记录相对 `.learn/` 的路径，并且永远指向主 Note，不得指向 `_archive/`。
+文件名使用 `state.json.concepts[].id`。显示名称变化不改变稳定 ID；同一 Concept 后续 Explain、Practice、Review 都更新同一文件，不创建 `-2`、`-session` 或日期版主 Note。`state.note_path` 只在文件真实存在后记录相对 `.learn/` 的路径，并且永远指向主 Note，不得指向 `_archive/`。
 
-主 Note 是人类可读的 **Canonical Current Knowledge**：默认代表现在推荐、现在适用、现在应该学习和复习的知识。它不是第二份进度事实源，不得维护权威的 `learning_status`、`confidence`、`next_action` 或 `next_review_on`；这些机器状态只在 `state.json`。
+主 Note 是人类可读的 **Canonical Current Knowledge**，同时承担三种互不混淆的阅读任务：
 
-## Living Note 结构
+```text
+Part A — Quick Review       → 已经学会后，约 3 分钟恢复核心模型
+Part B — Detailed Learning  → 忘记较多后，仅靠文档重新学懂
+Part C — Personal Evidence  → 回看自己的误解、踩坑与实践证据
+```
+
+它不是第二份进度事实源，不得维护权威的 `learning_status`、`confidence`、`next_action` 或 `next_review_on`；这些机器状态只在 `state.json`。
+
+## 推荐结构
+
+只创建有真实内容的章节，不要求每篇 Note 填满模板：
 
 ```markdown
-# Concept Name
+# <Concept Name>
+
+# Part A — 快速复习
 
 ## 一句话理解
 
 ## 为什么存在
 
-## 在当前系统中的位置
+## 在系统中的位置
 
 ## 核心机制
 
+## 必须记住
+
 ## 当前选择
 
-## 项目中的使用
+## 常见错误
+
+## 项目 / 实际使用
 
 ## 面试表达
 
+# Part B — 详细学习
+
+## 学习这个概念前需要知道什么
+
+## 问题从哪里来
+
+## 从零建立这个概念
+
+## 分步骤理解
+
+## 完整示例
+
+## 示例运行过程 / 结果解释
+
+## 常见错误与反例
+
+## 与相邻知识的关系
+
+## 实际项目中怎么使用
+
+# Part C — 我的学习证据
+
 ## 我的重要误解
 
-## 实际踩坑 / Practice Evidence
+## 实际踩坑
+
+## Practice Evidence
 
 ## 相关代码
 
 ## Related Concepts
 
-## Change Log
-
 ## Sources
+
+## Change Log
 ```
 
-不要求创建空章节，也不为了填满模板生成内容。`当前选择`、`Change Log` 只在确有条件差异或当前知识变化时出现。只写本轮真实产生、可复用的知识；以后新增信息时更新同一个文件，不按聊天或学习 Session 新建完整解释文件。
+禁止为了模板完整生成“暂无”“暂未涉及”、空章节或模型猜测内容。没有真实内容的章节直接省略；以后有证据时再加入。`当前选择`、`Sources`、`Change Log` 也只在确有条件分支、来源核验或知识变化时出现。
 
-快速变化内容的 Sources 应保存可直接重新核验的权威标题、URL 和本次真实核验日期；不得用 Note 的 `updated_at` 或文件修改时间冒充知识核验时间。
+## Part A — Quick Review
 
-## Current Knowledge First
+Part A 面向“我学过，只想快速恢复”。它必须短、高信息密度、可扫读，强调结论、核心关系、必须记住的边界、当前选择与高频错误。它可以包含一个极短示例，但不得变成长教程。
 
-长期知识库默认回答“我现在应该怎么理解和使用”，而不是在主正文中保存所有历史版本。更新分三类：
+Review 默认从 Part A、`state.json` 和真实 Practice / Review evidence 形成核心考察范围。Part A 不得复制 state 的掌握状态或复习日期。
 
-### Case A — 仍然正确，只需补充
+## Part B — Detailed Learning
 
-直接更新原 Note 的相关章节，保留全部仍正确内容，不归档。例如新增一个经过验证的项目用法，不代表旧核心机制过时。
+Part B 面向“我已经忘了，需要重新学懂”。它必须保存本轮真实有效的教学路径，而不只是抽象定义。适用时应尽量形成以下链路：
 
-### Case B — 已过时，当前知识已替代
+```text
+为什么出现
+↓
+原来的问题是什么；没有它会怎样
+↓
+它用什么机制解决
+↓
+最小而完整的例子
+↓
+一步一步发生了什么
+↓
+运行结果或真实结果如何解释
+↓
+常见错误与反例
+↓
+与相邻知识如何连接
+↓
+实际场景如何使用
+```
 
-把主 Note 的对应章节修改为当前推荐知识，旧 API、旧架构或错误事实不得继续占据主正文核心位置。底部只保留非常简短的 `Change Log`，说明真实日期、发生了什么、当前替代方案和核验来源；不要把 Change Log 写成完整历史课程。
+不是每轮都必须覆盖全部节点。`quick` 可以很短；`interview` 应系统覆盖 Scope 内的机制、例子、项目与表达；`deep` 应保留 Scope 内必要的底层、边界、Debug 或权衡。**Depth 表示解释层次，不表示凑字数**；不得为了 deep 生成百科全书，也不得越过 Explain Scope。
 
-过时且没有长期价值的内容可以从主正文删除，不为“什么都不丢”自动创建 archive。若是用户手写内容，不静默覆盖：保留原文到有明确相对链接的 archive，或在用户未授权移动时先标明已核验的适用边界；主推荐结论仍必须清楚。
+### 有效解释路径提炼
 
-### Case C — 旧知识仍有真实价值
+如果本轮经历：解释 A 没帮助 → 解释 B 仍有缺口 → 例子 C 后用户理解，收尾时不保存 A/B/C 的聊天序列。应判断真正起作用的模型与例子，去掉重复和聊天语气，保存“有效解释 B 的必要部分 + 例子 C + 推导连接”。
 
-只有符合至少一项时才归档：
+原则是：
 
-1. 旧知识不再是默认推荐，但仍有真实维护价值；
-2. 用户现有旧项目仍使用它；
-3. 版本差异具有重要工程或面试价值；
-4. 用户明确要求保留。
+> 保留教学信息密度，不保留聊天形态。
 
-归档位置固定为：
+禁止把 `用户：… / AI：…` 全文、礼貌往返、反复提问或未采用的冗余解释直接复制进 Note。可以保留推导、类比、对照、代码、运行结果和错误解释，但必须整理成可独立阅读的教材化正文。
+
+写完 Part B 后执行人工判据：
+
+> 如果用户忘了聊天内容，只靠这篇 Note，是否能重新学懂本轮 Scope？
+
+若答案是否定的，优先补足缺失的因果链或有效例子；不得重新做第二轮完整 Explain，也不得扩张 Scope。
+
+## Part C — Personal Evidence
+
+Part C 只保存用户真实发生的个人证据：重要误解及纠正、实际踩坑、可复现 Practice 结论、相对 evidence 路径和相关代码位置。不得推测用户“可能会错什么”。
+
+完整题目、原始回答、运行日志和整份源码仍留在 `reviews/`、`practice/`；Part C 只保存长期有用的压缩结论与相对链接。`important_errors` 的机器索引仍在 state，并且只允许读取旧数组后去重追加。
+
+## Living Note 与 Current Knowledge First
+
+主 Note 默认回答“现在应该怎么理解和使用”，而不是保存所有历史版本：
+
+- 仍然正确、只是新增证据：最小补充相关 Section。
+- 官方证据确认已被替代：把 Part A 与 Part B 的教程、示例和默认方式更新到当前知识；Change Log 留简短迁移说明。
+- 新旧方案都正确：在“当前选择”写清适用条件与有依据的默认推荐，不因发布时间归档旧方案。
+- 用户理解错误：写入 Part C，不伪装成 legacy 技术版本。
+
+旧知识只有存在真实维护价值、用户现有旧项目仍依赖、版本差异有重要工程/面试价值，或用户明确要求时，才进入：
 
 ```text
 topics/<topic-id>/notes/_archive/<concept-id>/<descriptive-legacy-name>.md
 ```
 
-例如：
+主 Note 只保留当前教程和简短链接；archive 必须链接回主 Note，不参与默认 Review，也不得成为 `state.note_path`。没有长期价值的过时内容不为“什么都不丢”自动归档。
+
+过时判定必须由当前 Scope 的官方 API / Reference、Docs、Release Notes / Migration Guide 或官方 Example 支撑。模型记忆、社区帖子、文件 mtime 或“新版通常更好”不能单独触发替换。Sources 保存真正支撑当前结论的链接与 `learning_data.py time` 返回的真实核验日期。
+
+## V0.6.1 旧 Note 的渐进升级
+
+迁移只升级机器 schema，绝不把旧摘要自动扩写成虚假的 Detailed Learning。旧 Note 没有 Part B 是合法状态。
+
+下次用户真正 Explain 该 Concept 时：
+
+1. 完整读取旧 Note；旧的一句话、机制、项目和面试章节可作为 Part A 的已有内容证据。
+2. 只把本轮实际形成的有效教学路径写入 Part B。
+3. 只有在已读取原章节、目标章节写入成功且原章节正文哈希仍一致时，才移动已知旧章节；未知章节和用户自定义章节原样保留。
+4. 若无法确定某段应归入哪里，保留原段并报告冲突，不静默删除或重写整篇文件。
+
+## Section-aware Merge 与并发
+
+每次修改 Note 前必须读取完整目标文件，并使用章节级更新；不得用大段模糊字符串 Edit 或根据模板重建整文件。
+
+共享脚本提供确定性流程：
 
 ```text
-notes/
-├── spring-security.md
-└── _archive/
-    └── spring-security/
-        └── spring-security-5-legacy.md
+python shared/scripts/learning_data.py inspect-markdown \
+  --learn-root <path-to-.learn> \
+  --path topics/<topic>/notes/<concept>.md
+
+python shared/scripts/learning_data.py merge-markdown \
+  --learn-root <path-to-.learn> \
+  --path topics/<topic>/notes/<concept>.md \
+  --updates-file <section-updates.json>
 ```
 
-主 Note 只保留当前推荐知识和一条简短 Change Log，并可用相对链接指向 `_archive/spring-security/spring-security-5-legacy.md`。Archive 标题必须明确版本或适用范围，并从 archive 使用相对链接返回主 Note；不得把 archive 设为 `state.json.note_path`，也不得让默认 Review 扫描 archive。
+最小更新规格示例：
 
-Archive 不是垃圾桶。过时且没有上述价值的内容直接从主知识正文删除，只留一句迁移说明。
-
-## Source Verification 门禁
-
-不得因为模型记忆、“好像改了”、社区帖子或用户模糊印象就把长期知识判为过时。涉及快速变化的 API、版本行为、官方推荐或实现细节时，按以下优先级核验与当前 Scope 直接相关的事实：
-
-```text
-官方 API / Reference
-> 官方 Docs
-> 官方 Release Notes / Migration Guide
-> 官方 GitHub / Examples
+```json
+{
+  "document_title": "Decorator",
+  "sections": [
+    {
+      "path": [
+        {"level": 1, "title": "Part B — 详细学习"},
+        {"level": 2, "title": "完整示例"}
+      ],
+      "mode": "replace",
+      "expected_sha256": "<inspect 返回的正文 hash；新章节为 null>",
+      "content": "<本轮真实形成的教材化内容>"
+    }
+  ]
+}
 ```
 
-只有证据足以确认事实错误、明确弃用、版本淘汰或默认推荐方式变化时，才能替换 canonical content 或归档。Sources 必须与新结论同步更新，并记录本次真实核验日期。证据不足时保留原文，明确“待核验”并把刷新作为下一动作；不得猜测性改库。
+更新规格用完整 heading path（例如 `# Part B — 详细学习 > ## 完整示例`）和读取时得到的 `body_sha256`。脚本只替换指定 Section：
 
-社区资料可以帮助定位官方证据，但不能单独触发过时判定。
+- 未知章节、用户手写章节、未命中的代码块和不相关 Part 原样保留；
+- 文件并发变化但目标 Section 未变时，重新读取并安全 rebase；
+- 同一目标 Section 已变化时明确报冲突，停止写入；
+- `append_unique` 用于 Sources、Change Log 或个人证据的去重追加；
+- `remove` 只用于已校验哈希、没有子章节且内容已安全迁移的旧章节。
 
-## 新旧都正确时
-
-冲突不一定代表旧知识过时。两种 API、策略或模型同时有效但适用条件不同，应保留在主 Note 的 `当前选择`：
-
-```markdown
-## 当前选择
-
-- 方案 A：适用于……
-- 方案 B：适用于……
-- 默认推荐：……，因为……
-```
-
-不得仅因为一个方案更新或发布时间更晚就删除、降级或归档另一个。
-
-## 用户误解不是旧版本知识
-
-用户以前理解错了，更新 `我的重要误解`，记录误解、纠正与真实 evidence。官方事实或推荐方式变化，才更新 canonical knowledge / Change Log / archive。不得把用户错误理解保存成 legacy 知识。
-
-## Lazy Refresh
-
-不自动扫描或改写一个 Topic 的全部 Notes。只在以下情况刷新相关 Note：
-
-1. 用户再次学习或打开该 Concept；
-2. 当前 Explain 对 Scope 做了 Source Check；
-3. Practice 暴露与当前 Scope 直接相关的旧 API；
-4. 用户明确要求刷新 Topic 或 Concept；
-5. 已有权威证据明确指出当前内容过时。
-
-刷新只处理直接相关的 Concept 与章节；不得因框架发布新版本就批量重写全库。
-
-V0.6.1 不增加 `freshness_score`，也不把普通文件更新时间当成知识新鲜度。只有真实来源核验才在 Sources / Change Log 记录日期；未知就保持未知，不制造 `0.7821` 一类伪精确状态。
+若运行环境无法使用脚本，必须执行等价的“完整读取 → 按精确 heading 边界更新 → 写前复查目标 Section → 原子写入 → 再读取验证”。无法安全合并时宁可保留旧内容并报告冲突。
 
 ## 各 Skill 的写入边界
 
-- `learn-start`：默认不为地图中的每个 Concept 批量建 Note，以免拖慢 Survey；只负责 Topic Overview。
-- `learn-explain`：Scope 完成后创建或更新本轮实际出现的理解、机制、当前选择、项目使用、面试表达、关系与已核验来源；若发现过时，按本协议最小替换或归档。
-- `learn-practice`：有真实文件与运行证据后，只更新项目使用、Practice Evidence、相关代码、重要误解；只有权威核验确认练习所用知识过时时才触发 canonical 更新。
-- `learn-review`：默认只读取主 Note，不读取 `_archive/`。评估完成后只把新暴露且重要的误解压缩进主 Note；完整题目与原答留在 `reviews/`。若题目依据已被证实过时，先刷新知识，不把用户按旧知识的回答判为新的学习错误。
-- `learn-hub`：只定位和展示主 Note / Overview，不改 Concept 知识正文，也不把 archive 纳入默认恢复或 due 摘要。
+- `learn-start`：不为地图批量建 Note。
+- `learn-explain`：教学与 Scope 完成后一次性提炼 Part A + Part B；真实误解才进入 Part C。复用本轮解释，不重新研究或重新讲一遍。
+- `learn-practice`：只更新 Part A 的实际使用/错误要点和 Part C 的踩坑、证据、代码；只有真实练习形成可复用教学补充时才最小更新 Part B。
+- `learn-review`：默认从 Part A + state + evidence 出题；Part B 用于答不上后的重新学习建议，不把所有细节都考一遍。评估后只把新暴露的真实误解写入 Part C。
+- `learn-hub`：只定位主 Note，并告诉用户先看 Part A、不懂再看 Part B；不改正文。
 
-## 更新规则
-
-1. 先完成本轮面向用户的教学内容，再把持久化作为阶段收尾；不要在解释中途停下来整理文档。
-2. 写入前读取现有 Note，按章节最小合并，保留用户手写内容、未知章节和仍然正确的既有知识。
-3. 只更新本轮有新证据的章节；相同结论合并。条件差异写入 `当前选择`，确认过时才使用替换 / Change Log / archive。
-4. Practice 只记录可复现的短证据摘要和相对路径，不复制完整日志或整个代码文件。
-5. Review 只记录压缩后的误解与纠正；原始回答、题目和逐题结果保留在 Review evidence 文件。
-6. Sources 不得编造；过时判定后必须同步为支持当前主结论的来源。
-7. Note / archive 写入成功后，再在同一次阶段收尾中更新 `state.json.note_path`、Topic `updated_at` 和 index；JSON 更新后必须重新解析。
-8. 同一 Concept 始终只有一个主 Note；archive 可以有多个有意义的版本文件，但不得创建聊天级主 Note 副本。
-
-## Evidence、Current Knowledge 与 State 分离
-
-```text
-practice/、reviews/
-→ 原始或可复现证据
-
-notes/<concept-id>.md
-→ 当前应该学习和复习的 canonical knowledge
-
-notes/_archive/<concept-id>/
-→ 仅在有长期价值时保留的旧版本参考
-
-state.json
-→ 路径、状态、调度与轻量 evidence index
-```
-
-这个边界使未来 UI 可以分别渲染当前知识、历史参考、证据与掌握状态，而不会让默认复习混入旧知识。
+所有教学先完成，再在阶段收尾至多一次更新 Note。Learning First, Persistence After。

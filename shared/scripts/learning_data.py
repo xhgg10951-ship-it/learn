@@ -1,43 +1,106 @@
 #!/usr/bin/env python3
-"""Deterministic helpers for the V0.6.1-alpha portable .learn data package.
+"""Deterministic helpers for the V0.6.2-alpha portable .learn data package.
 
-The script intentionally handles only discovery, safe migration, Topic index
-synchronization, due-item selection, and structural validation. Knowledge Note
-and Overview content and learning judgments remain the responsibility of the
-learning skills.
+The script handles discovery, safe migration, optimistic JSON commits,
+section-aware Markdown merges, Topic index synchronization, real-time values,
+due-item selection, and structural validation. Knowledge content and learning
+judgments remain the responsibility of the learning skills.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import os
 import re
 import shutil
 import sys
 import tempfile
+import time
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = "0.6.1-alpha"
+SCHEMA_VERSION = "0.6.2-alpha"
 LEGACY_VERSION = "0.5-alpha"
 PREVIOUS_VERSION = "0.6-alpha"
-MIGRATABLE_VERSIONS = {LEGACY_VERSION, PREVIOUS_VERSION}
+PATCH_PREVIOUS_VERSION = "0.6.1-alpha"
+MIGRATABLE_VERSIONS = {
+    LEGACY_VERSION,
+    PREVIOUS_VERSION,
+    PATCH_PREVIOUS_VERSION,
+}
 INTERVALS = (1, 3, 7, 14, 30, 60)
 MAX_DUE_BATCH = 7
+MAX_OPTIMISTIC_RETRIES = 5
+COMMIT_GUARD_TIMEOUT_SECONDS = 5.0
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+HEADING_PATTERN = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*(?:\r?\n)?$")
+FENCE_PATTERN = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 LEGACY_VALUE_FIELDS = {
     "project_value": "project",
     "interview_value": "interview",
     "dependency_value": "dependency",
 }
+APPEND_ONLY_ARRAYS = {
+    "important_errors",
+    "completed_deep_dives",
+}
+KEYED_ARRAYS = {
+    "topics": "id",
+    "concepts": "id",
+    "practice_records": "path",
+    "review_records": "path",
+}
+SYSTEM_TIME_FIELDS = {
+    "created_at",
+    "updated_at",
+    "answered_at",
+    "completed_at",
+    "started_at",
+    "last_accessed_at",
+    "last_practice",
+    "last_review",
+    "last_review_at",
+    "checked_at",
+    "practice_at",
+    "reviewed_at",
+    "recorded_at",
+    "journal_updated_at",
+    "migration_at",
+    "date",
+    "next_review_on",
+}
+TIME_TOKEN_KEY = "$learn_time"
+MARKDOWN_TIME_TOKENS = {
+    "$LEARN_ISO_NOW": "iso",
+    "$LEARN_DATE": "date",
+    "$LEARN_WEEK": "week",
+    "$LEARN_COMPACT_TIME": "compact",
+}
 
 
 class LearnDataError(RuntimeError):
     """A user-actionable data or schema error."""
+
+
+class RevisionConflict(LearnDataError):
+    """The target changed after it was read."""
+
+
+class MergeConflict(LearnDataError):
+    """Two writers changed the same value and no safe merge exists."""
+
+
+class _Missing:
+    pass
+
+
+MISSING = _Missing()
 
 
 def real_now() -> datetime:
@@ -46,6 +109,20 @@ def real_now() -> datetime:
 
 def iso_now(moment: datetime | None = None) -> str:
     return (moment or real_now()).isoformat(timespec="seconds")
+
+
+def time_values(moment: datetime | None = None) -> dict[str, Any]:
+    current = moment or real_now()
+    iso_year, iso_week, _ = current.date().isocalendar()
+    return {
+        "iso": iso_now(current),
+        "date": current.date().isoformat(),
+        "tomorrow": (current.date() + timedelta(days=1)).isoformat(),
+        "week_year": iso_year,
+        "week": f"W{iso_week:02d}",
+        "journal_path": f"journals/{iso_year}/W{iso_week:02d}.md",
+        "compact": current.strftime("%Y-%m-%d-%H%M%S%z"),
+    }
 
 
 def emit(payload: dict[str, Any]) -> None:
@@ -68,7 +145,96 @@ def json_text(data: Any) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
-def write_json_atomic(path: Path, data: Any) -> None:
+def sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def file_revision(path: Path) -> str | None:
+    try:
+        return sha256_bytes(path.read_bytes())
+    except FileNotFoundError:
+        return None
+
+
+def read_text_with_revision(path: Path) -> tuple[str, str | None]:
+    try:
+        payload = path.read_bytes()
+    except FileNotFoundError:
+        return "", None
+    try:
+        text = payload.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise LearnDataError(f"{path} must be UTF-8 text") from exc
+    return text, sha256_bytes(payload)
+
+
+def commit_guard_path(target: Path) -> Path:
+    identity = sha256_bytes(str(target.resolve()).encode("utf-8"))
+    guard_root = Path(tempfile.gettempdir()) / "learning-data-commit-guards"
+    guard_root.mkdir(parents=True, exist_ok=True)
+    return guard_root / f"{identity}.lock"
+
+
+@contextmanager
+def local_commit_guard(target: Path):
+    """Serialize only the final revision-check/replace window on one machine."""
+    lock_path = commit_guard_path(target)
+    handle = lock_path.open("a+b")
+    handle.seek(0, os.SEEK_END)
+    if handle.tell() == 0:
+        handle.write(b"\0")
+        handle.flush()
+    deadline = time.monotonic() + COMMIT_GUARD_TIMEOUT_SECONDS
+    locked = False
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            while not locked:
+                handle.seek(0)
+                try:
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    locked = True
+                except OSError as exc:
+                    if time.monotonic() >= deadline:
+                        raise RevisionConflict(
+                            f"Timed out waiting for local commit guard for {target}"
+                        ) from exc
+                    time.sleep(0.02)
+        else:
+            import fcntl
+
+            while not locked:
+                try:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    locked = True
+                except BlockingIOError as exc:
+                    if time.monotonic() >= deadline:
+                        raise RevisionConflict(
+                            f"Timed out waiting for local commit guard for {target}"
+                        ) from exc
+                    time.sleep(0.02)
+        yield
+    finally:
+        if locked:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+
+def write_text_atomic(
+    path: Path,
+    text: str,
+    *,
+    expected_revision: str | None | _Missing = MISSING,
+) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temp_name = tempfile.mkstemp(
         dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp"
@@ -76,14 +242,40 @@ def write_json_atomic(path: Path, data: Any) -> None:
     temp_path = Path(temp_name)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(json_text(data))
+            handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temp_path, path)
-        load_json(path)
+        with local_commit_guard(path):
+            if expected_revision is not MISSING:
+                actual_revision = file_revision(path)
+                if actual_revision != expected_revision:
+                    raise RevisionConflict(
+                        f"Revision changed for {path}; expected {expected_revision}, "
+                        f"found {actual_revision}. Re-read and merge before retrying."
+                    )
+            os.replace(temp_path, path)
+            written_revision = file_revision(path)
+            if written_revision is None:
+                raise LearnDataError(f"Atomic write did not create {path}")
+        return written_revision
     finally:
         if temp_path.exists():
             temp_path.unlink()
+
+
+def write_json_atomic(
+    path: Path,
+    data: Any,
+    *,
+    expected_revision: str | None | _Missing = MISSING,
+) -> str:
+    revision = write_text_atomic(
+        path,
+        json_text(data),
+        expected_revision=expected_revision,
+    )
+    load_json(path)
+    return revision
 
 
 def resolve_explicit_learn_root(raw_path: str) -> Path:
@@ -207,6 +399,576 @@ def path_is_in_archive(value: Any) -> bool:
         return False
     normalized = value.replace("\\", "/")
     return any(part.lower() == "_archive" for part in normalized.split("/") if part)
+
+
+def resolve_learn_relative(learn_root: Path, value: str, suffix: str | None = None) -> Path:
+    if not is_relative_safe_path(learn_root, value):
+        raise LearnDataError(f"Unsafe path outside .learn: {value!r}")
+    target = learn_root / Path(value.replace("/", os.sep))
+    if suffix is not None and target.suffix.lower() != suffix.lower():
+        raise LearnDataError(f"Target must use the {suffix} suffix: {value!r}")
+    return target
+
+
+def canonical_json_identity(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def merge_path_label(path: tuple[str, ...]) -> str:
+    return ".".join(path) if path else "<root>"
+
+
+def keyed_array_map(
+    values: list[Any], key_name: str, path: tuple[str, ...]
+) -> tuple[list[str], dict[str, dict[str, Any]]]:
+    order: list[str] = []
+    mapped: dict[str, dict[str, Any]] = {}
+    for position, value in enumerate(values):
+        if not isinstance(value, dict):
+            raise MergeConflict(
+                f"{merge_path_label(path)}[{position}] must be an object for keyed merge"
+            )
+        key = value.get(key_name)
+        if not isinstance(key, str) or not key:
+            raise MergeConflict(
+                f"{merge_path_label(path)}[{position}] needs non-empty {key_name!r}"
+            )
+        if key in mapped:
+            raise MergeConflict(
+                f"Duplicate {key_name} {key!r} in {merge_path_label(path)}"
+            )
+        order.append(key)
+        mapped[key] = value
+    return order, mapped
+
+
+def merge_append_only_array(
+    base: list[Any], current: list[Any], desired: list[Any], path: tuple[str, ...]
+) -> list[Any]:
+    base_ids = [canonical_json_identity(item) for item in base]
+    current_ids = {canonical_json_identity(item) for item in current}
+    desired_ids = {canonical_json_identity(item) for item in desired}
+    missing_from_current = [item for item in base_ids if item not in current_ids]
+    missing_from_desired = [item for item in base_ids if item not in desired_ids]
+    if missing_from_current or missing_from_desired:
+        raise MergeConflict(
+            f"{merge_path_label(path)} is append-only; existing entries may not be removed "
+            "or replaced"
+        )
+
+    result: list[Any] = []
+    seen: set[str] = set()
+    for source in (base, current, desired):
+        for item in source:
+            identity = canonical_json_identity(item)
+            if identity not in seen:
+                result.append(copy.deepcopy(item))
+                seen.add(identity)
+    return result
+
+
+def merge_keyed_array(
+    base: list[Any],
+    current: list[Any],
+    desired: list[Any],
+    path: tuple[str, ...],
+    key_name: str,
+) -> list[Any]:
+    base_order, base_map = keyed_array_map(base, key_name, path)
+    current_order, current_map = keyed_array_map(current, key_name, path)
+    desired_order, desired_map = keyed_array_map(desired, key_name, path)
+    order = list(base_order)
+    for key in current_order + desired_order:
+        if key not in order:
+            order.append(key)
+
+    result: list[Any] = []
+    for key in order:
+        base_item = base_map.get(key, MISSING)
+        current_item = current_map.get(key, base_item)
+        desired_item = desired_map.get(key, MISSING)
+        if desired_item is MISSING:
+            desired_item = current_item if base_item is MISSING else base_item
+        merged = merge_three_way(
+            base_item,
+            current_item,
+            desired_item,
+            path + (f"{key_name}={key}",),
+        )
+        if merged is not MISSING:
+            result.append(merged)
+    return result
+
+
+def merge_generic_array(
+    base: list[Any], current: list[Any], desired: list[Any], path: tuple[str, ...]
+) -> list[Any]:
+    if desired == base:
+        return copy.deepcopy(current)
+    if current == base:
+        return copy.deepcopy(desired)
+    if current == desired:
+        return copy.deepcopy(current)
+    if current[: len(base)] == base and desired[: len(base)] == base:
+        result = copy.deepcopy(base)
+        seen = {canonical_json_identity(item) for item in result}
+        for source in (current[len(base) :], desired[len(base) :]):
+            for item in source:
+                identity = canonical_json_identity(item)
+                if identity not in seen:
+                    result.append(copy.deepcopy(item))
+                    seen.add(identity)
+        return result
+    raise MergeConflict(
+        f"Concurrent array edits conflict at {merge_path_label(path)}; re-read and "
+        "apply a narrower structured update"
+    )
+
+
+def merge_three_way(
+    base: Any,
+    current: Any,
+    desired: Any,
+    path: tuple[str, ...] = (),
+) -> Any:
+    """Merge a candidate built from base onto current without silent overwrites."""
+    if desired is MISSING:
+        return copy.deepcopy(current) if current is not MISSING else MISSING
+    if current is MISSING:
+        if base is MISSING:
+            return copy.deepcopy(desired)
+        if desired == base:
+            return MISSING
+        raise MergeConflict(
+            f"Value was deleted while being edited at {merge_path_label(path)}"
+        )
+
+    if isinstance(current, dict) and isinstance(desired, dict) and (
+        base is MISSING or isinstance(base, dict)
+    ):
+        base_dict = {} if base is MISSING else base
+        keys = list(base_dict)
+        for key in list(current) + list(desired):
+            if key not in keys:
+                keys.append(key)
+        merged_dict: dict[str, Any] = {}
+        for key in keys:
+            merged_value = merge_three_way(
+                base_dict.get(key, MISSING),
+                current.get(key, MISSING),
+                desired.get(key, MISSING),
+                path + (str(key),),
+            )
+            if merged_value is not MISSING:
+                merged_dict[key] = merged_value
+        return merged_dict
+
+    if isinstance(current, list) and isinstance(desired, list) and (
+        base is MISSING or isinstance(base, list)
+    ):
+        base_list = [] if base is MISSING else base
+        field_name = path[-1] if path else ""
+        if field_name in APPEND_ONLY_ARRAYS:
+            return merge_append_only_array(base_list, current, desired, path)
+        key_name = KEYED_ARRAYS.get(field_name)
+        if key_name is not None:
+            return merge_keyed_array(base_list, current, desired, path, key_name)
+        return merge_generic_array(base_list, current, desired, path)
+
+    if desired == base:
+        return copy.deepcopy(current)
+    if current == base or current == desired:
+        return copy.deepcopy(desired)
+    if base is MISSING and current == desired:
+        return copy.deepcopy(current)
+    raise MergeConflict(
+        f"Concurrent edits changed the same value at {merge_path_label(path)}"
+    )
+
+
+def is_time_token(value: Any) -> bool:
+    return isinstance(value, dict) and TIME_TOKEN_KEY in value
+
+
+def validate_time_token(value: dict[str, Any], path: tuple[str, ...]) -> None:
+    allowed_keys = {TIME_TOKEN_KEY, "offset_days"}
+    if set(value) - allowed_keys:
+        raise LearnDataError(
+            f"Invalid system-time token at {merge_path_label(path)}"
+        )
+    if value.get(TIME_TOKEN_KEY) not in {"iso", "date", "week", "compact"}:
+        raise LearnDataError(
+            f"Unknown system-time token at {merge_path_label(path)}"
+        )
+    offset = value.get("offset_days", 0)
+    if not isinstance(offset, int) or abs(offset) > 3660:
+        raise LearnDataError(
+            f"offset_days at {merge_path_label(path)} must be an integer within 3660 days"
+        )
+
+
+def validate_system_time_changes(
+    base: Any, candidate: Any, path: tuple[str, ...] = ()
+) -> None:
+    if is_time_token(candidate):
+        validate_time_token(candidate, path)
+        return
+    if isinstance(candidate, dict):
+        base_dict = base if isinstance(base, dict) else {}
+        for key, value in candidate.items():
+            base_value = base_dict.get(key, MISSING)
+            if (
+                key in SYSTEM_TIME_FIELDS
+                and value is not None
+                and value != base_value
+                and not is_time_token(value)
+            ):
+                raise LearnDataError(
+                    f"System-owned time {merge_path_label(path + (key,))} must use "
+                    f'{{"{TIME_TOKEN_KEY}": "iso"}} or a date token; literal or '
+                    "prompt-supplied times are rejected"
+                )
+            validate_system_time_changes(base_value, value, path + (str(key),))
+    elif isinstance(candidate, list):
+        base_list = base if isinstance(base, list) else []
+        field_name = path[-1] if path else ""
+        key_name = KEYED_ARRAYS.get(field_name)
+        base_by_key: dict[str, Any] = {}
+        if key_name is not None:
+            for item in base_list:
+                if isinstance(item, dict) and isinstance(item.get(key_name), str):
+                    base_by_key[item[key_name]] = item
+        for position, value in enumerate(candidate):
+            if (
+                key_name is not None
+                and isinstance(value, dict)
+                and isinstance(value.get(key_name), str)
+            ):
+                base_value = base_by_key.get(value[key_name], MISSING)
+            else:
+                base_value = base_list[position] if position < len(base_list) else MISSING
+            validate_system_time_changes(
+                base_value, value, path + (str(position),)
+            )
+
+
+def resolve_time_tokens(value: Any, moment: datetime) -> Any:
+    if is_time_token(value):
+        validate_time_token(value, ())
+        shifted = moment + timedelta(days=value.get("offset_days", 0))
+        kind = value[TIME_TOKEN_KEY]
+        if kind == "iso":
+            return iso_now(shifted)
+        if kind == "date":
+            return shifted.date().isoformat()
+        if kind == "week":
+            iso_year, iso_week, _ = shifted.date().isocalendar()
+            return f"{iso_year}-W{iso_week:02d}"
+        return shifted.strftime("%Y-%m-%d-%H%M%S%z")
+    if isinstance(value, dict):
+        return {key: resolve_time_tokens(item, moment) for key, item in value.items()}
+    if isinstance(value, list):
+        return [resolve_time_tokens(item, moment) for item in value]
+    return copy.deepcopy(value)
+
+
+def markdown_body_hash(body: str) -> str:
+    return sha256_bytes(body.encode("utf-8"))
+
+
+def normalize_heading_title(raw: str) -> str:
+    return re.sub(r"[ \t]+#+[ \t]*$", "", raw).strip()
+
+
+def parse_markdown_sections(text: str) -> tuple[str | None, list[dict[str, Any]]]:
+    lines = text.splitlines(keepends=True)
+    offsets: list[int] = []
+    cursor = 0
+    for line in lines:
+        offsets.append(cursor)
+        cursor += len(line)
+
+    headings: list[dict[str, Any]] = []
+    fence_character: str | None = None
+    fence_length = 0
+    document_title: str | None = None
+    stack: list[dict[str, Any]] = []
+    for position, line in enumerate(lines):
+        fence = FENCE_PATTERN.match(line)
+        if fence:
+            marker = fence.group(1)
+            if fence_character is None:
+                fence_character = marker[0]
+                fence_length = len(marker)
+            elif marker[0] == fence_character and len(marker) >= fence_length:
+                fence_character = None
+                fence_length = 0
+            continue
+        if fence_character is not None:
+            continue
+        match = HEADING_PATTERN.match(line)
+        if not match:
+            continue
+        level = len(match.group(1))
+        title = normalize_heading_title(match.group(2))
+        start = offsets[position]
+        heading_end = start + len(line)
+        if document_title is None and level == 1:
+            document_title = title
+            stack = []
+            continue
+        while stack and stack[-1]["level"] >= level:
+            stack.pop()
+        path = tuple(
+            [(item["level"], item["title"]) for item in stack]
+            + [(level, title)]
+        )
+        record = {
+            "level": level,
+            "title": title,
+            "start": start,
+            "heading_end": heading_end,
+            "path": path,
+        }
+        headings.append(record)
+        stack.append(record)
+
+    for index, heading in enumerate(headings):
+        direct_end = headings[index + 1]["start"] if index + 1 < len(headings) else len(text)
+        subtree_end = len(text)
+        has_children = False
+        for later in headings[index + 1 :]:
+            if later["level"] > heading["level"]:
+                has_children = True
+                continue
+            subtree_end = later["start"]
+            break
+        heading["body_start"] = heading["heading_end"]
+        heading["direct_end"] = direct_end
+        heading["subtree_end"] = subtree_end
+        heading["has_children"] = has_children
+        heading["body"] = text[heading["body_start"] : direct_end]
+    return document_title, headings
+
+
+def normalize_markdown_path(raw_path: Any) -> tuple[tuple[int, str], ...]:
+    if not isinstance(raw_path, list) or not raw_path:
+        raise LearnDataError("Markdown section path must be a non-empty array")
+    normalized: list[tuple[int, str]] = []
+    previous_level = 0
+    for position, raw_part in enumerate(raw_path):
+        if not isinstance(raw_part, dict):
+            raise LearnDataError(f"Markdown path[{position}] must be an object")
+        level = raw_part.get("level")
+        title = raw_part.get("title")
+        if not isinstance(level, int) or level < 1 or level > 6:
+            raise LearnDataError(f"Markdown path[{position}].level must be 1..6")
+        if not isinstance(title, str) or not title.strip():
+            raise LearnDataError(f"Markdown path[{position}].title must be non-empty")
+        if normalized and level <= previous_level:
+            raise LearnDataError("Markdown child heading levels must increase")
+        normalized.append((level, title.strip()))
+        previous_level = level
+    return tuple(normalized)
+
+
+def markdown_path_payload(path: tuple[tuple[int, str], ...]) -> list[dict[str, Any]]:
+    return [{"level": level, "title": title} for level, title in path]
+
+
+def markdown_path_label(path: tuple[tuple[int, str], ...]) -> str:
+    return " > ".join(f"{'#' * level} {title}" for level, title in path)
+
+
+def normalized_markdown_body(content: str) -> str:
+    content = content.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    if not content:
+        return "\n"
+    return f"\n{content}\n\n"
+
+
+def replace_markdown_time_tokens(content: str, moment: datetime) -> str:
+    values = time_values(moment)
+    replacements = {
+        "$LEARN_ISO_NOW": str(values["iso"]),
+        "$LEARN_DATE": str(values["date"]),
+        "$LEARN_WEEK": f"{values['week_year']} {values['week']}",
+        "$LEARN_COMPACT_TIME": str(values["compact"]),
+    }
+    result = content
+    for token in MARKDOWN_TIME_TOKENS:
+        result = result.replace(token, replacements[token])
+    return result
+
+
+def find_markdown_section(
+    sections: list[dict[str, Any]], path: tuple[tuple[int, str], ...]
+) -> dict[str, Any] | None:
+    matches = [section for section in sections if section["path"] == path]
+    if len(matches) > 1:
+        raise MergeConflict(f"Duplicate Markdown section path: {markdown_path_label(path)}")
+    return matches[0] if matches else None
+
+
+def insert_markdown_section(
+    text: str,
+    path: tuple[tuple[int, str], ...],
+    body: str,
+) -> str:
+    _, sections = parse_markdown_sections(text)
+    prefix_length = 0
+    parent: dict[str, Any] | None = None
+    for length in range(len(path), 0, -1):
+        candidate = find_markdown_section(sections, path[:length])
+        if candidate is not None:
+            prefix_length = length
+            parent = candidate
+            break
+    if prefix_length == len(path):
+        raise MergeConflict(f"Section already exists: {markdown_path_label(path)}")
+
+    insertion_point = parent["subtree_end"] if parent is not None else len(text)
+    block_parts: list[str] = []
+    for index, (level, title) in enumerate(path[prefix_length:]):
+        block_parts.append(f"{'#' * level} {title}\n")
+        if index < len(path[prefix_length:]) - 1:
+            block_parts.append("\n")
+    block_parts.append(body)
+    block = "".join(block_parts)
+    prefix = text[:insertion_point]
+    suffix = text[insertion_point:]
+    if prefix and not prefix.endswith("\n\n"):
+        prefix = prefix.rstrip("\n") + "\n\n"
+    if suffix and not block.endswith("\n\n"):
+        block = block.rstrip("\n") + "\n\n"
+    return prefix + block + suffix
+
+
+def apply_markdown_updates(
+    current_text: str,
+    spec: dict[str, Any],
+    moment: datetime,
+) -> tuple[str, list[str]]:
+    document_title, _ = parse_markdown_sections(current_text)
+    if not current_text:
+        requested_title = spec.get("document_title")
+        if not isinstance(requested_title, str) or not requested_title.strip():
+            raise LearnDataError("document_title is required when creating Markdown")
+        current_text = f"# {requested_title.strip()}\n"
+        document_title = requested_title.strip()
+    elif document_title is None:
+        raise LearnDataError("Existing Markdown must have one document H1 title")
+
+    raw_updates = require_list(spec.get("sections"), "merge-markdown.sections")
+    if not raw_updates and current_text == f"# {document_title}\n":
+        raise LearnDataError("Refusing to create a Markdown file with only an empty title")
+    changed_paths: list[str] = []
+    text = current_text
+    for position, raw_update in enumerate(raw_updates):
+        update = require_object(raw_update, f"merge-markdown.sections[{position}]")
+        path = normalize_markdown_path(update.get("path"))
+        mode = update.get("mode", "replace")
+        if mode not in {"replace", "append_unique", "remove"}:
+            raise LearnDataError(
+                f"Unsupported Markdown merge mode {mode!r} at {markdown_path_label(path)}"
+            )
+        _, sections = parse_markdown_sections(text)
+        section = find_markdown_section(sections, path)
+        expected_present = "expected_sha256" in update
+        expected_hash = update.get("expected_sha256")
+
+        if mode == "append_unique":
+            content = update.get("content")
+            if not isinstance(content, str) or not content.strip():
+                raise LearnDataError(
+                    f"append_unique needs non-empty content at {markdown_path_label(path)}"
+                )
+            content = replace_markdown_time_tokens(content, moment).strip("\n")
+            if section is None:
+                text = insert_markdown_section(text, path, normalized_markdown_body(content))
+                changed_paths.append(markdown_path_label(path))
+                continue
+            if content in section["body"]:
+                continue
+            existing = section["body"].strip("\n")
+            combined = f"{existing}\n\n{content}" if existing else content
+            replacement = normalized_markdown_body(combined)
+            text = (
+                text[: section["body_start"]]
+                + replacement
+                + text[section["direct_end"] :]
+            )
+            changed_paths.append(markdown_path_label(path))
+            continue
+
+        if not expected_present:
+            raise LearnDataError(
+                f"{mode} requires expected_sha256 at {markdown_path_label(path)}"
+            )
+        if section is None:
+            if mode == "remove":
+                if expected_hash is None:
+                    continue
+                raise MergeConflict(
+                    f"Section disappeared before remove: {markdown_path_label(path)}"
+                )
+            if expected_hash is not None:
+                raise MergeConflict(
+                    f"Section disappeared before replace: {markdown_path_label(path)}"
+                )
+            content = update.get("content")
+            if not isinstance(content, str) or not content.strip():
+                raise LearnDataError(
+                    f"New section needs real content at {markdown_path_label(path)}"
+                )
+            content = replace_markdown_time_tokens(content, moment)
+            text = insert_markdown_section(text, path, normalized_markdown_body(content))
+            changed_paths.append(markdown_path_label(path))
+            continue
+
+        actual_hash = markdown_body_hash(section["body"])
+        content = update.get("content", "")
+        if mode == "replace" and isinstance(content, str):
+            content = replace_markdown_time_tokens(content, moment)
+            desired_body = normalized_markdown_body(content)
+            if actual_hash != expected_hash:
+                if section["body"].strip() == desired_body.strip():
+                    continue
+                raise MergeConflict(
+                    f"Target section changed concurrently: {markdown_path_label(path)}"
+                )
+            if not content.strip():
+                raise LearnDataError(
+                    f"Empty replacement is not allowed at {markdown_path_label(path)}; "
+                    "use remove only for a verified relocation"
+                )
+            if section["body"] == desired_body:
+                continue
+            text = (
+                text[: section["body_start"]]
+                + desired_body
+                + text[section["direct_end"] :]
+            )
+            changed_paths.append(markdown_path_label(path))
+            continue
+
+        if mode == "remove":
+            if actual_hash != expected_hash:
+                raise MergeConflict(
+                    f"Target section changed concurrently: {markdown_path_label(path)}"
+                )
+            if section["has_children"]:
+                raise MergeConflict(
+                    f"Refusing to remove section with child headings: {markdown_path_label(path)}"
+                )
+            text = text[: section["start"]] + text[section["subtree_end"] :]
+            changed_paths.append(markdown_path_label(path))
+            continue
+
+        raise LearnDataError(
+            f"replace needs string content at {markdown_path_label(path)}"
+        )
+    return text, changed_paths
 
 
 def topic_state_paths(learn_root: Path) -> list[Path]:
@@ -373,7 +1135,7 @@ def build_index(
 ) -> dict[str, Any]:
     if existing is not None:
         version = existing.get("schema_version")
-        if version not in {None, LEGACY_VERSION, PREVIOUS_VERSION, SCHEMA_VERSION}:
+        if version not in {None, *MIGRATABLE_VERSIONS, SCHEMA_VERSION}:
             raise LearnDataError(f"Unsupported index schema_version: {version!r}")
         index = copy.deepcopy(existing)
     else:
@@ -460,11 +1222,43 @@ def finalize_index_timestamp(
 
 
 def unique_backup_dir(learn_root: Path, moment: datetime) -> Path:
-    stem = f"migration-to-0.6.1-{moment.strftime('%Y%m%d-%H%M%S%z')}"
+    stem = f"migration-to-0.6.2-{moment.strftime('%Y%m%d-%H%M%S%z')}"
     candidate = learn_root / "backups" / stem
     counter = 2
     while candidate.exists():
         candidate = learn_root / "backups" / f"{stem}-{counter}"
+        counter += 1
+    return candidate
+
+
+def legacy_topic_journal_paths(learn_root: Path) -> list[Path]:
+    topics_root = learn_root / "topics"
+    if not topics_root.is_dir():
+        return []
+    found: list[Path] = []
+    for topic_dir in sorted(path for path in topics_root.iterdir() if path.is_dir()):
+        for candidate in sorted(path for path in topic_dir.iterdir() if path.is_file()):
+            upper_name = candidate.name.upper()
+            if upper_name == "STUDY-LOG.MD" or (
+                upper_name.startswith("WEEKLY-") and upper_name.endswith(".MD")
+            ):
+                found.append(candidate)
+    return found
+
+
+def legacy_journal_destination(learn_root: Path, source: Path) -> Path:
+    topic_id = source.parent.name
+    destination_root = learn_root / "journals" / "legacy" / topic_id
+    candidate = destination_root / source.name
+    if not candidate.exists():
+        return candidate
+    digest = file_revision(source) or "unknown"
+    candidate = destination_root / f"{source.stem}-from-topic-root-{digest[:8]}{source.suffix}"
+    counter = 2
+    while candidate.exists():
+        candidate = destination_root / (
+            f"{source.stem}-from-topic-root-{digest[:8]}-{counter}{source.suffix}"
+        )
         counter += 1
     return candidate
 
@@ -475,14 +1269,19 @@ def create_backup(
     include_index: bool,
     moment: datetime,
     from_schemas: set[str],
+    extra_paths: list[Path] | None = None,
 ) -> Path:
     backup_root = unique_backup_dir(learn_root, moment)
     copied: list[str] = []
-    for state_path in state_paths:
-        relative = state_path.relative_to(learn_root)
+    sources = list(state_paths)
+    for extra_path in extra_paths or []:
+        if extra_path not in sources:
+            sources.append(extra_path)
+    for source_path in sources:
+        relative = source_path.relative_to(learn_root)
         destination = backup_root / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(state_path, destination)
+        shutil.copy2(source_path, destination)
         copied.append(relative.as_posix())
     index_path = learn_root / "index.json"
     if include_index and index_path.exists():
@@ -515,12 +1314,198 @@ def command_discover(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_time(args: argparse.Namespace) -> int:
+    emit(time_values())
+    return 0
+
+
+def command_revision(args: argparse.Namespace) -> int:
+    learn_root, method = discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    target = resolve_learn_relative(learn_root, args.path)
+    revision = file_revision(target)
+    emit(
+        {
+            "learn_root": str(learn_root),
+            "discovery": method,
+            "path": args.path.replace("\\", "/"),
+            "exists": revision is not None,
+            "sha256": revision,
+            "size": target.stat().st_size if target.exists() else 0,
+        }
+    )
+    return 0
+
+
+def command_commit_json(args: argparse.Namespace) -> int:
+    learn_root, method = discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    target = resolve_learn_relative(learn_root, args.path, ".json")
+    base = require_object(load_json(Path(args.base_file)), args.base_file)
+    raw_candidate = require_object(load_json(Path(args.candidate_file)), args.candidate_file)
+    validate_system_time_changes(base, raw_candidate)
+    moment = real_now()
+    desired = require_object(resolve_time_tokens(raw_candidate, moment), "candidate")
+    concurrent_merge = False
+
+    for attempt in range(1, MAX_OPTIMISTIC_RETRIES + 1):
+        current_text, revision = read_text_with_revision(target)
+        if revision is None:
+            if not args.create:
+                raise LearnDataError(
+                    f"JSON target does not exist: {target}; use --create only for intentional creation"
+                )
+            current: dict[str, Any] = {}
+        else:
+            try:
+                current = require_object(json.loads(current_text), str(target))
+            except json.JSONDecodeError as exc:
+                raise LearnDataError(
+                    f"Invalid JSON in {target} at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+                ) from exc
+        concurrent_merge = concurrent_merge or current != base
+        merged = require_object(merge_three_way(base, current, desired), "merged JSON")
+
+        before_material = material_without_updated_at(current)
+        after_material = material_without_updated_at(merged)
+        if before_material == after_material:
+            emit(
+                {
+                    "changed": False,
+                    "learn_root": str(learn_root),
+                    "discovery": method,
+                    "path": args.path.replace("\\", "/"),
+                    "sha256": revision,
+                    "concurrent_merge": concurrent_merge,
+                    "attempts": attempt,
+                }
+            )
+            return 0
+        if revision is None and "created_at" not in merged:
+            merged["created_at"] = iso_now(moment)
+        merged["updated_at"] = iso_now(moment)
+        try:
+            written_revision = write_json_atomic(
+                target, merged, expected_revision=revision
+            )
+        except RevisionConflict:
+            if attempt == MAX_OPTIMISTIC_RETRIES:
+                raise RevisionConflict(
+                    f"{target} kept changing during {MAX_OPTIMISTIC_RETRIES} optimistic retries"
+                )
+            continue
+        emit(
+            {
+                "changed": True,
+                "learn_root": str(learn_root),
+                "discovery": method,
+                "path": args.path.replace("\\", "/"),
+                "sha256": written_revision,
+                "concurrent_merge": concurrent_merge,
+                "attempts": attempt,
+                "updated_at": merged["updated_at"],
+            }
+        )
+        return 0
+    raise RevisionConflict(f"Unable to commit {target}")
+
+
+def command_inspect_markdown(args: argparse.Namespace) -> int:
+    learn_root, method = discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    target = resolve_learn_relative(learn_root, args.path, ".md")
+    text, revision = read_text_with_revision(target)
+    document_title, sections = parse_markdown_sections(text)
+    emit(
+        {
+            "learn_root": str(learn_root),
+            "discovery": method,
+            "path": args.path.replace("\\", "/"),
+            "exists": revision is not None,
+            "sha256": revision,
+            "document_title": document_title,
+            "sections": [
+                {
+                    "path": markdown_path_payload(section["path"]),
+                    "body_sha256": markdown_body_hash(section["body"]),
+                    "has_children": section["has_children"],
+                }
+                for section in sections
+            ],
+        }
+    )
+    return 0
+
+
+def command_merge_markdown(args: argparse.Namespace) -> int:
+    learn_root, method = discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    target = resolve_learn_relative(learn_root, args.path, ".md")
+    spec = require_object(load_json(Path(args.updates_file)), args.updates_file)
+    moment = real_now()
+    retried = False
+
+    for attempt in range(1, MAX_OPTIMISTIC_RETRIES + 1):
+        current_text, revision = read_text_with_revision(target)
+        merged_text, changed_sections = apply_markdown_updates(
+            current_text, spec, moment
+        )
+        if merged_text == current_text:
+            emit(
+                {
+                    "changed": False,
+                    "learn_root": str(learn_root),
+                    "discovery": method,
+                    "path": args.path.replace("\\", "/"),
+                    "sha256": revision,
+                    "concurrent_rebase": retried,
+                    "attempts": attempt,
+                    "sections": [],
+                }
+            )
+            return 0
+        try:
+            written_revision = write_text_atomic(
+                target,
+                merged_text,
+                expected_revision=revision,
+            )
+        except RevisionConflict:
+            retried = True
+            if attempt == MAX_OPTIMISTIC_RETRIES:
+                raise RevisionConflict(
+                    f"{target} kept changing during {MAX_OPTIMISTIC_RETRIES} optimistic retries"
+                )
+            continue
+        parse_markdown_sections(target.read_text(encoding="utf-8-sig"))
+        emit(
+            {
+                "changed": True,
+                "learn_root": str(learn_root),
+                "discovery": method,
+                "path": args.path.replace("\\", "/"),
+                "sha256": written_revision,
+                "concurrent_rebase": retried,
+                "attempts": attempt,
+                "sections": changed_sections,
+                "updated_at": iso_now(moment),
+            }
+        )
+        return 0
+    raise RevisionConflict(f"Unable to merge {target}")
+
+
 def command_migrate(args: argparse.Namespace) -> int:
     learn_root, method = discover_learn_root(
         args.learn_root, args.start, args.max_parent_levels
     )
     moment = real_now()
     originals = load_states(learn_root)
+    original_revisions = {path: file_revision(path) for path, _ in originals}
     migrated: list[tuple[Path, dict[str, Any]]] = []
     changed_state_paths: list[Path] = []
     for state_path, state in originals:
@@ -530,6 +1515,7 @@ def command_migrate(args: argparse.Namespace) -> int:
             changed_state_paths.append(state_path)
 
     index_path = learn_root / "index.json"
+    index_revision = file_revision(index_path)
     existing_index = (
         require_object(load_json(index_path), str(index_path)) if index_path.exists() else None
     )
@@ -537,8 +1523,14 @@ def command_migrate(args: argparse.Namespace) -> int:
     candidate_index, index_changed = finalize_index_timestamp(
         existing_index, candidate_index, moment
     )
+    legacy_journals = legacy_topic_journal_paths(learn_root)
+    legacy_revisions = {path: file_revision(path) for path in legacy_journals}
+    legacy_moves = [
+        (path, legacy_journal_destination(learn_root, path))
+        for path in legacy_journals
+    ]
 
-    if not changed_state_paths and not index_changed:
+    if not changed_state_paths and not index_changed and not legacy_moves:
         emit(
             {
                 "changed": False,
@@ -546,9 +1538,23 @@ def command_migrate(args: argparse.Namespace) -> int:
                 "discovery": method,
                 "backup": None,
                 "migrated_topics": [],
+                "archived_legacy_journals": [],
             }
         )
         return 0
+
+    if [path for path, _ in originals] != topic_state_paths(learn_root):
+        raise RevisionConflict("Topic state set changed during migration; re-run migrate")
+    for path, revision in original_revisions.items():
+        if file_revision(path) != revision:
+            raise RevisionConflict(f"{path} changed during migration; re-run migrate")
+    if file_revision(index_path) != index_revision:
+        raise RevisionConflict(f"{index_path} changed during migration; re-run migrate")
+    for path, revision in legacy_revisions.items():
+        if file_revision(path) != revision:
+            raise RevisionConflict(
+                f"Legacy journal {path} changed during migration; it was preserved. Re-run migrate."
+            )
 
     source_versions = {
         str(state.get("schema_version"))
@@ -557,6 +1563,8 @@ def command_migrate(args: argparse.Namespace) -> int:
     }
     if existing_index is not None and existing_index.get("schema_version") != SCHEMA_VERSION:
         source_versions.add(str(existing_index.get("schema_version")))
+    if legacy_moves:
+        source_versions.add("legacy-topic-journal-layout")
 
     backup_root = create_backup(
         learn_root,
@@ -564,14 +1572,42 @@ def command_migrate(args: argparse.Namespace) -> int:
         include_index=existing_index is not None,
         moment=moment,
         from_schemas=source_versions,
+        extra_paths=legacy_journals,
     )
     changed_set = set(changed_state_paths)
     for state_path, state in migrated:
         if state_path in changed_set:
-            write_json_atomic(state_path, state)
+            write_json_atomic(
+                state_path,
+                state,
+                expected_revision=original_revisions[state_path],
+            )
         (state_path.parent / "notes").mkdir(parents=True, exist_ok=True)
     if index_changed:
-        write_json_atomic(index_path, candidate_index)
+        write_json_atomic(
+            index_path,
+            candidate_index,
+            expected_revision=index_revision,
+        )
+
+    moved_legacy: list[dict[str, str]] = []
+    for source, destination in legacy_moves:
+        if file_revision(source) != legacy_revisions[source]:
+            raise RevisionConflict(
+                f"Legacy journal {source} changed before archive move; backup is at {backup_root}"
+            )
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists():
+            raise RevisionConflict(
+                f"Legacy journal destination appeared concurrently: {destination}"
+            )
+        os.replace(source, destination)
+        moved_legacy.append(
+            {
+                "from": source.relative_to(learn_root).as_posix(),
+                "to": destination.relative_to(learn_root).as_posix(),
+            }
+        )
 
     errors, warnings = validate_all(learn_root)
     if errors:
@@ -586,6 +1622,7 @@ def command_migrate(args: argparse.Namespace) -> int:
             "discovery": method,
             "backup": str(backup_root),
             "migrated_topics": [path.parent.name for path in changed_state_paths],
+            "archived_legacy_journals": moved_legacy,
             "warnings": warnings,
         }
     )
@@ -597,28 +1634,67 @@ def command_sync_index(args: argparse.Namespace) -> int:
         args.learn_root, args.start, args.max_parent_levels
     )
     moment = real_now()
-    states = load_states(learn_root)
-    legacy = [str(path) for path, state in states if state.get("schema_version") != SCHEMA_VERSION]
-    if legacy:
-        raise LearnDataError(
-            "Run migrate before sync-index; non-0.6.1 Topic states: " + ", ".join(legacy)
-        )
     index_path = learn_root / "index.json"
-    existing = require_object(load_json(index_path), str(index_path)) if index_path.exists() else None
-    candidate = build_index(existing, states, moment, activate=args.activate)
-    candidate, changed = finalize_index_timestamp(existing, candidate, moment)
-    if changed:
-        write_json_atomic(index_path, candidate)
-    emit(
-        {
-            "changed": changed,
-            "learn_root": str(learn_root),
-            "discovery": method,
-            "active_topic": candidate.get("active_topic"),
-            "topic_count": len(candidate.get("topics", [])),
-        }
-    )
-    return 0
+    for attempt in range(1, MAX_OPTIMISTIC_RETRIES + 1):
+        states = load_states(learn_root)
+        state_revisions = {path: file_revision(path) for path, _ in states}
+        legacy = [
+            str(path)
+            for path, state in states
+            if state.get("schema_version") != SCHEMA_VERSION
+        ]
+        if legacy:
+            raise LearnDataError(
+                "Run migrate before sync-index; non-0.6.2 Topic states: "
+                + ", ".join(legacy)
+            )
+        index_revision = file_revision(index_path)
+        existing = (
+            require_object(load_json(index_path), str(index_path))
+            if index_path.exists()
+            else None
+        )
+        candidate = build_index(existing, states, moment, activate=args.activate)
+        candidate, changed = finalize_index_timestamp(existing, candidate, moment)
+        if [path for path, _ in states] != topic_state_paths(learn_root) or any(
+            file_revision(path) != revision
+            for path, revision in state_revisions.items()
+        ):
+            if attempt == MAX_OPTIMISTIC_RETRIES:
+                raise RevisionConflict("Topic states kept changing during index sync")
+            continue
+        if changed:
+            try:
+                write_json_atomic(
+                    index_path,
+                    candidate,
+                    expected_revision=index_revision,
+                )
+            except RevisionConflict:
+                if attempt == MAX_OPTIMISTIC_RETRIES:
+                    raise RevisionConflict("index.json kept changing during index sync")
+                continue
+        if any(
+            file_revision(path) != revision
+            for path, revision in state_revisions.items()
+        ):
+            if attempt == MAX_OPTIMISTIC_RETRIES:
+                raise RevisionConflict(
+                    "Topic state changed immediately after index sync; re-run sync-index"
+                )
+            continue
+        emit(
+            {
+                "changed": changed,
+                "learn_root": str(learn_root),
+                "discovery": method,
+                "active_topic": candidate.get("active_topic"),
+                "topic_count": len(candidate.get("topics", [])),
+                "attempts": attempt,
+            }
+        )
+        return 0
+    raise RevisionConflict("Unable to synchronize index.json")
 
 
 def due_items(learn_root: Path, as_of: date) -> list[dict[str, Any]]:
@@ -699,7 +1775,7 @@ def command_due(args: argparse.Namespace) -> int:
         args.learn_root, args.start, args.max_parent_levels
     )
     try:
-        as_of = date.fromisoformat(args.as_of) if args.as_of else date.today()
+        as_of = date.fromisoformat(args.as_of) if args.as_of else real_now().date()
     except ValueError as exc:
         raise LearnDataError("--as-of must be YYYY-MM-DD") from exc
     items = due_items(learn_root, as_of)
@@ -782,6 +1858,19 @@ def validate_state(
             concept_ids.add(concept_id)
         if not isinstance(raw_concept.get("important_errors", []), list):
             errors.append(f"{concept_label}: important_errors must be an array")
+        else:
+            for error_position, error_record in enumerate(
+                raw_concept.get("important_errors", [])
+            ):
+                if not isinstance(error_record, dict):
+                    continue
+                for time_field in ("created_at", "updated_at", "recorded_at"):
+                    value = error_record.get(time_field)
+                    if value is not None and parse_timestamp(value) is None:
+                        errors.append(
+                            f"{concept_label}: important_errors[{error_position}].{time_field} "
+                            "must be an ISO timestamp with timezone"
+                        )
         if not isinstance(raw_concept.get("value_signals", {}), dict):
             errors.append(f"{concept_label}: value_signals must be an object")
         note_path = raw_concept.get("note_path")
@@ -801,6 +1890,24 @@ def validate_state(
                     errors.append(f"{concept_label}: interval_days must use {INTERVALS}")
                 if parse_date(schedule.get("next_review_on")) is None:
                     errors.append(f"{concept_label}: eligible schedule needs next_review_on")
+                last_review_at = schedule.get("last_review_at")
+                if last_review_at is not None and parse_timestamp(last_review_at) is None:
+                    errors.append(
+                        f"{concept_label}: review_schedule.last_review_at must be an ISO "
+                        "timestamp with timezone"
+                    )
+        for time_field in ("last_practice", "last_review"):
+            value = raw_concept.get(time_field)
+            if value is not None and parse_timestamp(value) is None:
+                if parse_date(value) is not None:
+                    warnings.append(
+                        f"{concept_label}: {time_field} is a legacy date-only value; "
+                        "future writes must use real timezone-aware time"
+                    )
+                else:
+                    errors.append(
+                        f"{concept_label}: {time_field} must be an ISO timestamp with timezone"
+                    )
 
     survey = state.get("survey")
     if isinstance(survey, dict):
@@ -810,6 +1917,14 @@ def validate_state(
                 errors.append(f"{label}: unsafe survey.prototype_path")
             elif not (learn_root / Path(prototype_path.replace("/", os.sep))).exists():
                 errors.append(f"{label}: survey.prototype_path does not exist")
+        survey_completed = survey.get("completed_at")
+        if survey_completed is not None and parse_timestamp(survey_completed) is None:
+            errors.append(f"{label}: survey.completed_at must be an ISO timestamp with timezone")
+        verification = survey.get("source_verification")
+        if isinstance(verification, dict):
+            checked_at = verification.get("checked_at")
+            if checked_at is not None and parse_date(checked_at) is None:
+                errors.append(f"{label}: survey.source_verification.checked_at must be a date")
 
     for record_field in ("practice_records", "review_records"):
         records = state.get(record_field, [])
@@ -832,6 +1947,15 @@ def validate_state(
             single_ref = record.get("concept_id")
             if single_ref is not None and single_ref not in concept_ids:
                 errors.append(f"{record_label}: references missing concept {single_ref}")
+            record_date = record.get("date")
+            if record_date is not None and parse_date(record_date) is None:
+                errors.append(f"{record_label}: date must be YYYY-MM-DD")
+            for time_field in ("created_at", "updated_at", "answered_at", "completed_at"):
+                value = record.get(time_field)
+                if value is not None and parse_timestamp(value) is None:
+                    errors.append(
+                        f"{record_label}: {time_field} must be an ISO timestamp with timezone"
+                    )
 
     pending = state.get("pending_review")
     if pending is not None:
@@ -846,6 +1970,11 @@ def validate_state(
             for concept_ref in pending.get("covered_concepts", []):
                 if concept_ref not in concept_ids:
                     errors.append(f"{label}: pending_review references missing concept {concept_ref}")
+            started_at = pending.get("started_at")
+            if started_at is not None and parse_timestamp(started_at) is None:
+                errors.append(
+                    f"{label}: pending_review.started_at must be an ISO timestamp with timezone"
+                )
 
     for field in ("deferred_topics", "weak_areas"):
         refs = state.get(field, [])
@@ -870,6 +1999,13 @@ def validate_state(
             elif record.get("concept_id") not in concept_ids:
                 errors.append(
                     f"{label}: completed_deep_dives[{position}] references missing concept {record.get('concept_id')}"
+                )
+            elif record.get("completed_at") is not None and parse_timestamp(
+                record.get("completed_at")
+            ) is None:
+                errors.append(
+                    f"{label}: completed_deep_dives[{position}].completed_at must be an "
+                    "ISO timestamp with timezone"
                 )
     return errors, warnings
 
@@ -941,6 +2077,11 @@ def validate_all(learn_root: Path) -> tuple[list[str], list[str]]:
         errors.append("index.json: an entry is active while active_topic is null")
     if active_topic is not None and active_entries != [active_topic]:
         errors.append("index.json: exactly one active entry must match active_topic")
+    for legacy_path in legacy_topic_journal_paths(learn_root):
+        warnings.append(
+            f"{legacy_path.relative_to(learn_root).as_posix()}: legacy time summary is in "
+            "the Topic root; run migrate to archive it under journals/legacy/"
+        )
     return errors, warnings
 
 
@@ -984,8 +2125,60 @@ def build_parser() -> argparse.ArgumentParser:
     add_discovery_arguments(discover_parser)
     discover_parser.set_defaults(handler=command_discover)
 
+    time_parser = subparsers.add_parser(
+        "time", help="Return real system time, date, ISO week, and current journal path"
+    )
+    time_parser.set_defaults(handler=command_time)
+
+    revision_parser = subparsers.add_parser(
+        "revision", help="Return the SHA-256 optimistic-concurrency revision of a file"
+    )
+    add_discovery_arguments(revision_parser)
+    revision_parser.add_argument("--path", required=True, help="Path relative to .learn")
+    revision_parser.set_defaults(handler=command_revision)
+
+    commit_parser = subparsers.add_parser(
+        "commit-json",
+        help="Three-way merge and atomically commit a structured JSON update",
+    )
+    add_discovery_arguments(commit_parser)
+    commit_parser.add_argument("--path", required=True, help="JSON path relative to .learn")
+    commit_parser.add_argument(
+        "--base-file", required=True, help="JSON snapshot used to prepare the candidate"
+    )
+    commit_parser.add_argument(
+        "--candidate-file", required=True, help="Desired JSON document based on the snapshot"
+    )
+    commit_parser.add_argument(
+        "--create", action="store_true", help="Allow intentional creation when target is absent"
+    )
+    commit_parser.set_defaults(handler=command_commit_json)
+
+    inspect_markdown_parser = subparsers.add_parser(
+        "inspect-markdown",
+        help="List Markdown section paths and body hashes without changing the file",
+    )
+    add_discovery_arguments(inspect_markdown_parser)
+    inspect_markdown_parser.add_argument(
+        "--path", required=True, help="Markdown path relative to .learn"
+    )
+    inspect_markdown_parser.set_defaults(handler=command_inspect_markdown)
+
+    merge_markdown_parser = subparsers.add_parser(
+        "merge-markdown",
+        help="Optimistically merge only named Markdown sections",
+    )
+    add_discovery_arguments(merge_markdown_parser)
+    merge_markdown_parser.add_argument(
+        "--path", required=True, help="Markdown path relative to .learn"
+    )
+    merge_markdown_parser.add_argument(
+        "--updates-file", required=True, help="JSON section-update specification"
+    )
+    merge_markdown_parser.set_defaults(handler=command_merge_markdown)
+
     migrate_parser = subparsers.add_parser(
-        "migrate", help="Safely migrate 0.5/0.6 state and create the 0.6.1 index"
+        "migrate", help="Safely migrate 0.5/0.6/0.6.1 data to 0.6.2"
     )
     add_discovery_arguments(migrate_parser)
     migrate_parser.set_defaults(handler=command_migrate)

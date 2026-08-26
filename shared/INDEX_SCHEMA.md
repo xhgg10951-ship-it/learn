@@ -1,4 +1,4 @@
-# V0.6.1-alpha 全局 Topic 索引协议
+# V0.6.2-alpha 全局 Topic 索引协议
 
 ## 角色与边界
 
@@ -20,7 +20,7 @@
 2. 当前工作目录下的 `.learn/`；
 3. 从当前目录向父目录逐层寻找，默认最多 8 层，并在文件系统根停止。
 
-若仍未找到，说明限制并请用户给出路径；不要扫描整块磁盘，也不要假设存在系统级 registry。V0.6.1 不创建 home-level registry。复制 `.learn/` 到新工作目录后可自动发现；若 `.learn/` 位于完全无关的目录，必须显式提供路径。
+若仍未找到，说明限制并请用户给出路径；不要扫描整块磁盘，也不要假设存在系统级 registry。V0.6.2 不创建 home-level registry。复制 `.learn/` 到新工作目录后可自动发现；若 `.learn/` 位于完全无关的目录，必须显式提供路径。
 
 共享辅助脚本提供同一规则。Skill 执行时必须从自身 `SKILL.md` 位置解析 `../../../shared/scripts/learning_data.py` 的真实位置，不假设它位于当前工作目录；以下简写只适用于本发行包根目录：
 
@@ -33,7 +33,7 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 
 ```json
 {
-  "schema_version": "0.6.1-alpha",
+  "schema_version": "0.6.2-alpha",
   "active_topic": "langgraph",
   "created_at": "2026-08-25T10:00:00+08:00",
   "updated_at": "2026-08-25T14:30:00+08:00",
@@ -52,11 +52,11 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 }
 ```
 
-`created_at`、`updated_at` 和 `last_accessed_at` 必须来自执行环境的真实时间并包含时区偏移。不得根据示例、文件名或对话内容伪造时间。
+`created_at`、`updated_at` 和 `last_accessed_at` 必须来自 `learning_data.py time` / `commit-json` 的真实系统时间并包含时区偏移。不得接受提示词、示例、文件名或对话内容提供的时间。
 
 ## 字段与枚举
 
-- `active_topic`：当前激活 Topic 的稳定 ID；没有 Topic 时为 `null`。
+- `active_topic`：最近由用户激活、供 Hub 默认恢复的 Topic 稳定 ID；没有 Topic 时为 `null`。它是全局导航状态，不是任何正在执行会话的私有目标。
 - `topics[].id`：与 Topic `state.json.slug` 相同的稳定 kebab-case ID。
 - `category`：优先使用 `programming / ai / database / language / math / other`。确有需要时可以使用稳定的自定义粗粒度值，但不要建立多层分类树。
 - `status`：`active / paused / completed / archived`。
@@ -66,13 +66,19 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 
 同一时刻最多一个条目为 `active`，并且必须与 `active_topic` 一致。切换 Topic 时，原 `active` 条目变为 `paused`（若它不是 `completed/archived`），目标条目变为 `active`。
 
+## Session Target 与 active_topic
+
+每个 Skill 在入口解析一次目标 Topic：用户明确指定 Topic 时优先；否则使用入口时读取到的 `active_topic`。将结果记为本轮稳定的 `session target topic ID`，之后所有 state、Note、Overview、Practice、Review 写入都使用它。
+
+另一会话随后切换 `active_topic`，只改变“最近激活”导航，不得使正在执行的 Skill 中途转写另一个 Topic。若用户在同一请求中明确改目标，结束当前阶段并以新的入口重新锁定；不引入聊天 ID 持久化。
+
 ## 创建、同步与修复
 
 - `learn-start` 成功初始化 Topic 后，把它注册并激活；创建目录、Topic state 和 index 是同一阶段收尾的一部分。
 - `learn-hub` 发现 `topics/*/state.json` 存在但索引缺项时，可结构化补入；不得删除未知条目或未知字段。
 - Topic state 更新后，只同步该条目的 `name/category/updated_at`，并更新 index 顶层 `updated_at`。
 - 只切换 Topic 时，不改 Topic state 的 `updated_at`；只更新 index 的激活状态与 `last_accessed_at`。
-- 更新前解析完整 JSON，更新后再次解析。使用原子替换或等价的结构化写入，不做字符串替换。
+- 更新前解析完整 JSON，并记录 SHA-256 content revision；写入使用 `learning_data.py sync-index` 或 `commit-json`。写前版本变化时重新读取和合并，目标字段冲突时明确停止；不得字符串替换或静默覆盖。
 
 可用辅助命令：
 
@@ -80,6 +86,8 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 python shared/scripts/learning_data.py sync-index --learn-root <path-to-.learn>
 python shared/scripts/learning_data.py sync-index --learn-root <path-to-.learn> --activate langgraph
 ```
+
+`sync-index` 会在短暂竞争时重新读取 state 与 index，保留未知 Topic/字段；同一时刻最终仍只有一个最近激活 Topic。Skill 不直接手写 index 时间戳。
 
 ## Hub 最小读取模型
 

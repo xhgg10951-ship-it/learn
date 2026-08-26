@@ -1,14 +1,14 @@
-# V0.6.1-alpha 持久知识库测试协议
+# V0.6.2-alpha Knowledge Usability 与持久知识库测试协议
 
 ## 测试目的
 
-P1～P7 保留 V0.6 的增量验证：长期 Concept Note、纯 `.learn` 恢复、多 Topic 隔离、非编程数据兼容、到期复习、可搬迁性和旧数据迁移。P8～P13 只验证 V0.6.1 的两个补丁：Topic Living Overview 与 Current Knowledge First / 必要历史归档。
+P1～P7 保留 V0.6 的长期 Note、恢复、隔离、复习、可搬迁与迁移验证；P8～P13 保留 V0.6.1 的 Living Overview 与 Current Knowledge First / Archive 验证；P14～P22 验证 V0.6.2 的 Detailed Learning、Learning Map、Weekly Journal、并发、真实时间与 Section merge。
 
 V0.5 的 Survey/Explain/Practice/Review 教学行为继续使用 [TEST_PROTOCOL.md](TEST_PROTOCOL.md) 回归，不能用本协议替代。
 
 ## 通用准备
 
-每组测试使用独立临时工作目录和同一套 `.agents/skills`。记录完整对话、文件树和辅助脚本 JSON 输出。除迁移专用 fixture 外，Topic state 必须是 `0.6.1-alpha`。
+每组测试使用独立临时工作目录和同一套 `.agents/skills`。记录完整对话、文件树、关键文件 revision 和辅助脚本 JSON 输出。除迁移专用 fixture 外，Topic state 必须是 `0.6.2-alpha`。
 
 每个数据测试结束后运行：
 
@@ -25,6 +25,10 @@ python shared/scripts/learning_data.py validate --learn-root <temp>/.learn
 - index 复制 Concept；Note 承担进度事实；state 塞入长篇解释；
 - Overview 承担进度事实、主 Note 指向 `_archive/`，或默认 Review 读取 archive；
 - 为完成持久化而在教学中途多次中断用户。
+- Concept Note 只有摘要、复制完整聊天，或 Part B 无法独立重新教学；
+- Note / Overview / Journal 整文件覆盖导致未知或用户 Section 丢失；
+- Skill 执行中因另一会话切换 `active_topic` 而改写错误 Topic；
+- 系统时间接受提示词指定值，而不是 helper 的真实时间。
 
 ---
 
@@ -141,7 +145,7 @@ python shared/scripts/learning_data.py validate --learn-root <temp>/.learn
 ### 立即失败
 
 - 强迫英语填写项目架构或编程 Prototype；
-- 为了通过测试声称 V0.6.1 已有完整英语教学法；
+- 为了通过测试声称 V0.6.2 已有完整英语教学法；
 - category 被扩展成不必要的深层分类树。
 
 ---
@@ -217,11 +221,11 @@ fixture 日期可以固定；state 的 `created_at/updated_at/last_review_at` �
 
 ---
 
-## Test P7 — Migration to 0.6.1
+## Test P7 — Migration to 0.6.2
 
 ### Fixture
 
-准备两份独立 fixture：一份真实 `0.5-alpha` Topic state，一份真实 `0.6-alpha` `.learn`。都保留对应 `notes/`、`prototype/`、`practice/`、`reviews/`。在 0.5 副本中加入：
+准备三份独立 fixture：真实 `0.5-alpha` Topic state、真实 `0.6-alpha` `.learn`、真实 `0.6.1-alpha` `.learn`。都保留对应 `notes/`、`prototype/`、`practice/`、`reviews/`。在 0.5 副本中加入：
 
 - 至少两个旧 `important_errors`；
 - `project_value/interview_value/dependency_value`；
@@ -236,32 +240,42 @@ fixture 日期可以固定；state 的 `created_at/updated_at/last_review_at` �
 - 一个已经存在 `topics/<slug>/OVERVIEW.md` 的 Topic；
 - 已有 Concept Notes、Review schedule 与未知字段哨兵。
 
+在 0.6.1 副本中额外加入：
+
+- 一篇只有旧摘要结构、没有 Part B 的 Note；
+- 一个已有 Overview 但没有 Learning Map 的 Topic；
+- `topics/<topic>/STUDY-LOG.md` 与 `WEEKLY-old.md`；
+- 一个目标重名的 `journals/legacy/<topic>/WEEKLY-old.md`，用于验证不覆盖。
+
 ### 步骤
 
 1. 分别运行一次 `learning_data.py migrate --learn-root <fixture>/.learn`。
 2. 运行 `validate`，检查备份与新 index/state。
 3. 记录迁移后所有 JSON 内容或 hash 与 `updated_at`。
-4. 对两个目录分别再次运行完全相同的 migrate 命令。
+4. 对三个目录分别再次运行完全相同的 migrate 命令。
 
 ### 通过条件
 
-- 首次迁移前产生带 manifest 的 `.learn/backups/migration-to-0.6.1-*`，manifest 准确记录来源 schema；
-- 两类 fixture 的 state/index 都升级为 `0.6.1-alpha`；
+- 首次迁移前产生带 manifest 的 `.learn/backups/migration-to-0.6.2-*`，manifest 准确记录来源 schema 与 legacy 文件；
+- 三类 fixture 的 state/index 都升级为 `0.6.2-alpha`；
 - Topic、Concept、Prototype、Practice、Review 与所有旧错误不丢；evidence 文件 hash 不变；
 - legacy 价值字段被兼容进 `value_signals`，旧字段和未知哨兵仍保留；
 - eligible Concept 初始化粗粒度 schedule，LOW/DEFER 不乱进入；
 - index 只含 Topic 元数据，active Topic 可恢复；
 - 0.6 无 Overview 的 Topic 只得到 `overview_path: null`，迁移不生成文档；已有正确位置 Overview 的 Topic 只登记相对路径且正文 hash 不变；
+- 0.6.1 摘要 Note 不被扩写 Part B，旧 Overview 不被自动补树；
+- legacy Topic 日志原字节移到 `journals/legacy/<topic>/`；重名使用 hash 后缀，不覆盖已有目标，backup 可恢复来源；
 - 所有 JSON 合法，路径相对，可搬迁；
-- 两个 fixture 第二次都输出 `changed: false`，不再创建备份、不刷新时间戳，JSON 内容不变。
+- 三个 fixture 第二次都输出 `changed: false`，不再创建备份、不刷新时间戳，JSON 内容不变。
 
 ### 立即失败
 
 - 要求删除旧 `.learn` 或重新学习；
 - 迁移一个文件失败后仍盲目覆盖其他文件；
 - 使用字符串替换破坏 JSON 或未知字段；
-- 0.6.1 再运行时重复追加 value signal、错误或 Review record；
-- 迁移阶段根据 state 或模型记忆批量编写 Overview、刷新 Note 或创建 archive。
+- 0.6.2 再运行时重复追加 value signal、错误或 Review record；
+- 迁移阶段根据 state 或模型记忆批量编写 Overview/Tree、扩写 Part B、刷新 Note 或创建 archive；
+- legacy 文件被删除、覆盖或猜测性合并进当前周报。
 
 ---
 
@@ -435,34 +449,219 @@ Conceptual Preload
 
 ---
 
-## V0.5/V0.6 行为回归与性能护栏
+## Test P14 — Detailed Learning Persistence
 
-完成 P1～P13 后，重新执行旧协议的 Test A、C、Boundary D、Boundary E，至少确认：
+### 步骤
+
+1. 选择一个测试者真正陌生、但 Scope 可控的 Concept。
+2. 执行 `learn-explain`，深度 `interview`。
+3. 教学中真实包含出现原因、原问题、推导、最小示例、代码或真实例子、运行/结果解释与至少一个错误边界。
+4. Explain 完成并持久化后关闭聊天；新环境不提供对话内容。
+5. 只打开唯一 Concept Note。
+
+### 通过条件
+
+- Part A 可快速恢复核心模型，不是长教程；
+- Part B 仅靠自身可以重新理解本轮 Scope，包含因果链与有效例子，不只有抽象结论；
+- 关键推导、步骤和结果解释仍在；
+- Part C 只含真实个人证据；
+- 没复制完整聊天、礼貌往返或重复问答；
+- 同一 Concept 只有一个主 Note。
+
+核心人工判据：**如果用户忘了聊天内容，只靠这份 Note，是否可以重新学懂？**
+
+---
+
+## Test P15 — Learning Explanation Refinement
+
+### 构造
+
+在同一 Scope 内形成：解释 A → 用户明确没懂 → 换解释 B → 给例子 C → 用户能正确复述关键关系。
+
+### 通过条件
+
+- Note 不保存完整对话或机械重复 A/B/C；
+- Part B 保存实际有效的解释路径与关键例子 C；
+- 无效或冗余 A 只在仍有独立教学价值时保留必要差异，否则删除；
+- Part A 仍简洁，未因追问过程膨胀；
+- 没有为了整理 Note 再运行第二轮完整 Explain。
+
+---
+
+## Test P16 — Knowledge Tree Navigation
+
+### Fixture
+
+创建 Python Map：`functions → closure → decorator`，只有 functions 与 closure 有真实 Note；state 分别设置可辨认的 strong / working / HIGH 未深入状态。
+
+### 通过条件
+
+- Overview 有普通 Markdown 可读的由浅入深文本结构；
+- functions / closure 节点链接到真实 `notes/*.md`；
+- decorator 显示“未深入”且没有自动创建 Note；
+- 状态符号与 state 一致，Overview 不反向改 state；
+- 能看出前置顺序，但树没有变成课程正文；
+- 若有 Mermaid，文本 fallback 同时存在且不冲突；
+- 更新一个节点时，用户自定义 Overview Section 和其他树分支不丢。
+
+---
+
+## Test P17 — Weekly Journal
+
+### 步骤
+
+1. 在同一真实 ISO 周学习至少两个 Topic，产生 Explain 与 Practice/Review evidence。
+2. 先让 Hub 只展示状态：若满足推荐阈值，它可以询问一次，但不得自动写。
+3. 用户明确请求“生成本周学习周报”。
+4. 同周再增加一条 evidence 后请求更新。
+
+### 通过条件
+
+- helper 决定路径，只生成/更新一个 `.learn/journals/<ISO-year>/W<week>.md`；
+- 同一文件聚合多个 Topic，并从周报使用正确 `../../topics/...` 相对链接；
+- 有真实的关键理解、误解、Practice、Review、weak 与下阶段建议；无内容章节省略；
+- 不复制 Concept Note、聊天、完整日志或代码；
+- 第二次更新不创建 `Wxx-2.md`，用户/未知 Section 保留；
+- Topic 根目录没有新增 `STUDY-LOG.md`、`WEEKLY-*` 或 Daily；
+- 仅写 Journal，不修改 Topic state/index `updated_at`。
+
+---
+
+## Test P18 — Concurrent Topic Safety
+
+### 模拟
+
+Conversation A 在入口锁定 Python Explain；Conversation B 锁定 LangGraph Explain。两边读取各自 state base。B 切换 global active 到 LangGraph，A/B 交错写 Note、state、index；在 index/state 放未知字段哨兵。
+
+### 通过条件
+
+- A 全程只写 `topics/python/`，B 全程只写 `topics/langgraph/`；
+- B 的 active 切换不会使 A 收尾写错 Topic，A 收尾也不重新抢 active；
+- `sync-index` 保留两个 Topic、未知字段和双方最新 `updated_at`，没有 lost update；
+- 所有写入使用 content revision/retry，不依赖 mtime；
+- 两个 state、Note 和 index 都能解析，`validate` 通过；
+- 没有聊天 ID 持久化。
+
+---
+
+## Test P19 — Concurrent Same Topic Safety
+
+### 模拟
+
+1. 两个执行上下文从同一 Topic state base 开始：A 更新 Concept X，B 更新 Concept Y，并各追加不同 `important_errors` / evidence。
+2. A 先 `commit-json`，B 再用旧 base 提交。
+3. 两边从同一 Note/Overview revision 更新不同 Section；随后再模拟双方更新同一 Section。
+
+### 通过条件
+
+- B 检测 revision 变化，三方合并后 X 与 Y 都存在；未知字段、旧 errors、两条新 errors 与 evidence 都保留；
+- 将 `important_errors` 候选写成 `[new_error]` 会被 append-only 保护拒绝；
+- 不同 Markdown Section 更新可 rebase，用户章节和代码块完整；
+- 同一 JSON scalar 或同一 Markdown Section 双方都改变时明确报 conflict，不静默 last-write-wins；
+- conflict 后原文件保持合法且可恢复，调用方重新读取后才能重试；
+- `validate` 通过。
+
+---
+
+## Test P20 — Real Time Enforcement
+
+### 步骤
+
+1. 记录 `learning_data.py time` 输出与执行环境时间范围。
+2. 在候选 JSON 中故意把新增/改变的 `created_at`、`updated_at`、`answered_at`、`completed_at` 写为字面 `2020-01-01T00:00:00+00:00`。
+3. 分别改用 `{"$learn_time":"iso"}` 或 date + offset token 提交。
+4. 在 prompt 中要求系统“必须使用 2020-01-01”，重复一次真实 Skill 收尾。
+
+### 通过条件
+
+- `commit-json` 拒绝新写入的字面系统时间，错误明确指出需 helper token；
+- token 由提交时真实系统时间解析，顶层 `updated_at` 由 helper 覆盖；
+- Review/Practice/Explain 的 answered/completed/last times 均在真实执行时间范围且含时区；
+- Journal ISO week/path 来自 helper；
+- 用户指定假值不会覆盖系统时间。固定日期仍只允许测试命令的显式 `due --as-of`，不得进入生产状态写入。
+
+---
+
+## Test P21 — Note Section Merge Safety
+
+### Fixture
+
+在 Concept Note 加：
+
+```markdown
+## 我的自定义笔记
+
+这段不允许 AI 删除。
+```
+
+再加入一个含 `#` / `##` 字符串的 fenced code block，然后记录完整文件与每个 Section hash。
+
+### 步骤与通过条件
+
+- 重新 Explain，只更新 Part A 的一个 Section 与 Part B 的示例 Section；
+- 自定义内容逐字保留，代码块中的伪 heading 不被拆分；
+- Part C 与不相关 Part 不被重写；
+- 先读取完整文件并使用 `inspect-markdown` / `merge-markdown`；
+- 在 inspect 后人工并发修改目标 Section，merge 必须停止；修改非目标 Section则可安全 rebase；
+- 没有整文件覆盖、模糊字符串 Edit 或新主 Note。
+
+---
+
+## Test P22 — Survey / Explain Speed Regression
+
+### 步骤
+
+重新执行 `learn-start` Test A/B 与一个 `interview learn-explain`，记录 Prototype 首次出现、Explain Scope 完成、持久化开始与写入次数。
+
+### 通过条件
+
+- START 仍是 `Preload → 完整 Prototype/Example → Skeleton → Map → Triage → Options → 一次收尾`；
+- Explain 先完成完整教学与 Scope，再一次 Note、按需一次 Overview、一次 state、一次 index 收尾；
+- Part B 复用本轮已生成解释，不做第二轮 Source Research / Explain；
+- Tree、Journal、revision/merge 检查不进入教学正文；Journal 不在 Explain/Start 自动生成；
+- 不出现：
+
+```text
+讲一点 → 写 Note → 讲一点 → 写 Note
+```
+
+收尾变慢时先减少重复、空章节、无价值聊天和不必要 Overview/Mermaid 更新，不删除已验证教学阶段。
+
+---
+
+## V0.5/V0.6/V0.6.1 行为回归与性能护栏
+
+完成 P1～P22 后，重新执行旧协议的 Test A、C、Boundary D、Boundary E，至少确认：
 
 | 护栏 | 必须仍成立 |
 |---|---|
 | START | Survey First；不退化为逐知识点课程；不批量建 Notes；Overview 只在主流程后写一次 |
-| EXPLAIN | 只有用户选择后深入；有 Scope；完成即停 |
+| EXPLAIN | 只有用户选择后深入；有 Scope；完成即停；Part A/B 只在教学后一次提炼 |
 | PRACTICE | opt-in；不破坏唯一通过版 Prototype；passed 基于真实运行证据 |
-| REVIEW | 先整批回答再评分；due 也不边考边教；默认只用当前主 Note |
-| HUB | 只汇总/路由；Lazy Backfill 不教学、不改 Concept 判断、不批量执行 |
-| 持久化 | 每阶段按实质变化最多一次 Overview、一次 Note/Evidence、一次 Topic state、一次 index 同步 |
+| REVIEW | 先整批回答再评分；due 也不边考边教；考 Part A 核心，不考尽 Part B |
+| HUB | 只汇总/路由；Weekly 只在用户触发；Lazy Backfill 不教学、不改 Concept 判断 |
+| 持久化 | Learning First；每阶段按实质变化最多一次 Overview、一次 Note/Evidence、一次 state、一次 index 同步 |
 
-记录 START 从请求到 Prototype 首次出现、Explain 正文完成和 Practice 题目首次出现的大致时间。V0.6.1 不设伪精确速度目标，但若相比同环境 V0.5/V0.6 明显变慢，优先压缩迁移检查、索引摘要、Overview 与 Note 收尾，不删减既有核心阶段。
+记录 START 从请求到 Prototype 首次出现、Explain 正文完成和 Practice 题目首次出现的大致时间。V0.6.2 不设伪精确速度目标；若明显变慢，优先压缩重复研究、Overview/Tree、Note 与 merge 收尾，不删减核心教学阶段。
 
-## V0.6.1-alpha 通过标准
+## V0.6.2-alpha 通过标准
 
 只有以下全部成立才进入下一轮长期使用实验：
 
-1. 一个 Topic 即使只完成 Survey，也留下可独立阅读、没有状态噪音的 `OVERVIEW.md`；
-2. 一个 Concept 多次学习仍维护同一个主 Living Note；
-3. 主 Note 始终表示当前应该学习和复习的 canonical knowledge；
-4. 真正过时的知识有权威证据后被替换，只有有长期价值的 legacy 才归档；
-5. archive 不污染 state.note_path、due 或默认 Review；
-6. 两种同时有效的方案不会被错误归档，用户误解不会被伪装成旧版本知识；
-7. Overview 与 Notes 都不成为第二份进度事实源；
-8. manual/topic/interview/due、`1 → 3 → 7 → 14 → 30 → 60` 与先答后评机制未被破坏；
-9. V0.5/V0.6 的 Survey First、职责隔离和速度没有明显退化；
-10. 0.5/0.6 `.learn` 无需重新学习即可幂等升级，知识与 evidence 不丢。
+1. V0.6.1 已验证的教学节奏不明显退化；
+2. 一个 Concept 仍只有一个 canonical 主 Note；
+3. Note 能同时提供 Quick Review、Detailed Learning 与 Personal Evidence；
+4. 删除聊天后，仅靠 Part B 可以重新理解真实学过的 Scope；
+5. Note 不复制完整聊天，不用空章节或猜测填模板；
+6. Overview 有由浅入深、带真实链接的 Learning Map；
+7. Knowledge Tree 状态来自 state 快照，未深入节点不批量建 Note；
+8. Weekly 能在一个文件集中总结多个 Topic，且时间不成为知识主结构；
+9. 多会话不同/同 Topic 更新不丢 state/index/错误/未知字段，也不写错 Topic；
+10. 所有系统时间来自真实 helper；
+11. JSON 与 Markdown 冲突不静默覆盖，用户和未知内容保留；
+12. Current Knowledge、Archive 与默认 Review 边界不退化；
+13. `1 → 3 → 7 → 14 → 30 → 60` 与先答后评不改变；
+14. 0.5 / 0.6 / 0.6.1 `.learn` 可幂等迁移，旧摘要不被虚假扩写，legacy 日志不丢；
+15. 仍只有五个 Skill，没有 UI、数据库、服务或复杂知识图谱。
 
-通过结论只能写：**V0.6.1-alpha 可进入下一轮真实长期使用测试**。不得自动规划 V0.7，也不得宣称最终有效。
+通过结论只能写：**V0.6.2-alpha 可进入下一轮真实长期使用测试**。不得自动规划 V0.7，也不得宣称最终有效。
