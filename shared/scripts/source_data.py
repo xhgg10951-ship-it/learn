@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import math
 import os
 import re
 import sys
@@ -55,6 +56,11 @@ SOURCE_STATUSES = {
     "unknown",
 }
 MAX_OPTIMISTIC_RETRIES = 5
+SOURCE_INDEX_VERSION = 1
+INDEXABLE_LOCAL_TYPES = {"markdown", "text", "code"}
+INDEX_EXCLUDED_STATUSES = {"superseded", "unavailable"}
+CHUNK_TARGET_CHARACTERS = 1400
+CHUNK_MAX_CHARACTERS = 2000
 
 
 def registry_relative_path(topic_id: str) -> str:
@@ -145,6 +151,15 @@ def empty_registry(topic_id: str, moment=None) -> dict[str, Any]:
 
 def load_registry(learn_root: Path, topic_id: str) -> tuple[dict[str, Any] | None, str | None]:
     relative = registry_relative_path(topic_id)
+    target = ld.resolve_learn_relative(learn_root, relative, ".json")
+    revision = ld.file_revision(target)
+    if revision is None:
+        return None, None
+    return ld.require_object(ld.load_json(target), str(target)), revision
+
+
+def load_index(learn_root: Path, topic_id: str) -> tuple[dict[str, Any] | None, str | None]:
+    relative = index_relative_path(topic_id)
     target = ld.resolve_learn_relative(learn_root, relative, ".json")
     revision = ld.file_revision(target)
     if revision is None:
@@ -271,6 +286,336 @@ def validate_registry(
         except ld.LearnDataError:
             pass
     return errors, warnings
+
+
+def validate_index(
+    learn_root: Path,
+    topic_id: str,
+    index: Any,
+    registry: dict[str, Any],
+) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    label = index_relative_path(topic_id)
+    if not isinstance(index, dict):
+        return [f"{label}: index must be an object"], warnings
+    if index.get("schema_version") != SOURCE_SCHEMA_VERSION:
+        errors.append(f"{label}: schema_version must be {SOURCE_SCHEMA_VERSION}")
+    if index.get("index_version") != SOURCE_INDEX_VERSION:
+        errors.append(f"{label}: index_version must be {SOURCE_INDEX_VERSION}")
+    if index.get("topic_id") != topic_id:
+        errors.append(f"{label}: topic_id must match its Topic directory")
+    if ld.parse_timestamp(index.get("created_at")) is None:
+        errors.append(f"{label}: created_at must be an ISO timestamp with timezone")
+    if ld.parse_timestamp(index.get("updated_at")) is None:
+        errors.append(f"{label}: updated_at must be an ISO timestamp with timezone")
+    indexed_sources = index.get("sources")
+    if not isinstance(indexed_sources, list):
+        return errors + [f"{label}: sources must be an array"], warnings
+    registry_ids = {
+        source.get("source_id")
+        for source in registry.get("sources", [])
+        if isinstance(source, dict)
+    }
+    source_ids: set[str] = set()
+    chunk_ids: set[str] = set()
+    for position, entry in enumerate(indexed_sources):
+        entry_label = f"{label}:sources[{position}]"
+        if not isinstance(entry, dict):
+            errors.append(f"{entry_label}: must be an object")
+            continue
+        source_id = entry.get("source_id")
+        if source_id not in registry_ids:
+            errors.append(f"{entry_label}: source_id is not in the Topic registry")
+        if source_id in source_ids:
+            errors.append(f"{entry_label}: duplicate source_id {source_id}")
+        if isinstance(source_id, str):
+            source_ids.add(source_id)
+        content_hash = entry.get("content_hash")
+        if not isinstance(content_hash, str) or not SHA256_PATTERN.fullmatch(content_hash):
+            errors.append(f"{entry_label}: content_hash must be lowercase SHA-256")
+        if ld.parse_timestamp(entry.get("indexed_at")) is None:
+            errors.append(f"{entry_label}: indexed_at must be an ISO timestamp with timezone")
+        chunks = entry.get("chunks")
+        if not isinstance(chunks, list):
+            errors.append(f"{entry_label}: chunks must be an array")
+            continue
+        for chunk_position, chunk in enumerate(chunks):
+            chunk_label = f"{entry_label}:chunks[{chunk_position}]"
+            if not isinstance(chunk, dict):
+                errors.append(f"{chunk_label}: must be an object")
+                continue
+            chunk_id = chunk.get("chunk_id")
+            if not isinstance(chunk_id, str) or not chunk_id.startswith(f"{source_id}#C"):
+                errors.append(f"{chunk_label}: invalid chunk_id")
+            elif chunk_id in chunk_ids:
+                errors.append(f"{chunk_label}: duplicate chunk_id {chunk_id}")
+            else:
+                chunk_ids.add(chunk_id)
+            if not isinstance(chunk.get("text"), str) or not chunk.get("text", "").strip():
+                errors.append(f"{chunk_label}: text must be non-empty")
+            if not isinstance(chunk.get("start_line"), int) or chunk.get("start_line", 0) < 1:
+                errors.append(f"{chunk_label}: start_line must be positive")
+            if not isinstance(chunk.get("end_line"), int) or chunk.get("end_line", 0) < chunk.get("start_line", 1):
+                errors.append(f"{chunk_label}: end_line must not precede start_line")
+    return errors, warnings
+
+
+def chunk_local_text(source_id: str, text: str) -> list[dict[str, Any]]:
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    chunks: list[dict[str, Any]] = []
+    start_line: int | None = None
+    buffer: list[str] = []
+
+    def flush(end_line: int) -> None:
+        nonlocal start_line, buffer
+        body = "\n".join(buffer).strip()
+        if body and start_line is not None:
+            chunks.append(
+                {
+                    "chunk_id": f"{source_id}#C{len(chunks) + 1:04d}",
+                    "start_line": start_line,
+                    "end_line": end_line,
+                    "text": body,
+                }
+            )
+        start_line = None
+        buffer = []
+
+    for line_number, line in enumerate(lines, start=1):
+        if start_line is None and line.strip():
+            start_line = line_number
+        projected = len("\n".join(buffer + [line]))
+        if buffer and projected > CHUNK_MAX_CHARACTERS:
+            flush(line_number - 1)
+            if line.strip():
+                start_line = line_number
+        buffer.append(line)
+        if not line.strip() and len("\n".join(buffer)) >= CHUNK_TARGET_CHARACTERS:
+            flush(line_number)
+    flush(len(lines))
+    return chunks
+
+
+def index_entry_map(index: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    if index is None:
+        return {}
+    result: dict[str, dict[str, Any]] = {}
+    for entry in index.get("sources", []):
+        if isinstance(entry, dict) and isinstance(entry.get("source_id"), str):
+            result[entry["source_id"]] = entry
+    return result
+
+
+def build_source_index(learn_root: Path, topic_id: str) -> dict[str, Any]:
+    require_topic(learn_root, topic_id)
+    registry_target = ld.resolve_learn_relative(
+        learn_root, registry_relative_path(topic_id), ".json"
+    )
+    index_target = ld.resolve_learn_relative(
+        learn_root, index_relative_path(topic_id), ".json"
+    )
+
+    for attempt in range(1, MAX_OPTIMISTIC_RETRIES + 1):
+        moment = ld.real_now()
+        registry, registry_revision = load_registry(learn_root, topic_id)
+        if registry is None:
+            raise ld.LearnDataError(
+                f"Source Registry is not initialized: {registry_relative_path(topic_id)}"
+            )
+        registry_errors, _ = validate_registry(learn_root, topic_id, registry)
+        if registry_errors:
+            raise ld.LearnDataError("Invalid Source Registry: " + "; ".join(registry_errors))
+        current_index, index_revision = load_index(learn_root, topic_id)
+        if current_index is not None:
+            index_errors, _ = validate_index(
+                learn_root, topic_id, current_index, registry
+            )
+            if index_errors:
+                current_index = None
+                index_revision = ld.file_revision(index_target)
+        previous_entries = index_entry_map(current_index)
+        candidate_registry = copy.deepcopy(registry)
+        candidate_entries: list[dict[str, Any]] = []
+        rebuilt: list[str] = []
+        skipped: list[str] = []
+        unavailable: list[str] = []
+        metadata_only: list[str] = []
+
+        for source in candidate_registry["sources"]:
+            source_id = source["source_id"]
+            previous = previous_entries.get(source_id)
+            if source.get("status") == "superseded":
+                continue
+            relative_path = source.get("relative_path")
+            if not isinstance(relative_path, str):
+                metadata_only.append(source_id)
+                continue
+            if source.get("type") not in INDEXABLE_LOCAL_TYPES:
+                metadata_only.append(source_id)
+                continue
+            local_path = ld.resolve_learn_relative(learn_root, relative_path)
+            if not local_path.is_file():
+                source["status"] = "unavailable"
+                source["last_checked_at"] = ld.iso_now(moment)
+                unavailable.append(source_id)
+                continue
+            try:
+                payload = local_path.read_bytes()
+                text = payload.decode("utf-8-sig")
+            except (OSError, UnicodeDecodeError):
+                source["status"] = "unavailable"
+                source["last_checked_at"] = ld.iso_now(moment)
+                unavailable.append(source_id)
+                continue
+            digest = ld.sha256_bytes(payload)
+            old_hash = source.get("content_hash")
+            source["content_hash"] = digest
+            source["last_checked_at"] = ld.iso_now(moment)
+            if old_hash is None or source.get("status") == "unavailable":
+                source["status"] = "current"
+            elif old_hash != digest:
+                source["status"] = "changed"
+            if previous is not None and previous.get("content_hash") == digest:
+                candidate_entries.append(copy.deepcopy(previous))
+                skipped.append(source_id)
+                continue
+            candidate_entries.append(
+                {
+                    "source_id": source_id,
+                    "content_hash": digest,
+                    "indexed_at": ld.iso_now(moment),
+                    "chunks": chunk_local_text(source_id, text),
+                }
+            )
+            rebuilt.append(source_id)
+
+        candidate_entries.sort(key=lambda entry: int(entry["source_id"][1:]))
+        registry_changed = candidate_registry != registry
+        if registry_changed:
+            candidate_registry["updated_at"] = ld.iso_now(moment)
+        candidate_index = {
+            "schema_version": SOURCE_SCHEMA_VERSION,
+            "index_version": SOURCE_INDEX_VERSION,
+            "topic_id": topic_id,
+            "created_at": (
+                current_index.get("created_at")
+                if current_index is not None
+                else ld.iso_now(moment)
+            ),
+            "updated_at": ld.iso_now(moment),
+            "sources": candidate_entries,
+        }
+        index_material_changed = (
+            current_index is None
+            or {k: v for k, v in current_index.items() if k != "updated_at"}
+            != {k: v for k, v in candidate_index.items() if k != "updated_at"}
+        )
+        if not index_material_changed and current_index is not None:
+            candidate_index["updated_at"] = current_index["updated_at"]
+
+        if ld.file_revision(registry_target) != registry_revision:
+            if attempt == MAX_OPTIMISTIC_RETRIES:
+                raise ld.RevisionConflict("Source Registry kept changing during indexing")
+            continue
+        if registry_changed:
+            try:
+                registry_revision = ld.write_json_atomic(
+                    registry_target,
+                    candidate_registry,
+                    expected_revision=registry_revision,
+                )
+            except ld.RevisionConflict:
+                if attempt == MAX_OPTIMISTIC_RETRIES:
+                    raise
+                continue
+        if index_material_changed:
+            try:
+                written_index_revision = ld.write_json_atomic(
+                    index_target,
+                    candidate_index,
+                    expected_revision=index_revision,
+                )
+            except ld.RevisionConflict:
+                if attempt == MAX_OPTIMISTIC_RETRIES:
+                    raise
+                continue
+        else:
+            written_index_revision = index_revision
+        return {
+            "changed": registry_changed or index_material_changed,
+            "registry_changed": registry_changed,
+            "index_changed": index_material_changed,
+            "rebuilt_source_ids": rebuilt,
+            "skipped_source_ids": skipped,
+            "unavailable_source_ids": unavailable,
+            "metadata_only_source_ids": metadata_only,
+            "registry_sha256": registry_revision,
+            "index_sha256": written_index_revision,
+            "attempts": attempt,
+        }
+    raise ld.RevisionConflict(f"Unable to build Source index for {topic_id}")
+
+
+def search_source_index(
+    learn_root: Path,
+    topic_id: str,
+    query: str,
+    *,
+    limit: int = 8,
+    source_ids: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    if not isinstance(query, str) or not query.strip():
+        raise ld.LearnDataError("Source search query must be non-empty")
+    registry, _ = load_registry(learn_root, topic_id)
+    if registry is None:
+        raise ld.LearnDataError("Source Registry is not initialized")
+    index, _ = load_index(learn_root, topic_id)
+    if index is None:
+        raise ld.LearnDataError("Source index is missing; run the index command")
+    registry_errors, _ = validate_registry(learn_root, topic_id, registry)
+    index_errors, _ = validate_index(learn_root, topic_id, index, registry)
+    if registry_errors or index_errors:
+        raise ld.LearnDataError(
+            "Cannot search invalid Source data: " + "; ".join(registry_errors + index_errors)
+        )
+    sources = {
+        source["source_id"]: source
+        for source in registry["sources"]
+        if source.get("status") not in INDEX_EXCLUDED_STATUSES
+    }
+    normalized_query = query.casefold().strip()
+    terms = [term for term in re.findall(r"\w+", normalized_query) if term]
+    results: list[dict[str, Any]] = []
+    for entry in index["sources"]:
+        source_id = entry["source_id"]
+        if source_id not in sources or (
+            source_ids is not None and source_id not in source_ids
+        ):
+            continue
+        source = sources[source_id]
+        for chunk in entry["chunks"]:
+            haystack = chunk["text"].casefold()
+            term_hits = sum(haystack.count(term) for term in terms)
+            phrase_hit = normalized_query in haystack
+            if not phrase_hit and term_hits == 0:
+                continue
+            score = (4.0 if phrase_hit else 0.0) + math.log1p(term_hits)
+            results.append(
+                {
+                    "source_id": source_id,
+                    "title": source["title"],
+                    "status": source["status"],
+                    "chunk_id": chunk["chunk_id"],
+                    "location": f"lines {chunk['start_line']}-{chunk['end_line']}",
+                    "score": round(score, 6),
+                    "text": chunk["text"],
+                }
+            )
+    results.sort(
+        key=lambda item: (-item["score"], item["source_id"], item["chunk_id"])
+    )
+    return results[:limit]
 
 
 def register_source(
@@ -463,6 +808,13 @@ def command_validate(args: argparse.Namespace) -> int:
         )
         errors.extend(registry_errors)
         warnings.extend(registry_warnings)
+        index, _ = load_index(learn_root, topic_id)
+        if index is not None and not registry_errors:
+            index_errors, index_warnings = validate_index(
+                learn_root, topic_id, index, registry
+            )
+            errors.extend(index_errors)
+            warnings.extend(index_warnings)
     ld.emit(
         {
             "valid": not errors,
@@ -474,6 +826,47 @@ def command_validate(args: argparse.Namespace) -> int:
         }
     )
     return 0 if not errors else 1
+
+
+def command_index(args: argparse.Namespace) -> int:
+    learn_root, discovery = ld.discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    result = build_source_index(learn_root, args.topic)
+    result.update(
+        {
+            "learn_root": str(learn_root),
+            "discovery": discovery,
+            "topic_id": args.topic,
+            "index_path": index_relative_path(args.topic),
+        }
+    )
+    ld.emit(result)
+    return 0
+
+
+def command_search(args: argparse.Namespace) -> int:
+    learn_root, discovery = ld.discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    source_ids = set(args.source) if args.source else None
+    results = search_source_index(
+        learn_root,
+        args.topic,
+        args.query,
+        limit=args.limit,
+        source_ids=source_ids,
+    )
+    ld.emit(
+        {
+            "learn_root": str(learn_root),
+            "discovery": discovery,
+            "topic_id": args.topic,
+            "query": args.query,
+            "results": results,
+        }
+    )
+    return 0
 
 
 def add_discovery_arguments(parser: argparse.ArgumentParser) -> None:
@@ -510,6 +903,21 @@ def build_parser() -> argparse.ArgumentParser:
     add_discovery_arguments(validate)
     validate.add_argument("--topic")
     validate.set_defaults(handler=command_validate)
+
+    index = subparsers.add_parser(
+        "index", help="Incrementally build the rebuildable local Source index"
+    )
+    add_discovery_arguments(index)
+    index.add_argument("--topic", required=True)
+    index.set_defaults(handler=command_index)
+
+    search = subparsers.add_parser("search", help="Keyword-search one Topic Source index")
+    add_discovery_arguments(search)
+    search.add_argument("--topic", required=True)
+    search.add_argument("--query", required=True)
+    search.add_argument("--source", action="append")
+    search.add_argument("--limit", type=int, default=8, choices=range(1, 21))
+    search.set_defaults(handler=command_search)
     return parser
 
 

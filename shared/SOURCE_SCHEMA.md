@@ -193,7 +193,48 @@ Source helper 提供：
 
 ```text
 python shared/scripts/source_data.py register ...
+python shared/scripts/source_data.py index --learn-root <.learn> --topic <topic-id>
+python shared/scripts/source_data.py search --learn-root <.learn> --topic <topic-id> --query <scope>
 python shared/scripts/source_data.py validate ...
 ```
 
 只有实际变化才更新 registry `updated_at`。重复注册相同 metadata 是幂等操作。
+
+## Rebuildable Index
+
+`sources/index.json` 只缓存 local Markdown / text / code 的 UTF-8 文本 chunks：
+
+```json
+{
+  "schema_version": "0.6.3-alpha",
+  "index_version": 1,
+  "topic_id": "python",
+  "created_at": "<helper time>",
+  "updated_at": "<helper time>",
+  "sources": [
+    {
+      "source_id": "S001",
+      "content_hash": "<sha256>",
+      "indexed_at": "<helper time>",
+      "chunks": [
+        {
+          "chunk_id": "S001#C0001",
+          "start_line": 1,
+          "end_line": 24,
+          "text": "..."
+        }
+      ]
+    }
+  ]
+}
+```
+
+- hash 未变：保留该 Source 原 index entry，不刷新 `indexed_at`；
+- 新增或 hash 改变：只重建该 Source chunks；
+- local file 消失/不可读：registry 标 `unavailable`，清理该 Source index entry；
+- registry 删除或 supersede：清理 cache entry，不改变其他 Source；
+- URL / PDF / document：本版保持 metadata-only，不伪装已经全文索引；
+- 整个 index 删除后可由 registry + local files 重建，Source IDs 不变。
+
+关键词搜索只在当前 Topic、当前/changed/unknown 的可读 Source chunks 中执行，可用
+`--source S001` 进一步限定 Scope。V0.6.3 不引入 embedding 或向量数据库。

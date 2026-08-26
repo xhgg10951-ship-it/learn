@@ -174,5 +174,171 @@ class SourceRegistryTests(unittest.TestCase):
             self.assertTrue(any("invalid status" in error for error in errors))
 
 
+class SourceIndexTests(unittest.TestCase):
+    def make_package(self, root: Path, *topic_ids: str) -> Path:
+        learn_root = root / ".learn"
+        for topic_id in topic_ids:
+            topic_root = learn_root / "topics" / topic_id
+            topic_root.mkdir(parents=True)
+            ld.write_json_atomic(
+                topic_root / "state.json",
+                {
+                    "schema_version": sd.SOURCE_SCHEMA_VERSION,
+                    "topic": topic_id.title(),
+                    "slug": topic_id,
+                    "created_at": REAL_OLD_TIME,
+                    "updated_at": REAL_OLD_TIME,
+                },
+            )
+        return learn_root
+
+    def add_local_source(
+        self, learn_root: Path, topic_id: str, filename: str, content: str
+    ) -> dict[str, object]:
+        material = (
+            learn_root
+            / "topics"
+            / topic_id
+            / "sources"
+            / "materials"
+            / filename
+        )
+        material.parent.mkdir(parents=True, exist_ok=True)
+        material.write_text(content, encoding="utf-8")
+        return sd.register_source(
+            learn_root,
+            topic_id,
+            title=filename,
+            source_type="markdown",
+            authority="user_provided",
+            relative_path=material.relative_to(learn_root).as_posix(),
+            status="current",
+            checked=True,
+        )
+
+    def test_incremental_refresh_rebuilds_only_changed_source(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = self.make_package(Path(raw), "python")
+            first = self.add_local_source(
+                learn_root, "python", "closures.md", "A closure retains lexical state."
+            )
+            second = self.add_local_source(
+                learn_root, "python", "decorators.md", "A decorator wraps a callable."
+            )
+            first_id = first["source"]["source_id"]  # type: ignore[index]
+            second_id = second["source"]["source_id"]  # type: ignore[index]
+
+            initial = sd.build_source_index(learn_root, "python")
+            self.assertEqual(initial["rebuilt_source_ids"], [first_id, second_id])
+            unchanged_index, _ = sd.load_index(learn_root, "python")
+            unchanged_entry = copy.deepcopy(
+                next(
+                    entry
+                    for entry in unchanged_index["sources"]  # type: ignore[index]
+                    if entry["source_id"] == second_id
+                )
+            )
+
+            unchanged = sd.build_source_index(learn_root, "python")
+            self.assertFalse(unchanged["index_changed"])
+            self.assertEqual(unchanged["skipped_source_ids"], [first_id, second_id])
+
+            first_path = (
+                learn_root
+                / "topics"
+                / "python"
+                / "sources"
+                / "materials"
+                / "closures.md"
+            )
+            first_path.write_text(
+                "A closure retains lexical state even after the outer call returns.",
+                encoding="utf-8",
+            )
+            refreshed = sd.build_source_index(learn_root, "python")
+            self.assertEqual(refreshed["rebuilt_source_ids"], [first_id])
+            self.assertEqual(refreshed["skipped_source_ids"], [second_id])
+            current_index, _ = sd.load_index(learn_root, "python")
+            current_entry = next(
+                entry
+                for entry in current_index["sources"]  # type: ignore[index]
+                if entry["source_id"] == second_id
+            )
+            self.assertEqual(current_entry, unchanged_entry)
+            registry, _ = sd.load_registry(learn_root, "python")
+            by_id = {source["source_id"]: source for source in registry["sources"]}  # type: ignore[index]
+            self.assertEqual(by_id[first_id]["status"], "changed")
+            self.assertEqual(by_id[second_id]["status"], "current")
+
+    def test_search_is_topic_scoped_and_returns_chunk_identity(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = self.make_package(Path(raw), "python", "java")
+            source = self.add_local_source(
+                learn_root,
+                "python",
+                "persistence.md",
+                "A checkpointer persists graph state for a thread identifier.",
+            )
+            self.add_local_source(
+                learn_root,
+                "java",
+                "threads.md",
+                "A Java thread executes work concurrently.",
+            )
+            sd.build_source_index(learn_root, "python")
+            sd.build_source_index(learn_root, "java")
+
+            results = sd.search_source_index(
+                learn_root, "python", "checkpointer thread identifier"
+            )
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0]["source_id"], source["source"]["source_id"])  # type: ignore[index]
+            self.assertTrue(results[0]["chunk_id"].startswith("S001#C"))
+            self.assertIn("checkpointer", results[0]["text"].lower())
+
+    def test_missing_local_file_is_unavailable_and_cache_is_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = self.make_package(Path(raw), "python")
+            source = self.add_local_source(
+                learn_root, "python", "guide.md", "Durable evidence."
+            )
+            source_id = source["source"]["source_id"]  # type: ignore[index]
+            sd.build_source_index(learn_root, "python")
+            material = (
+                learn_root
+                / "topics"
+                / "python"
+                / "sources"
+                / "materials"
+                / "guide.md"
+            )
+            material.unlink()
+
+            result = sd.build_source_index(learn_root, "python")
+            self.assertEqual(result["unavailable_source_ids"], [source_id])
+            index, _ = sd.load_index(learn_root, "python")
+            self.assertEqual(index["sources"], [])  # type: ignore[index]
+            registry, _ = sd.load_registry(learn_root, "python")
+            self.assertEqual(registry["sources"][0]["status"], "unavailable")  # type: ignore[index]
+
+    def test_deleted_index_rebuilds_without_changing_source_id(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = self.make_package(Path(raw), "python")
+            source = self.add_local_source(
+                learn_root, "python", "guide.md", "Portable local evidence."
+            )
+            source_id = source["source"]["source_id"]  # type: ignore[index]
+            sd.build_source_index(learn_root, "python")
+            index_path = learn_root / sd.index_relative_path("python")
+            index_path.unlink()
+
+            rebuilt = sd.build_source_index(learn_root, "python")
+            self.assertEqual(rebuilt["rebuilt_source_ids"], [source_id])
+            registry, _ = sd.load_registry(learn_root, "python")
+            self.assertEqual(registry["sources"][0]["source_id"], source_id)  # type: ignore[index]
+            index, _ = sd.load_index(learn_root, "python")
+            self.assertEqual(index["sources"][0]["source_id"], source_id)  # type: ignore[index]
+
+
 if __name__ == "__main__":
     unittest.main()
