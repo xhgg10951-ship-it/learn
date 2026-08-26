@@ -1,6 +1,6 @@
 ---
 name: learn-review
-description: Run manual, Topic, interview, or due Review against canonical V0.6.2-alpha Quick Review knowledge and real evidence, with no hints before answers, preserved raw responses, one-pass grading, and unchanged coarse spaced scheduling. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use while teaching, surveying, or managing Topics.
+description: Run manual, Topic, interview, or due Review against grounded V0.6.3-alpha current Notes and real evidence, preserving raw responses and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use while teaching, surveying, or managing Topics.
 ---
 
 # Learn Review
@@ -13,8 +13,10 @@ description: Run manual, Topic, interview, or due Review against canonical V0.6.
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)
+- [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
+- [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到旧 schema、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 范围与稳定目标
 
@@ -37,13 +39,25 @@ manual/topic/interview 在入口按“明确 Topic 优先，否则入口 active�
 Part A — Quick Review
 + state 中的价值/薄弱/调度事实
 + 真实 Practice / Review evidence
++ 当前 Topic Registry 中仍 current 且实际支撑 Part A 的 Sources
 ```
 
-Part B 用于用户不会后的重新学习和核对当前 canonical 解释，不把其中每个例子、实现细节或教程步骤都考一遍。V0.6.1 旧 Note 尚未分 Part 时，可使用其仍正确的当前核心章节；不得为 Review 伪造 Part B。
+Part B 用于用户不会后的重新学习和核对当前 canonical 解释，不把其中每个例子、实现细节或教程步骤都考一遍。V0.6.2 及更早旧 Note 尚未分 Part 时，可使用其仍正确的当前核心章节，但必须先对本批 Scope 做 Lazy Grounding；不得为 Review 伪造 Part B。
 
 `state.note_path` 只指主 Note；绝不扫描 `_archive/`。没有 Note 时只能依据已学 state、Prototype 和真实 evidence，不用模型新知识补成“复习”。
 
-若没有可复习内容，建议 Start/Explain；不现场边教边考。
+Review 测理解，不考 Source 名称、URL、编号或引用格式。若没有可复习内容，建议 Start/Explain；不现场边教边考。
+
+## Grounding Preflight
+
+出题前对候选 Concept 的主 Note 运行 `source_data.py verify`，并检查 `source_grounding` 与 Registry status。旧迁移数据为 `unverified` 时，只对本批涉及的 Concept 做 Lazy Grounding，不扫描全部 Notes。
+
+- verified + current：可以出题；
+- Source changed / unavailable / freshness 无法满足当前 Scope：暂停该 Concept，标 `knowledge_refresh_required`；
+- Sources 冲突：保留 IDs 与条件，暂停无法公平评分的 claim；
+- missing citation、S999、跨 Topic ID 或 unresolved anchor：不生成确定性 answer key。
+
+暂停只影响相关 Concept；不删除题目历史、不把用户按旧资料判错、不改其 review schedule。网络不可用时仍可复习已有稳定且已验证的本地知识；需要新鲜在线证据的 claim 必须等待刷新。
 
 ## Pending 优先
 
@@ -78,7 +92,7 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 
 优先 Map、Diagnose、Modify；题目暴露理解与控制能力，不只测术语。
 
-主 Note 与当前 Prototype/官方证据冲突时先暂停受影响题并做 Scope 内 Source Verification。官方确认过时则刷新主 Note 的 Part A/B/Sources，题目标 `knowledge_refresh_required`，不按旧知识判错、不改 schedule；两种方式同时有效则按条件公平评分；证据不足时保留原答且 schedule 不变。只处理受影响 Concept。
+主 Note 与当前 Prototype/current Sources 冲突时按 Grounding Preflight 暂停受影响题并做 Scope 内 Source Verification。证据确认过时则先刷新主 Note 的 Part A/B/Sources，原题标 `knowledge_refresh_required`，不按旧知识判错、不改 schedule；两种方式同时有效则按条件公平评分；证据不足时保留原答且 schedule 不变。只处理受影响 Concept。
 
 ## 两阶段协议
 
@@ -101,7 +115,7 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 
 ## 状态、Note 与调度收尾
 
-每个可评分 Concept 归并为 `strong / partial / incorrect / unknown`。阶梯完整保留：
+只有通过 Grounding Preflight 的 Concept 才归并为 `strong / partial / incorrect / unknown`。`knowledge_refresh_required`、unresolved 或 conflicted Concept 不进入调度计算，原 `last_review`、`last_result`、`interval_days` 与 `next_review_on` 原样保留。可评分 Concept 的阶梯完整保留：
 
 ```text
 1 → 3 → 7 → 14 → 30 → 60 天
@@ -128,7 +142,7 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 
 只建议，不自动启动。普通 Review 不为状态小波动重写 Overview；Learning Map 下次实质变化时从 state 刷新。
 
-写后 `sync-index`（不 activate）并 `validate`。单个选择题正确不足以标 strong；Map/Diagnose/Modify/Skeleton 的稳定表现更有证据价值。
+写后 `sync-index`（不 activate）、`learning_data.py validate` 与 `source_data.py validate`。单个选择题正确不足以标 strong；Map/Diagnose/Modify/Skeleton 的稳定表现更有证据价值。
 
 ## 结束
 

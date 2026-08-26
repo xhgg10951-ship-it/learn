@@ -1,6 +1,6 @@
 ---
 name: learn-hub
-description: Discover and safely migrate a portable V0.6.2-alpha .learn package, list and switch Topics, show due Reviews and learning navigation, lazily backfill a Topic Learning Map, and generate a user-requested cross-Topic Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
+description: Discover and safely migrate a portable V0.6.3-alpha .learn package, show compact Topic and Source-grounding health, switch Topics, route due Reviews, lazily backfill a Learning Map, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
 ---
 
 # Learn Hub
@@ -12,6 +12,8 @@ description: Discover and safely migrate a portable V0.6.2-alpha .learn package,
 - [共享原则](../../../shared/PRINCIPLES.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
+- [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
+- [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
 只有检测到旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
 
@@ -27,20 +29,21 @@ python shared/scripts/learning_data.py discover
 
 发现后：
 
-- 任一 state/index 为 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再 `validate`。
-- 已是 `0.6.2-alpha`：不重复迁移或刷新时间。
+- 任一 state/index 为 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
+- 已是 `0.6.3-alpha`：不重复迁移或刷新时间。
 - index 缺真实 state 条目：调用乐观并发 `sync-index`，保留未知字段。
 - JSON 损坏、未来 schema 或 merge conflict：停止写入并精确报告，不猜测修复。
 
 ## Hub 摘要与学习导航
 
-默认只读 index、实际目标 Topic state 和计算 due 所需的 schedule；不要预读所有 Notes。输出紧凑：
+默认只读 index、实际目标 Topic state、对应 Source Registry metadata 和计算 due 所需的 schedule；不要预读所有 Notes 或 Source 正文。输出紧凑：
 
 ```text
 Active Topic: <最近激活的 Topic>
 Last Position: <current_mode + 一句进度>
 Next Action: <skill + 可直接调用的 request>
 Today Due: <总数>（默认下一批最多 5）
+Sources: <当前 Topic registry 数量>；Needs Refresh: <unverified/needs_refresh/conflicted Concept 数量>
 
 学习导航：
 继续学习
@@ -56,15 +59,17 @@ Today Due: <总数>（默认下一批最多 5）
 → journals/<current ISO year>/W<week>.md（存在时）
 ```
 
+Source health 只是轻量计数与路由：按 registry status 和 state `source_grounding` 汇总，不尝试语义判断，不变成 Dashboard。离线时仍展示持久数据，并明确 `freshness not verified`；只有用户进入相关 Start/Explain/Practice/Review 时才做 targeted retrieval。
+
 Topic 列表按 active、最近访问、最近更新展示 `name/category/status/updated_at/last_accessed_at`；Topic 很多时只展示少量与总数。Hub 不复述知识正文。
 
 ## Overview / Learning Map Lazy Backfill
 
 本轮实际恢复或激活的 Topic 已完成 Survey、但 `overview_path` 为空或文件不存在时，做一次证据化最小 Backfill：
 
-1. 锁定该 Topic ID，只读取 state 的 Target、Survey、Concept 名称、area、人话说明、Triage、Sources、真实 Prototype 路径和实际 Note 路径。
+1. 锁定该 Topic ID，只读取 state 的 Target、Survey、Concept 名称、area、人话说明、Triage、真实 Prototype/Note 路径，以及 Source Registry metadata；不预读全部 Source 正文。
 2. 创建唯一 Overview，并生成由浅入深的文本 Learning Map；Note 存在才链接，未深入节点不建 Note。
-3. 快速变化的核心事实只有现有官方来源仍支撑或最小核验后才写。
+3. 快速变化的核心事实只有当前 Topic Source IDs 仍支撑或最小核验后才写；Overview 的 Sources 只引用 Registry IDs。
 4. 用 `merge-markdown` 保护未知/用户 Section；写入后以 `commit-json` 只设置 `overview_path` 和真实时间，再 `sync-index`。
 
 这是一次基础设施维护，不改 Concept status、confidence、schedule 或 next action。已有 Overview 但没有 Learning Map 时，不在普通列表中批量补树；等该 Topic 实质学习或用户明确请求。
@@ -124,3 +129,4 @@ journals/<ISO-year>/W<ISO-week>.md
 - 不把 archive 纳入默认恢复或 due；
 - 不依赖聊天 ID、绝对持久路径或模型记忆；
 - 不自动创建 Daily、Topic 周报、数据库、Dashboard、服务或 watcher。
+- 不在普通 Hub 摘要中批量刷新 Sources、扫描全部 Notes 或自动改写 canonical knowledge。

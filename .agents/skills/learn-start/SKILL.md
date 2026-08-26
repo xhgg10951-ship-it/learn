@@ -1,6 +1,6 @@
 ---
 name: learn-start
-description: Survey a new or unfamiliar Topic with minimum conceptual preload, a complete runnable prototype or authentic example, a learning-ROI map, and a persistent V0.6.2-alpha Overview with linked Learning Map. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
+description: Survey a new or unfamiliar Topic with a small grounded Source set, minimum conceptual preload, a complete runnable prototype or authentic example, a learning-ROI map, and a persistent V0.6.3-alpha Overview. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
 ---
 
 # Learn Start
@@ -13,8 +13,10 @@ description: Survey a new or unfamiliar Topic with minimum conceptual preload, a
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)
+- [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
+- [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 数据发现、创建与稳定 Topic
 
@@ -24,7 +26,7 @@ description: Survey a new or unfamiliar Topic with minimum conceptual preload, a
 
 入口锁定稳定 topic slug：
 
-- 不存在：安全创建 `state.json`、`notes/`、`prototype/`、`practice/`、`reviews/`，用 `commit-json --create` 写结构化 state，并在入口调用一次 `sync-index --activate <slug>`。
+- 不存在：安全创建 `state.json`、`notes/`、`prototype/`、`practice/`、`reviews/`、`sources/`，用 `commit-json --create` 写结构化 state，初始化空 Source Registry，并在入口调用一次 `sync-index --activate <slug>`。
 - 存在且 Survey 未完成：从第一个未完成阶段恢复，不重建已完成 Prototype。
 - 存在且 Survey 完成：缺 Overview 时基于持久证据 Lazy Backfill；然后重现 Triage 与选项，除非用户明确要求，不重跑 Prototype。
 
@@ -40,7 +42,11 @@ description: Survey a new or unfamiliar Topic with minimum conceptual preload, a
 
 ### 2. Source Verification
 
-快速变化的框架、SDK、工具或规则先查当前权威资料，核对核心 API、安装要求、官方最小示例及弃用/迁移信号。对用户只给一行结论和关键链接；Sources 使用 helper 的真实核验日期。不需要当前来源的稳定 Topic 可标 `not_applicable`。
+先锁定 Survey 核心链的窄 Scope，再检查当前 Topic Registry。可复用的 current Source 不重复研究；必要时只获取并注册通常 2～5 个支撑核心链的权威来源，核对核心 API、安装要求、官方最小示例及弃用/迁移信号。START 不是完整研究任务，不能为了“全面”扫描整套文档。
+
+实际读取过 Source 才以 `source_data.py register --checked` 登记真实 helper 时间；URL 与 local relative path 由 helper 规范化。Local Source 按需运行 `index` / `search`，URL Source 默认只保存 metadata，不声称离线已有全文。对用户只给一行结论、Source IDs 和关键定位。
+
+没有足够 Source 时明确 `Current Sources do not support this claim`，将 `source_verification` 记为 `blocked` 或 `not_started`，不以模型记忆补齐 Prototype 关键事实。不需要当前来源的稳定 Topic 可标 `not_applicable`。来源冲突保留 IDs、版本和适用范围；无法解决时不生成确定性结论。
 
 ### 3. Conceptual Preload
 
@@ -106,13 +112,15 @@ Target → Preload → Prototype/Example → Skeleton → Map → Triage → Opt
 - 可选紧凑 Mermaid，但文本 fallback 必须可读；
 - 高价值方向和真实 Sources。
 
+Overview 的 Sources 只写 `[Sxxx]` 与支撑范围，ID 必须来自当前 Topic Registry；不复制一份独立 URL 清单。
+
 不复制机器状态、完整代码或 Concept 教程。目标 Section 并发变化时保留旧文件并报告，不整文件覆盖。整轮最多写一次 Overview。
 
 ### State 与 index
 
-基于入口读取的完整 state/base，在副本中更新 Survey、Concept、Triage、`overview_path`、`current_mode: select` 与具体 next action。HIGH 且值得长期记忆的 Concept 可用真实 date token 初始化次日 1 天 schedule；MEDIUM 默认等 Explain/Practice，LOW/DEFER 为 null。
+基于入口读取的完整 state/base，在副本中更新 Survey、Concept、Triage、`overview_path`、`current_mode: select` 与具体 next action。`survey.source_verification` 只保存 status、真实 checked time、`source_ids` 与 freshness；每个 Concept 初始化 `source_grounding`，只有其核心 claim 已被本轮 Source 支持时才为 `verified`，否则为 `unverified / needs_refresh / conflicted`。HIGH 且值得长期记忆的 Concept 可用真实 date token 初始化次日 1 天 schedule；MEDIUM 默认等 Explain/Practice，LOW/DEFER 为 null。
 
-使用 `commit-json` 三方合并：并发新增不同 Concept 或未知字段都保留，同字段冲突明确停止；`important_errors` 绝不替换。写后 `sync-index`（不带 activate）并 `validate`。Overview 成功前不登记路径。
+使用 `commit-json` 三方合并：并发新增不同 Concept 或未知字段都保留，同字段冲突明确停止；`important_errors` 绝不替换。写后 `sync-index`（不带 activate），依次运行 `learning_data.py validate` 与 `source_data.py validate`。Overview 成功前不登记路径。
 
 若主流程不足以形成诚实总览，保持 `overview_path: null`，不生成空模板。阶段 blocked 但 Preload、骨架、Map、Triage 已有效时可以创建明确验证边界的 Overview。
 

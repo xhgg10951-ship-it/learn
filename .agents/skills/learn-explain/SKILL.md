@@ -1,6 +1,6 @@
 ---
 name: learn-explain
-description: Explain one explicitly selected Concept from an existing V0.6.2-alpha Topic at quick, interview, or deep depth, then preserve a concise Quick Review and a self-sufficient Detailed Learning path in its one canonical living Note. Use for understanding or deep-diving a named Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
+description: Explain one selected Concept from an existing V0.6.3-alpha Topic through targeted Source retrieval, then preserve a cited Quick Review and self-sufficient Detailed Learning path in its canonical living Note. Use for understanding or deep-diving a named Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
 ---
 
 # Learn Explain
@@ -13,8 +13,10 @@ description: Explain one explicitly selected Concept from an existing V0.6.2-alp
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)
+- [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
+- [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
+只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -45,7 +47,15 @@ Scope 是停止条件。Depth 不等于字数，不为 deep 生成百科全书�
 
 ## 教学工作流
 
-快速变化的 API、版本行为或实现细节先核验与 Scope 直接相关的官方来源；只输出必要结论、链接和 helper 返回的真实核验日期。
+执行固定链路：
+
+```text
+Position → Scope → Targeted Source Retrieval → Explain → Note → Verify
+```
+
+先查看 Registry 中与 Concept/Scope 匹配的 current Sources；Local Source 用 `source_data.py search` 定位短 evidence，URL Source 只在 freshness 或 Scope 需要时重新获取。只补最少的高权威 Source，不扩张为全 Topic 研究。快速变化的 API、版本行为或实现细节必须先核验；只输出必要结论、Source IDs 和 helper 返回的真实核验时间。
+
+若 Source status 为 `changed`，先判断支撑当前 claim 的语义是否变化：知识未变只刷新 registry 状态/时间，不改 Note；知识变化才最小更新相关 canonical Section；无法判断则保持 Note 原样并标 `needs_refresh`。Sources 冲突时写清版本、范围与 IDs；无法解决则标 `conflicted`，暂停受影响确定性结论。Sources 未支持的内容只可在对话中明确标为 `Outside verified sources`，默认不写入 Part A/B。
 
 解释优先锚定已存在的 Prototype / Authentic Example，并按适用程度形成：
 
@@ -78,6 +88,8 @@ Scope 是停止条件。Depth 不等于字数，不为 deep 生成百科全书�
 - **Part B — 详细学习**：保留本轮 Scope 内能独立重学的因果链、有效解释、关键例子、分步骤过程、结果解释和必要反例。
 - **Part C — 我的学习证据**：只有本轮真实出现的个人误解或证据才写。
 
+Part A / B 的可核验 claim 使用当前 Topic `[Sxxx]` 引用；唯一 `## Sources` 只列真正支撑本 Concept 的 ID、supports、registry 派生的 verified time、location 和可选 evidence anchor。不把“读过一批链接”当作支持关系。
+
 若经历“解释 A 没懂 → 解释 B → 例子 C 才懂”，不保存聊天顺序和全部 A/B/C；提炼实际有效的解释路径并保留例子 C。禁止空章节、“暂无”、模型猜测或聊天全文。
 
 写前执行判据：
@@ -86,7 +98,7 @@ Scope 是停止条件。Depth 不等于字数，不为 deep 生成百科全书�
 
 同一 Concept 永远更新同一主 Note。V0.6.1 旧摘要只在本次真实 Explain 后渐进升级，不凭迁移或旧标题虚构 Part B。用户手写与未知章节不丢；目标 Section 已并发变化时停止并报告冲突，不整文件覆盖。
 
-主 Note 和 Detailed Learning 都遵循 Current Knowledge First。只有官方证据确认替代时才刷新教程、示例、Sources 与简短 Change Log；有真实 legacy 价值时才归档。模型记忆或“更新”印象不能触发删除。
+主 Note 和 Detailed Learning 都遵循 Current Knowledge First。只有当前 Source 证据确认替代时才刷新教程、示例、Sources 与简短 Change Log；有真实 legacy 价值时才归档。模型记忆或“更新”印象不能触发删除。写入后必须运行 `source_data.py verify --topic <topic-id> --note <relative-note-path>`；任何 missing/unresolved/error 都不允许把该 Concept 标为 verified。
 
 ### 2. 最小更新 Overview
 
@@ -101,11 +113,12 @@ Scope 是停止条件。Depth 不等于字数，不为 deep 生成百科全书�
 - `current_mode: select`、`selected_depth`、`exposure: seen`；
 - `learning_status` 通常为 `working`，被动阅读不标 `strong`；
 - 主 `note_path`；
+- `source_grounding.status / source_ids / last_verified_at`：verify 成功为 `verified`；Source changed/freshness 不明为 `needs_refresh`；证据冲突为 `conflicted`；未形成可验证引用为 `unverified`；
 - 向 `completed_deep_dives` 去重追加 Concept、depth、Scope 和 `{"$learn_time": "iso"}`；
 - HIGH/MEDIUM 且值得长期记忆、尚无 schedule 时，以真实日期 token 初始化 1 天；不推进 Review 阶梯；
 - 一个具体 next action。
 
-通过 `learning_data.py commit-json` 三方合并并原子写入。另一会话更新不同 Concept 时保留双方；同一字段冲突时明确停止。所有系统时间使用 helper token，拒绝用户或提示词指定的假时间。写后运行 `sync-index`（不带 `--activate`）和必要的 `validate`。
+通过 `learning_data.py commit-json` 三方合并并原子写入。另一会话更新不同 Concept 时保留双方；同一字段冲突时明确停止。所有系统时间使用 helper token，拒绝用户或提示词指定的假时间。写后运行 `sync-index`（不带 `--activate`）、`learning_data.py validate` 与 `source_data.py validate`。
 
 ## 停止规则
 

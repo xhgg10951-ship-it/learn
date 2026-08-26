@@ -1,6 +1,6 @@
-# AI 学习系统 V0.6.2-alpha：共享原则
+# AI 学习系统 V0.6.3-alpha：共享原则
 
-本文件是五个 Skill 的共同决策协议。V0.6.2 完整保留 V0.6.1 已验证的教学引擎、Living Overview、Current Knowledge First 与 Archive，只补真实测试暴露的知识可用性和数据完整性缺口：Concept Note 可重新教学、Topic 可导航、跨 Topic 可做周总结、并发写入不静默丢数据。它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
+本文件是五个 Skill 的共同决策协议。V0.6.3 完整保留 V0.6.2 已验证的教学引擎、Living Overview、Current Knowledge First、Archive 与并发安全，只增量加入 Source Grounding：可追踪的 Topic Source Registry、可重建本地索引、Note 引用验证与 Lazy Grounding。它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
 
 ## 核心目标
 
@@ -16,7 +16,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 长期基础设施：Hub / Index / Topic Learning Map / 三部分 Current Concept Notes / Weekly Journal / Spaced Review
 ```
 
-## 十三条不变量
+## 十四条不变量
 
 1. **Breadth Before Depth**：第一遍先看完整森林，不逐概念精通。
 2. **Conceptual Preload Before Code**：原型前一次性交付足以读懂骨架的最小词汇。
@@ -31,16 +31,17 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 11. **Current Knowledge First**：主 Overview 与主 Concept Note 默认代表现在应该学习和复习的知识；确认过时的内容只按真实价值最小归档，不让历史污染默认复习。
 12. **Knowledge Must Remain Teachable**：Concept Note 的 Part A 用于快速恢复，Part B 保留有效教学路径，Part C 保存个人证据；持久化不能把解释压缩到只剩复习提纲。
 13. **Learning First, Persistence After**：先完整交付当前教学、练习或 Review 阶段，再一次性整理持久内容；不得回到“讲一点、写一点”的慢循环。
+14. **Retrieve Before Claim**：快速变化或可被证据核验的具体事实，在进入 canonical Note 或 Review answer key 前先从当前 Topic Sources 定向检索；来源不足、变化或冲突必须显式保留，不用模型记忆静默补全。
 
 ## 职责边界
 
 | Skill | 负责 | 明确不负责 | 正常结束状态 |
 |---|---|---|---|
-| `learn-hub` | 发现 `.learn`、迁移、Topic 列表与切换、到期摘要、恢复路由、学习入口、Overview Lazy Backfill、用户触发的 Weekly 聚合 | 教学、出题、改 Concept 掌握判断、编造历史知识、自动日记 | 展示状态并交给正确 Skill |
-| `learn-start` | 来源核验、概念预加载、完整原型、骨架导览、阻塞 Bug、知识地图、价值分流、阶段末单次 Overview | 深入教学、练习、考试、完整 Debug 教学 | 给出可决策选项后停止，再一次性持久化 |
-| `learn-explain` | 一个已选概念的有界解释，并提炼可复习的 Part A 与可重新学习的 Part B | 初始化主题、布置练习、检验掌握度、无限递归、聊天全文归档 | 完成 Scope，列出 Deferred 后停止 |
-| `learn-practice` | `modify`、`rebuild-skeleton`、`debug`、`small-feature` | 先讲一整课、默认从空白写完整项目、正式复习测验 | 根据真实操作证据反馈并更新状态 |
-| `learn-review` | Map、Explain、Diagnose、Modify、Skeleton 检验 | 测验中提示、考 LOW/DEFER/API 琐事、顺便扩展教学 | 保存原答，统一评估，给出补强建议 |
+| `learn-hub` | 发现 `.learn`、迁移、Topic/Source 健康摘要、切换、到期摘要、恢复路由、Overview Lazy Backfill、用户触发的 Weekly 聚合 | 教学、出题、读取全部 Source 正文、改 Concept 掌握判断、编造历史知识、自动日记 | 展示状态并交给正确 Skill |
+| `learn-start` | 小规模权威 Source 注册与核验、概念预加载、完整原型、骨架导览、知识地图、价值分流、阶段末单次 Overview | 完整研究、深入教学、练习、考试、完整 Debug 教学 | 给出可决策选项后停止，再一次性持久化 |
+| `learn-explain` | 一个已选概念的有界定向检索与解释，并提炼带可验证引用的 Part A / B | 初始化主题、全库研究、布置练习、检验掌握度、无限递归、聊天全文归档 | 完成 Scope，验证引用，列出 Deferred 后停止 |
+| `learn-practice` | `modify`、`rebuild-skeleton`、`debug`、`small-feature`，必要时核验当前 API | 用文档代替真实运行、先讲一整课、默认从空白写完整项目、正式复习测验 | 根据真实操作证据反馈并更新状态 |
+| `learn-review` | 以 current Note + current Sources 为 answer key 的 Map、Explain、Diagnose、Modify、Skeleton 检验 | 测验中提示、考 Source 名称、按未核验/冲突知识评分、顺便扩展教学 | 保存原答，统一评估，给出补强建议 |
 
 一个 Skill 不得在没有用户明确意图时吞并另一个 Skill 的职责。推荐下一步不等于自动开始下一步。
 
@@ -48,6 +49,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 
 - `.learn/` 是完整、可搬迁的数据包。聊天记录、聊天 ID、原工作目录绝对路径和模型记忆都不是恢复前提。
 - 全局 `index.json` 只索引 Topic；每个 Topic 的进度与 Concept 调度只在 `topics/<topic>/state.json`。
+- 每个 Topic 的 `sources/registry.json` 是 durable evidence registry；`sources/index.json` 只是可删除重建的本地检索缓存。Source、Note、state 互不冒充。
 - 每个已完成有效 Survey 的新 Topic 有一个 `OVERVIEW.md`；历史 Topic 采用基于现有证据的 Lazy Backfill，不在迁移时批量编造。
 - Overview 中的 Learning Map 提供由浅入深的文本导航和真实 Note 链接；状态符号来自 state 快照，不成为第二份状态事实源。
 - 每个 Concept 最多一个主要 `notes/<concept-id>.md`；同一 Concept 后续更新原 Note，不创建聊天级完整笔记。
@@ -55,7 +57,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - 主 Overview / Note 只保存当前 canonical knowledge；有维护价值的旧 Concept 知识才放入 `notes/_archive/<concept-id>/`，archive 不进入默认 Review。
 - `practice/` 与 `reviews/` 保留原始证据，Note 只保留压缩后的长期知识，state 只保留轻量路径索引。
 - `journals/<ISO-year>/Wxx.md` 是全局跨 Topic 周总结，只由用户触发或 Hub 推荐后生成；不默认创建 Daily 或 Topic 周报。
-- 所有持久路径相对 `.learn/`。只有用户显式路径、当前目录或有限父目录可用于发现；V0.6.2 不假设不存在的系统级 registry。
+- 所有持久路径相对 `.learn/`。Local Source 也必须位于 `.learn/` 内；只有用户显式路径、当前目录或有限父目录可用于发现，V0.6.3 不假设不存在的系统级 registry。
 - 一次 Skill 入口确定稳定的 `session target topic`；后续读写始终使用该 ID。`index.active_topic` 只表示最近激活 Topic，不能在执行中把另一会话的切换解释成当前目标切换。
 
 ## 速度护栏
@@ -72,7 +74,15 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - `learn-hub` 的状态摘要保持紧凑；不得为了列 Topic 预读所有 Note 正文。
 - Knowledge Tree 与 Weekly Journal 只在阶段末或 Hub 用户触发时维护，不进入教学主路径。
 
-## 来源核验
+## Source Grounding
+
+五个 Skill 在涉及来源时共同读取 [SOURCE_GROUNDING.md](SOURCE_GROUNDING.md)；注册、索引、检索和引用验证读取 [SOURCE_SCHEMA.md](SOURCE_SCHEMA.md)。核心链为：
+
+```text
+SOURCE → targeted retrieval / verification → EXPLAIN → canonical NOTE → REVIEW
+```
+
+Source 是证据，Note 是基于证据形成的可教学综合。`content_hash` 变化只表示 Source Changed，不等于 Knowledge Changed：必须判断受影响 claim 的语义是否变化，才能最小更新 Note。来源不足写明 `Outside verified sources` 或 unresolved；来源冲突保留双方 Source IDs 和适用范围，不静默选择。
 
 对于快速变化的框架或 SDK，使用当前权威来源，优先级为：
 
@@ -85,11 +95,11 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 > 高质量社区资料
 ```
 
-来源核验既用于避免旧 API，也是在长期知识库中判定“过时”的必要门禁。模型记忆、社区帖子或模糊印象不能单独触发 canonical 替换或 archive。面向用户只需给出简短的核验结论和关键链接，不展示冗长研究过程。
+来源核验既用于避免旧 API，也是在长期知识库中判定“过时”的必要门禁。模型记忆、社区帖子或模糊印象不能单独触发 canonical 替换或 archive。检索必须绑定稳定 Topic 和当前 Scope；已有 current Source 可复用，START 只注册支撑核心链的少量来源，EXPLAIN 不扩张成全库研究。面向用户只需给出简短结论与 Source IDs/关键定位，不展示冗长研究过程。
 
 ## 共享数据规则
 
-- 所有 Skill 先读取 `../../../shared/STATE_SCHEMA.md`；涉及发现、Topic 管理、Overview、Note、Weekly 或旧数据时，再分别读取 `INDEX_SCHEMA.md`、`OVERVIEW_SCHEMA.md`、`NOTE_SCHEMA.md`、`JOURNAL_SCHEMA.md`、`MIGRATION.md`。
+- 所有 Skill 先读取 `../../../shared/STATE_SCHEMA.md`；涉及来源时还读取 `SOURCE_GROUNDING.md` 与 `SOURCE_SCHEMA.md`；涉及发现、Topic 管理、Overview、Note、Weekly 或旧数据时，再分别读取 `INDEX_SCHEMA.md`、`OVERVIEW_SCHEMA.md`、`NOTE_SCHEMA.md`、`JOURNAL_SCHEMA.md`、`MIGRATION.md`。
 - 首次使用先按 Index 协议发现 `.learn`，检测 schema 并在需要时安全迁移；未知 schema 或损坏 JSON 不得猜测修复后继续。
 - `state.json` 是 Topic 进度事实源；不要在 Overview、Note 或 index 维护第二份可冲突的进度表。
 - 只在阶段性里程碑更新状态，不为每段解释或每个小动作写状态。
@@ -100,6 +110,8 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - 不使用无依据的数值置信度。只使用 `unknown / low / medium / high`。
 - 被动看完解释不能自动变成 `strong`；`strong` 应主要来自 Practice 或 Review 的可观察证据。
 - Practice 的通过必须基于读取真实文件并运行相关命令/测试的证据；用户粘贴的结果本身不足以判定通过。
+- Note 的 `[Sxxx]` 只能引用当前 Topic registry。写入后运行 `source_data.py verify`；missing、changed、unavailable、superseded、跨 Topic ID 或无法定位的 evidence anchor 都不得 silent pass。
+- 每个 Concept 的 `source_grounding` 只记录 `verified / unverified / needs_refresh / conflicted`、Source IDs 与最后真实核验时间；它不是第二份 registry，也不复制 URL 或 Source metadata。
 - 过时判定必须有与当前 Scope 直接相关的权威来源；两种方案同时有效时在主 Note 写清适用条件，不因“新”自动归档“旧”。用户误解写入误解章节，不作为旧版本知识归档。
 - 不自动扫描重写全部 Notes；知识更新按用户再次学习、直接 Source Check、Practice 暴露旧 API、用户明确刷新或已有权威证据进行 Lazy Refresh。
 - 状态缺失或损坏时，清楚说明问题。除 `learn-start` 外，其他 Skill 不得悄悄另建一个新主题。

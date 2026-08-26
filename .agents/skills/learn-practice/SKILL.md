@@ -1,6 +1,6 @@
 ---
 name: learn-practice
-description: Create and verify an opt-in hands-on exercise against one stable V0.6.2-alpha Topic using modify, rebuild-skeleton, debug, or small-feature, then preserve only real practice evidence without overwriting concurrent state or Note sections. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
+description: Create and verify an opt-in hands-on exercise against one stable V0.6.3-alpha Topic, using current Sources only for API facts and real execution for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
 ---
 
 # Learn Practice
@@ -12,8 +12,10 @@ description: Create and verify an opt-in hands-on exercise against one stable V0
 - [共享原则](../../../shared/PRINCIPLES.md)
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
+- [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
+- [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到旧 schema、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。
+检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -35,6 +37,8 @@ description: Create and verify an opt-in hands-on exercise against one stable V0
 ### 1. 定义单一练习
 
 一次只练一个主要能力，给出场景、可修改位置、2～4 条验收标准、最小 API 提示和最终提交/运行内容。背景解释只够开始练习，不先讲一整课。
+
+若题目依赖快速变化的 API、参数、弃用或版本行为，先从当前 Topic Registry 定向检索并核验相关 Source；复用 current Source，必要时最小注册新 Source。Source 只定义“当前应该怎样调用/表现”，不能证明用户实现已经通过。来源 changed/conflicted/unresolved 时先刷新或暂停受影响验收条件，不把模型记忆写成 API 小抄。
 
 ### 2. 准备安全练习面
 
@@ -64,12 +68,14 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 
 用户粘贴代码、输出或“已通过”只是线索；必须能读取真实文件并亲自运行才标 `passed`。无法访问或执行时记录 `not_verified` / `blocked`，说明缺少的证据。
 
-若失败可能来自过时 API，必须先用 Scope 内官方资料核验：
+若失败可能来自过时 API，必须先用 Scope 内 current Sources 核验并记录 Source IDs：
 
 - 确认过时：主 Note 的 Part A/B 更新到当前教程；有真实 legacy 价值才归档；
 - 两种方式都有效：写清适用条件；
 - 用户误解：写 Part C，不归档；
 - 证据不足：不改 canonical knowledge。
+
+无论文档怎样描述，`passed` 仍必须来自读取用户实际文件并运行直接相关命令/测试。Source citation、官方示例或用户粘贴输出都不能代替运行证据。
 
 ## 结果收尾
 
@@ -82,6 +88,8 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 - Part A：必要的实际使用结论或高频错误；
 - Part C：我的重要误解、实际踩坑、Practice Evidence、相关代码与相对路径；
 - Part B：只有本练习形成了可复用的教学步骤、结果解释或反例时才最小补充，普通练习不重写教程。
+
+若更新 Part A/B 中的可核验 API claim，同时更新 `[Sxxx]` 与 `## Sources` 支持关系并运行 `source_data.py verify`。只写 Part C 的个人运行证据不强制新增 Source citation。
 
 没有 Note 时可以创建只含真实内容的最小三部分 Note；不填空章节。用户/未知 Section、代码块和并发无关更新不丢；目标 Section 冲突时停止，不整文件覆盖。
 
@@ -97,9 +105,10 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 - 对已有 keyed practice record 更新 result，不丢并发新记录；
 - 读取旧 `important_errors`，完全去重后追加错误、纠正、证据路径与 `$learn_time`；候选遗漏旧项会被 helper 拒绝；
 - 更新 weak areas、主 note path 与具体 next action；
+- 仅在本轮触及 canonical API claim 时更新 `source_grounding`：verify 成功为 `verified`，changed/unresolved 为 `needs_refresh`，冲突为 `conflicted`；真实运行通过不能把未核验知识自动标成 `verified`；
 - 可为 HIGH/MEDIUM 初始化 1 天 schedule，但不推进 Review 阶梯。
 
-使用 `commit-json`，写后 `sync-index`（不重新 activate）和必要 `validate`。所有 created/updated/completed/practice 时间由 helper 生成，拒绝提示词指定的假时间。
+使用 `commit-json`，写后 `sync-index`（不重新 activate）、`learning_data.py validate` 和 `source_data.py validate`。所有 created/updated/completed/practice/source 时间由 helper 生成，拒绝提示词指定的假时间。
 
 ## Prerequisite Patch
 

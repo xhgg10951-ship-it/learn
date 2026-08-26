@@ -1,4 +1,4 @@
-# V0.6.2-alpha Topic Living Overview 协议
+# V0.6.3-alpha Topic Living Overview 协议
 
 ## 角色与位置
 
@@ -19,6 +19,8 @@ index.json                    → Topic Registry 与最近激活项
 topics/<id>/state.json        → 机器状态、调度、优先级、next action
 topics/<id>/OVERVIEW.md       → Topic 当前模型、由浅入深的 Learning Map 与导航
 topics/<id>/notes/*.md        → Concept 当前 Quick Review / Detailed Learning / Personal Evidence
+topics/<id>/sources/registry.json → Topic durable evidence registry
+topics/<id>/sources/index.json    → 可删除重建的 local Source 检索缓存
 journals/                     → 跨 Topic 时间总结
 practice/、reviews/           → 原始或可复现证据
 ```
@@ -62,11 +64,11 @@ OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`
 - **知识树 / Learning Map**：由浅入深的概念结构、前置关系、Note 链接和轻量状态。
 - **高价值知识**：当前最值得掌握的少量 Concept 及原因，不复制全部 Triage 字段。
 - **已深入内容**：实际存在的主 Note 链接；不复制 Note 正文。
-- **Sources / Change Log**：只保存支撑当前总览的来源与必要迁移事实。
+- **Sources / Change Log**：只引用当前 Topic Registry 中真正支撑总览的 `[Sxxx]`，并保存必要迁移事实；不复制 Source metadata 全表。
 
 ## 知识树 / Learning Map
 
-知识树是 V0.6.2 的导航补丁，不是第二套课程正文，也不是复杂知识图谱。它必须让用户打开 Overview 后立即看清“基础 → 进阶 → 工程/高级”的顺序，以及某个 Concept 在哪一层。
+知识树是 V0.6.3 延续的导航能力，不是第二套课程正文，也不是复杂知识图谱。它必须让用户打开 Overview 后立即看清“基础 → 进阶 → 工程/高级”的顺序，以及某个 Concept 在哪一层。
 
 ### 文本 fallback 是必需的
 
@@ -140,11 +142,12 @@ Overview 不反向覆盖 state。普通 confidence、单次 Review 结果或小�
 
 ## 历史 Topic 的 Lazy Backfill
 
-0.5 / 0.6 / 0.6.1 → 0.6.2 迁移不生成或扩写 Overview。已完成 Survey 但缺少 Overview 的 Topic，在下一次被 Hub/Start/Explain 实际恢复，或用户明确请求时，才基于当前持久证据创建一次最小版本。
+0.5 / 0.6 / 0.6.1 / 0.6.2 → 0.6.3 迁移不生成或扩写 Overview。已完成 Survey但缺少 Overview 的 Topic，在下一次被 Hub/Start/Explain 实际恢复，或用户明确请求时，才基于当前持久证据创建一次最小版本。
 
 Backfill 只能使用：
 
-- state 中的 Target、Survey、Concept 名称、`area`、人话说明、Triage 与 Sources；
+- state 中的 Target、Survey、Concept 名称、`area`、人话说明与 Triage；
+- Topic Source Registry 中仍可用的 metadata 与 Source IDs；
 - 真实 Prototype / Authentic Example 路径与验证范围；
 - 实际存在的主 Note 路径；
 - 当前仍可核验的相关来源。
@@ -153,7 +156,7 @@ Backfill 只能使用：
 
 ## Current Knowledge First
 
-OVERVIEW 与主 Concept Note 一样默认表示当前应该理解的知识。核心架构、推荐入口或关系经权威来源确认变化时，更新相应主章节和知识树分支；旧内容只留简短 Change Log。详细 legacy 若仍有真实价值，进入相关 Concept 的 `notes/_archive/`，默认导航和 Review 不指向 archive。
+OVERVIEW 与主 Concept Note 一样默认表示当前应该理解的知识。核心架构、推荐入口或关系经当前 Topic Sources 确认变化时，更新相应主章节和知识树分支；Source revision 变化但知识未变时不重写 Overview。旧内容只留简短 Change Log。详细 legacy 若仍有真实价值，进入相关 Concept 的 `notes/_archive/`，默认导航和 Review 不指向 archive。
 
 判定过时、同时有效方案、归档条件与来源门禁统一遵循 [Concept Note 协议](NOTE_SCHEMA.md)。
 

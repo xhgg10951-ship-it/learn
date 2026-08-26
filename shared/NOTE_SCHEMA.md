@@ -1,4 +1,4 @@
-# V0.6.2-alpha Persistent Concept Note 协议
+# V0.6.3-alpha Persistent Concept Note 协议
 
 ## 角色与位置
 
@@ -10,7 +10,7 @@
 
 文件名使用 `state.json.concepts[].id`。显示名称变化不改变稳定 ID；同一 Concept 后续 Explain、Practice、Review 都更新同一文件，不创建 `-2`、`-session` 或日期版主 Note。`state.note_path` 只在文件真实存在后记录相对 `.learn/` 的路径，并且永远指向主 Note，不得指向 `_archive/`。
 
-主 Note 是人类可读的 **Canonical Current Knowledge**，同时承担三种互不混淆的阅读任务：
+主 Note 是人类可读的 **Canonical Current Knowledge**，同时承担三种互不混淆的阅读任务。它是基于证据形成的 synthesis，不是原始证据仓库；证据身份、位置与 freshness 由当前 Topic 的 `sources/registry.json` 管理：
 
 ```text
 Part A — Quick Review       → 已经学会后，约 3 分钟恢复核心模型
@@ -86,6 +86,32 @@ Part C — Personal Evidence  → 回看自己的误解、踩坑与实践证据
 
 禁止为了模板完整生成“暂无”“暂未涉及”、空章节或模型猜测内容。没有真实内容的章节直接省略；以后有证据时再加入。`当前选择`、`Sources`、`Change Log` 也只在确有条件分支、来源核验或知识变化时出现。
 
+## Source 引用与支持边界
+
+涉及可核验事实的 Part A / Part B 必须遵循 [Source Grounding Contract](SOURCE_GROUNDING.md) 与 [Source Registry 协议](SOURCE_SCHEMA.md)。引用使用当前 Topic 内稳定 Source ID，优先放在真正受支持的 Section 或关键 claim 旁：
+
+```markdown
+Checkpointer 在每个 super-step 保存 checkpoint。[S001]
+
+Sources: [S001][S002]
+```
+
+唯一 `## Sources` Section 记录 ID、标题、定位、registry 派生的 verified time、支持范围和可选短 evidence anchor。URL、authority、hash 与状态的权威值仍在 registry；Note 不维护第二份 Source 事实源。
+
+写入或刷新后运行：
+
+```text
+python shared/scripts/source_data.py verify \
+  --learn-root <path-to-.learn> \
+  --topic <topic-id> \
+  --note topics/<topic-id>/notes/<concept-id>.md
+```
+
+- `S999`、跨 Topic Source ID、正文引用但 Sources Section 未声明、missing local file、changed/unavailable/superseded Source 或找不到 evidence anchor 都必须显式失败或 unresolved。
+- 机械验证不证明语义支持性；Skill 仍需判断 evidence 是否真正支持 claim，并保留版本、范围和限定语。
+- Sources 不支持的内容不得进入 canonical Part A / B；面向用户可标 `Outside verified sources`。确需长期记录的未决问题必须显式标 unsupported / unresolved。
+- Sources 冲突时保留相关 IDs 与冲突条件，将 Concept 标 `conflicted`，不静默选择，也不生成确定性 answer key。
+
 ## Part A — Quick Review
 
 Part A 面向“我学过，只想快速恢复”。它必须短、高信息密度、可扫读，强调结论、核心关系、必须记住的边界、当前选择与高频错误。它可以包含一个极短示例，但不得变成长教程。
@@ -149,6 +175,8 @@ Part C 只保存用户真实发生的个人证据：重要误解及纠正、实�
 - 新旧方案都正确：在“当前选择”写清适用条件与有依据的默认推荐，不因发布时间归档旧方案。
 - 用户理解错误：写入 Part C，不伪装成 legacy 技术版本。
 
+`content_hash` 或 Source revision 改变只代表 **Source Changed**，不代表 **Knowledge Changed**。刷新后若支撑当前 claim 的含义未变，只更新 registry 的 revision / checked time 与 Concept grounding，不重写 Note，也不追加噪声 Change Log；只有证据确认知识含义变化时，才最小更新受影响 Section。无法判断时保持 canonical Note 原样，把 Concept 标成 `needs_refresh`。
+
 旧知识只有存在真实维护价值、用户现有旧项目仍依赖、版本差异有重要工程/面试价值，或用户明确要求时，才进入：
 
 ```text
@@ -159,9 +187,9 @@ topics/<topic-id>/notes/_archive/<concept-id>/<descriptive-legacy-name>.md
 
 过时判定必须由当前 Scope 的官方 API / Reference、Docs、Release Notes / Migration Guide 或官方 Example 支撑。模型记忆、社区帖子、文件 mtime 或“新版通常更好”不能单独触发替换。Sources 保存真正支撑当前结论的链接与 `learning_data.py time` 返回的真实核验日期。
 
-## V0.6.1 旧 Note 的渐进升级
+## V0.6.2 及更早 Note 的渐进升级
 
-迁移只升级机器 schema，绝不把旧摘要自动扩写成虚假的 Detailed Learning。旧 Note 没有 Part B 是合法状态。
+迁移只升级机器 schema，创建空 Source Registry 并把旧 Concept 标为 `unverified`；绝不联网、猜测 Source ID、改写旧 Note 或把旧摘要自动扩写成虚假的 Detailed Learning。旧 Note 没有 Part B 或 citation 是合法的待 Lazy Grounding 状态。
 
 下次用户真正 Explain 该 Concept 时：
 
@@ -219,9 +247,9 @@ python shared/scripts/learning_data.py merge-markdown \
 ## 各 Skill 的写入边界
 
 - `learn-start`：不为地图批量建 Note。
-- `learn-explain`：教学与 Scope 完成后一次性提炼 Part A + Part B；真实误解才进入 Part C。复用本轮解释，不重新研究或重新讲一遍。
-- `learn-practice`：只更新 Part A 的实际使用/错误要点和 Part C 的踩坑、证据、代码；只有真实练习形成可复用教学补充时才最小更新 Part B。
-- `learn-review`：默认从 Part A + state + evidence 出题；Part B 用于答不上后的重新学习建议，不把所有细节都考一遍。评估后只把新暴露的真实误解写入 Part C。
+- `learn-explain`：写入前定向检索 current Sources；教学与 Scope 完成后一次性提炼 Part A + Part B，真实误解才进入 Part C。复用本轮解释，不重新研究或重新讲一遍；写入后验证 `[Sxxx]` 与 anchors，只有成功验证的 Source IDs 才能把 Concept 标为 `verified`。
+- `learn-practice`：只更新 Part A 的实际使用/错误要点和 Part C 的踩坑、证据、代码；只有真实练习形成可复用教学补充时才最小更新 Part B。Source 只核验 API/参数/行为定义，不能代替真实运行证据。
+- `learn-review`：默认从已通过 grounding 门禁的 Part A + state + evidence 出题；Part B 用于答不上后的重新学习建议，不把所有细节都考一遍。评估后只把新暴露的真实误解写入 Part C。
 - `learn-hub`：只定位主 Note，并告诉用户先看 Part A、不懂再看 Part B；不改正文。
 
 所有教学先完成，再在阶段收尾至多一次更新 Note。Learning First, Persistence After。

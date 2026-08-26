@@ -1,4 +1,4 @@
-# V0.6.2-alpha Topic 状态协议
+# V0.6.3-alpha Topic 状态协议
 
 ## 位置与职责
 
@@ -8,7 +8,7 @@
 <learn-root>/topics/<topic-id>/state.json
 ```
 
-它是该 Topic 的进度、调度、优先级、下一动作和轻量 evidence index 的唯一事实源。全局 `index.json` 只索引 Topic；`OVERVIEW.md` 保存 Topic Learning Map；`notes/<concept-id>.md` 保存 Concept 当前知识；`journals/` 保存跨 Topic 时间总结；`practice/` 与 `reviews/` 保存证据。它们不得互相复制成冲突的进度表。
+它是该 Topic 的进度、调度、优先级、下一动作和轻量 evidence index 的唯一事实源。全局 `index.json` 只索引 Topic；`sources/registry.json` 保存 Topic 证据身份与 freshness；`OVERVIEW.md` 保存 Topic Learning Map；`notes/<concept-id>.md` 保存 Concept 当前知识；`journals/` 保存跨 Topic 时间总结；`practice/` 与 `reviews/` 保存操作和测验证据。它们不得互相复制成冲突的事实源。
 
 所有持久路径相对 `.learn/`，使用 `/` 分隔。完整发现与 Topic 索引规则见 [INDEX_SCHEMA.md](INDEX_SCHEMA.md)，Topic 总览见 [OVERVIEW_SCHEMA.md](OVERVIEW_SCHEMA.md)，Concept Note 规则见 [NOTE_SCHEMA.md](NOTE_SCHEMA.md)，旧数据升级见 [MIGRATION.md](MIGRATION.md)。
 
@@ -20,7 +20,7 @@
 
 ```json
 {
-  "schema_version": "0.6.2-alpha",
+  "schema_version": "0.6.3-alpha",
   "topic": "LangGraph",
   "slug": "langgraph",
   "category": "ai",
@@ -35,14 +35,9 @@
   "survey": {
     "source_verification": {
       "status": "done",
-      "checked_at": "2026-08-25",
-      "sources": [
-        {
-          "title": "LangGraph official documentation",
-          "url": "https://docs.langchain.com/oss/python/langgraph/overview",
-          "kind": "official_docs"
-        }
-      ]
+      "checked_at": "2026-08-25T10:08:00+08:00",
+      "source_ids": ["S001"],
+      "freshness": "verified"
     },
     "conceptual_preload_status": "done",
     "prototype_status": "passed",
@@ -73,6 +68,11 @@
       "learning_status": "working",
       "confidence": "unknown",
       "note_path": "topics/langgraph/notes/state.md",
+      "source_grounding": {
+        "status": "verified",
+        "source_ids": ["S001"],
+        "last_verified_at": "2026-08-25T11:18:00+08:00"
+      },
       "last_practice": null,
       "practice_outcome": null,
       "last_review": null,
@@ -103,6 +103,11 @@
       "learning_status": "deferred",
       "confidence": "unknown",
       "note_path": null,
+      "source_grounding": {
+        "status": "unverified",
+        "source_ids": [],
+        "last_verified_at": null
+      },
       "last_practice": null,
       "practice_outcome": null,
       "last_review": null,
@@ -138,6 +143,8 @@
 |---|---|
 | `current_mode` | `survey`, `select`, `explain`, `practice`, `review` |
 | `source_verification.status` | `not_started`, `done`, `blocked`, `not_applicable` |
+| `source_verification.freshness` | `verified`, `not_verified`, `not_applicable` |
+| `source_grounding.status` | `verified`, `unverified`, `needs_refresh`, `conflicted` |
 | `conceptual_preload_status` | `not_started`, `done` |
 | `prototype_status` | `not_started`, `prepared`, `running`, `passed`, `blocked`, `not_applicable` |
 | `knowledge_map_status` | `not_started`, `ready` |
@@ -168,13 +175,14 @@
   { "daily_use": "high", "career": "high", "exam": "low" }
   ```
 
-不得强制英语、数学或其他非编程 Topic 填写 `project`、`interview`。V0.5 的 `project_value / interview_value / dependency_value` 是迁移后可保留的 legacy 字段；V0.6.2 新写入以 `value_signals` 为准。
+不得强制英语、数学或其他非编程 Topic 填写 `project`、`interview`。V0.5 的 `project_value / interview_value / dependency_value` 是迁移后可保留的 legacy 字段；V0.6.3 新写入以 `value_signals` 为准。
 
 ## Concept Note 与 Evidence 索引
 
 - `overview_path` 仅在 Topic `OVERVIEW.md` 已成功创建后写入固定的 `topics/<slug>/OVERVIEW.md`，否则为 `null`。它只是路径，不复制总览正文或进度。新 Topic 完成有效 Survey 后必须创建；0.6 历史 Topic 允许为 `null` 并采用 Lazy Backfill。
 - `note_path` 仅在对应 Note 已成功创建后写入，否则为 `null`。
 - `note_path` 永远指向 `notes/<concept-id>.md` 的 canonical current Note，不得指向 `notes/_archive/`；默认 Review 不读取 archive。
+- `source_grounding` 是 Concept 级轻量门禁，不复制 Source metadata。`source_ids` 只能引用本 Topic `sources/registry.json`；`verified` 必须来自成功的 Source/Note 校验，`needs_refresh` 表示 Source changed/unavailable 或 freshness 无法确认，`conflicted` 表示支撑当前 claim 的 Sources 尚未解决冲突。旧 Topic 迁移后一律从 `unverified` 开始，由实际学习 Lazy Grounding。
 - `practice_records` 只保留日期、相对路径、concept ID、练习类型和粗粒度结果。
 - `review_records` 只保留日期、相对路径、covered concept IDs、模式和粗粒度结果。
 - `important_errors` 是重要误解或真实 Bug 的压缩对象数组。更新时先读旧数组，去除同一错误的完全重复项后追加；不得覆盖已有内容。`commit-json` 将它视为 append-only，候选数组遗漏旧项会直接报冲突。
@@ -285,11 +293,11 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 
 ## 更新责任
 
-- `learn-start`：初始化 Topic、Survey、Knowledge Map、Triage、Overview、category 和 next action，并注册 index。
-- `learn-explain`：更新 selected depth、deep-dive 记录、Note path、必要的首次复习调度和 next action；有实质变化时最小更新 Overview。
-- `learn-practice`：根据真实文件/运行证据更新 practice evidence、状态、重要错误、Note 和 next action；仅在 Prototype 或核心链实质变化时更新 Overview。
-- `learn-review`：管理 pending evidence、保存原答、统一评估、更新 schedule/weak areas/Review index，并压缩重要误解到当前主 Note；archive 不参与默认 Review。
-- `learn-hub`：管理 Topic index、激活与恢复；可为完成 Survey 的历史 Topic 做一次证据化 Overview Lazy Backfill，并在用户触发时生成全局 Weekly；两者都不改 Concept 学习判断。Journal 路径不写入 Topic state。
+- `learn-start`：初始化 Topic、Survey、Knowledge Map、Triage、Overview、category 和 next action；注册少量核心 Sources 并同步 Topic index。
+- `learn-explain`：更新 selected depth、deep-dive 记录、Note path、Concept source grounding、必要的首次复习调度和 next action；有实质变化时最小更新 Overview。
+- `learn-practice`：根据真实文件/运行证据更新 practice evidence、状态、重要错误、Note 和 next action；API 事实变化时更新受影响 Source grounding，仅在 Prototype 或核心链实质变化时更新 Overview。
+- `learn-review`：管理 pending evidence、保存原答、统一评估、更新 schedule/weak areas/Review index，并压缩重要误解到当前主 Note；archive 不参与默认 Review，未通过 grounding 门禁的 Concept 不评分、不改 schedule。
+- `learn-hub`：管理 Topic index、激活与恢复；只读汇总 Source 数量和需要刷新的 Concept 数量；可做证据化 Overview Lazy Backfill，并在用户触发时生成全局 Weekly，不改 Concept 学习判断。Journal 路径不写入 Topic state。
 
 ## 一致性规则
 
@@ -301,3 +309,4 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 6. eligible schedule 的 `interval_days` 只能是 `1/3/7/14/30/60`，`next_review_on` 必须是合法日期。
 7. 不使用精确数值 confidence；被动阅读不能自动标记 `strong`。
 8. 更新后运行标准 JSON 解析；需要完整审计时运行 `learning_data.py validate`。
+9. V0.6.3 Topic 必须有 `sources/registry.json`；每个 Concept 必须有合法 `source_grounding`。其中的 Source IDs 必须属于当前 Topic；`last_verified_at` 非空时必须是含时区 ISO 8601。
