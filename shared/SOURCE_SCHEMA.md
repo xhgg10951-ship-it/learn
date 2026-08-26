@@ -178,10 +178,15 @@ Sources: [S001][S002]
   - location: https://...
   - verified: 2026-08-26
   - supports: Checkpointer 基本职责；thread_id 使用规则
+  - evidence-anchor: `checkpoints are saved at every super-step`
 ```
 
 `verified` 由 registry 的真实 `last_checked_at` 派生，不能由模型手写。没有 support
 关系的来源不为数量堆入 Note。
+
+`evidence-anchor` 是可选的短原文定位。它属于前一个 `[Sxxx]` 条目；也可以写成
+`evidence-anchor [S001]: ...` 明确指定。保存后 verifier 必须能在当前 local index /
+source text 中找到；URL Source 没有本地正文时会明确 `unresolved`，不会 silent pass。
 
 ## 更新与并发
 
@@ -195,6 +200,7 @@ Source helper 提供：
 python shared/scripts/source_data.py register ...
 python shared/scripts/source_data.py index --learn-root <.learn> --topic <topic-id>
 python shared/scripts/source_data.py search --learn-root <.learn> --topic <topic-id> --query <scope>
+python shared/scripts/source_data.py verify --learn-root <.learn> --topic <topic-id> [--note <note.md>]
 python shared/scripts/source_data.py validate ...
 ```
 

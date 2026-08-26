@@ -9,6 +9,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -61,6 +62,12 @@ INDEXABLE_LOCAL_TYPES = {"markdown", "text", "code"}
 INDEX_EXCLUDED_STATUSES = {"superseded", "unavailable"}
 CHUNK_TARGET_CHARACTERS = 1400
 CHUNK_MAX_CHARACTERS = 2000
+NOTE_SOURCE_ID_PATTERN = re.compile(r"\[(S[0-9]+)\]")
+NOTE_SOURCE_ENTRY_PATTERN = re.compile(r"^\s*-\s+\[(S[0-9]+)\](?:\s+|$)")
+EVIDENCE_ANCHOR_PATTERN = re.compile(
+    r"^\s*-\s+evidence-anchor(?:\s+\[(S[0-9]+)\])?\s*:\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
 
 
 def registry_relative_path(topic_id: str) -> str:
@@ -233,6 +240,23 @@ def validate_source_record(
         not isinstance(tag, str) or not tag.strip() for tag in tags
     ):
         errors.append(f"{label}: tags must be an array of non-empty strings")
+    evidence = source.get("evidence", [])
+    if not isinstance(evidence, list):
+        errors.append(f"{label}: evidence must be an array")
+    else:
+        for position, raw_evidence in enumerate(evidence):
+            evidence_label = f"{label}:evidence[{position}]"
+            if not isinstance(raw_evidence, dict):
+                errors.append(f"{evidence_label}: must be an object")
+                continue
+            anchor = raw_evidence.get("anchor")
+            if not isinstance(anchor, str) or not anchor.strip():
+                errors.append(f"{evidence_label}: anchor must be non-empty")
+            locator = raw_evidence.get("locator")
+            if locator is not None and (
+                not isinstance(locator, str) or not locator.strip()
+            ):
+                errors.append(f"{evidence_label}: locator must be null or non-empty")
     if isinstance(source.get("relative_path"), str):
         try:
             local_path = ld.resolve_learn_relative(learn_root, source["relative_path"])
@@ -618,6 +642,241 @@ def search_source_index(
     return results[:limit]
 
 
+def canonical_anchor(text: str) -> str:
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    normalized = (
+        normalized.replace("\u2018", "'")
+        .replace("\u2019", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+        .replace("\u2013", "-")
+        .replace("\u2014", "-")
+    )
+    return re.sub(r"\s+", " ", normalized).strip()
+
+
+def strip_anchor_delimiters(raw_anchor: str) -> str:
+    anchor = raw_anchor.strip()
+    pairs = {('"', '"'), ("'", "'"), ("`", "`"), ("\u201c", "\u201d")}
+    if len(anchor) >= 2 and (anchor[0], anchor[-1]) in pairs:
+        anchor = anchor[1:-1].strip()
+    return anchor
+
+
+def parse_note_source_references(text: str) -> dict[str, Any]:
+    _, sections = ld.parse_markdown_sections(text)
+    source_sections = [
+        section for section in sections if section["title"].strip().casefold() == "sources"
+    ]
+    errors: list[str] = []
+    if len(source_sections) > 1:
+        errors.append("Note has multiple Sources sections")
+    source_section = source_sections[0] if source_sections else None
+    if source_section is None:
+        body_text = text
+        source_text = ""
+    else:
+        body_text = text[: source_section["start"]] + text[source_section["subtree_end"] :]
+        source_text = source_section["body"]
+    body_ids = set(NOTE_SOURCE_ID_PATTERN.findall(body_text))
+    all_ids = set(NOTE_SOURCE_ID_PATTERN.findall(text))
+    listed_ids: set[str] = set()
+    anchors: list[dict[str, str]] = []
+    active_source_id: str | None = None
+    for line in source_text.splitlines():
+        entry = NOTE_SOURCE_ENTRY_PATTERN.match(line)
+        if entry:
+            active_source_id = entry.group(1)
+            listed_ids.add(active_source_id)
+            continue
+        anchor_match = EVIDENCE_ANCHOR_PATTERN.match(line)
+        if anchor_match:
+            source_id = anchor_match.group(1) or active_source_id
+            anchor = strip_anchor_delimiters(anchor_match.group(2))
+            if source_id is None:
+                errors.append("evidence-anchor is not associated with a Source ID")
+            elif not anchor:
+                errors.append(f"{source_id} has an empty evidence-anchor")
+            else:
+                anchors.append({"source_id": source_id, "anchor": anchor})
+    if all_ids and source_section is None:
+        errors.append("Note cites Source IDs but has no Sources section")
+    for source_id in sorted(body_ids - listed_ids):
+        errors.append(f"{source_id} is cited in Note content but missing from Sources section")
+    return {
+        "all_source_ids": all_ids,
+        "body_source_ids": body_ids,
+        "listed_source_ids": listed_ids,
+        "anchors": anchors,
+        "errors": errors,
+    }
+
+
+def note_relative_path(learn_root: Path, topic_id: str, raw_path: str) -> str:
+    normalized = normalize_relative_path(learn_root, raw_path)
+    parts = Path(normalized.replace("/", os.sep)).parts
+    if len(parts) != 4 or parts[:3] != ("topics", topic_id, "notes"):
+        raise ld.LearnDataError(
+            f"Canonical Note must be topics/{topic_id}/notes/<concept>.md: {raw_path!r}"
+        )
+    if not normalized.lower().endswith(".md"):
+        raise ld.LearnDataError("Canonical Note must be Markdown")
+    return normalized
+
+
+def source_corpus(
+    learn_root: Path,
+    source: dict[str, Any],
+    index_entries: dict[str, dict[str, Any]],
+) -> str | None:
+    source_id = source["source_id"]
+    entry = index_entries.get(source_id)
+    if entry is not None:
+        return canonical_anchor(
+            "\n".join(
+                chunk["text"]
+                for chunk in entry.get("chunks", [])
+                if isinstance(chunk, dict) and isinstance(chunk.get("text"), str)
+            )
+        )
+    relative_path = source.get("relative_path")
+    if isinstance(relative_path, str):
+        local_path = ld.resolve_learn_relative(learn_root, relative_path)
+        try:
+            return canonical_anchor(local_path.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeDecodeError):
+            return None
+    return None
+
+
+def verify_note_sources(
+    learn_root: Path, topic_id: str, raw_note_path: str
+) -> dict[str, Any]:
+    require_topic(learn_root, topic_id)
+    relative_note = note_relative_path(learn_root, topic_id, raw_note_path)
+    note_path = ld.resolve_learn_relative(learn_root, relative_note, ".md")
+    try:
+        note_text = note_path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError as exc:
+        raise ld.LearnDataError(f"Note does not exist: {relative_note}") from exc
+    except UnicodeDecodeError as exc:
+        raise ld.LearnDataError(f"Note must be UTF-8: {relative_note}") from exc
+    parsed = parse_note_source_references(note_text)
+    errors = list(parsed["errors"])
+    unresolved: list[str] = []
+    warnings: list[str] = []
+    registry, _ = load_registry(learn_root, topic_id)
+    if registry is None:
+        errors.append(f"Current Topic has no Source Registry: {topic_id}")
+        registry = empty_registry(topic_id)
+    registry_errors, registry_warnings = validate_registry(
+        learn_root, topic_id, registry
+    )
+    errors.extend(registry_errors)
+    warnings.extend(registry_warnings)
+    sources = {
+        source["source_id"]: source
+        for source in registry.get("sources", [])
+        if isinstance(source, dict) and isinstance(source.get("source_id"), str)
+    }
+    index, _ = load_index(learn_root, topic_id)
+    index_entries = index_entry_map(index)
+    if index is not None and not registry_errors:
+        index_errors, index_warnings = validate_index(
+            learn_root, topic_id, index, registry
+        )
+        errors.extend(index_errors)
+        warnings.extend(index_warnings)
+
+    cited_ids = set(parsed["all_source_ids"])
+    for source_id in sorted(cited_ids):
+        source = sources.get(source_id)
+        if source is None:
+            errors.append(
+                f"{source_id} is not registered in current Topic {topic_id}"
+            )
+            continue
+        status = source.get("status")
+        if status == "changed":
+            unresolved.append(
+                f"{source_id} changed; Source Changed must be reviewed before treating the Note as current"
+            )
+        elif status in {"unknown", "unavailable"}:
+            unresolved.append(f"{source_id} freshness is not verified ({status})")
+        elif status == "superseded":
+            unresolved.append(f"{source_id} is superseded")
+        if source.get("last_checked_at") is None:
+            unresolved.append(f"{source_id} has never been checked")
+        relative_path = source.get("relative_path")
+        if isinstance(relative_path, str):
+            local_path = ld.resolve_learn_relative(learn_root, relative_path)
+            if not local_path.is_file():
+                errors.append(f"{source_id} local Source file does not exist")
+            elif source.get("content_hash") is not None:
+                actual_hash = ld.file_revision(local_path)
+                if actual_hash != source.get("content_hash"):
+                    unresolved.append(
+                        f"{source_id} local content hash changed; rebuild the Source index"
+                    )
+
+    anchors = list(parsed["anchors"])
+    for source_id in cited_ids:
+        source = sources.get(source_id)
+        if source is None:
+            continue
+        for evidence in source.get("evidence", []):
+            if isinstance(evidence, dict) and isinstance(evidence.get("anchor"), str):
+                anchors.append({"source_id": source_id, "anchor": evidence["anchor"]})
+    seen_anchors: set[tuple[str, str]] = set()
+    for anchor_record in anchors:
+        source_id = anchor_record["source_id"]
+        anchor = anchor_record["anchor"]
+        identity = (source_id, canonical_anchor(anchor))
+        if identity in seen_anchors:
+            continue
+        seen_anchors.add(identity)
+        source = sources.get(source_id)
+        if source is None:
+            continue
+        corpus = source_corpus(learn_root, source, index_entries)
+        if corpus is None:
+            unresolved.append(
+                f"{source_id} evidence-anchor cannot be checked without indexed or readable local text: {anchor!r}"
+            )
+        elif canonical_anchor(anchor) not in corpus:
+            unresolved.append(
+                f"{source_id} evidence-anchor was not found in current Source text: {anchor!r}"
+            )
+
+    if not cited_ids:
+        warnings.append("Note contains no Source IDs; grounding remains unverified")
+    problem_source_ids = {
+        source_id
+        for source_id in cited_ids
+        if any(
+            message.startswith(f"{source_id} ")
+            for message in errors + unresolved
+        )
+    }
+    return {
+        "valid": not errors and not unresolved,
+        "topic_id": topic_id,
+        "note_path": relative_note,
+        "cited_source_ids": sorted(cited_ids),
+        "verified_source_ids": sorted(
+            source_id
+            for source_id in cited_ids
+            if source_id in sources
+            and source_id not in problem_source_ids
+            and sources[source_id].get("status") == "current"
+            and sources[source_id].get("last_checked_at") is not None
+        ),
+        "errors": errors,
+        "unresolved": unresolved,
+        "warnings": warnings,
+    }
+
+
 def register_source(
     learn_root: Path,
     topic_id: str,
@@ -869,6 +1128,36 @@ def command_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_verify(args: argparse.Namespace) -> int:
+    learn_root, discovery = ld.discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    if args.note:
+        note_paths = [args.note]
+    else:
+        notes_root = learn_root / "topics" / args.topic / "notes"
+        note_paths = [
+            path.relative_to(learn_root).as_posix()
+            for path in sorted(notes_root.glob("*.md"))
+            if path.is_file()
+        ]
+    results = [
+        verify_note_sources(learn_root, args.topic, note_path)
+        for note_path in note_paths
+    ]
+    valid = all(result["valid"] for result in results)
+    ld.emit(
+        {
+            "valid": valid,
+            "learn_root": str(learn_root),
+            "discovery": discovery,
+            "topic_id": args.topic,
+            "notes": results,
+        }
+    )
+    return 0 if valid else 1
+
+
 def add_discovery_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--learn-root")
     parser.add_argument("--start")
@@ -918,6 +1207,14 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("--source", action="append")
     search.add_argument("--limit", type=int, default=8, choices=range(1, 21))
     search.set_defaults(handler=command_search)
+
+    verify = subparsers.add_parser(
+        "verify", help="Verify canonical Note citations against the current Topic Sources"
+    )
+    add_discovery_arguments(verify)
+    verify.add_argument("--topic", required=True)
+    verify.add_argument("--note")
+    verify.set_defaults(handler=command_verify)
     return parser
 
 

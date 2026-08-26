@@ -17,27 +17,54 @@ import source_data as sd  # noqa: E402
 REAL_OLD_TIME = "2026-08-20T10:00:00+08:00"
 
 
+def make_package(root: Path, *topic_ids: str) -> Path:
+    learn_root = root / ".learn"
+    for topic_id in topic_ids:
+        topic_root = learn_root / "topics" / topic_id
+        topic_root.mkdir(parents=True)
+        ld.write_json_atomic(
+            topic_root / "state.json",
+            {
+                "schema_version": sd.SOURCE_SCHEMA_VERSION,
+                "topic": topic_id.title(),
+                "slug": topic_id,
+                "created_at": REAL_OLD_TIME,
+                "updated_at": REAL_OLD_TIME,
+            },
+        )
+    return learn_root
+
+
+def add_local_source(
+    learn_root: Path, topic_id: str, filename: str, content: str
+) -> dict[str, object]:
+    material = (
+        learn_root
+        / "topics"
+        / topic_id
+        / "sources"
+        / "materials"
+        / filename
+    )
+    material.parent.mkdir(parents=True, exist_ok=True)
+    material.write_text(content, encoding="utf-8")
+    return sd.register_source(
+        learn_root,
+        topic_id,
+        title=filename,
+        source_type="markdown",
+        authority="user_provided",
+        relative_path=material.relative_to(learn_root).as_posix(),
+        status="current",
+        checked=True,
+    )
+
+
 class SourceRegistryTests(unittest.TestCase):
-    def make_package(self, root: Path, *topic_ids: str) -> Path:
-        learn_root = root / ".learn"
-        for topic_id in topic_ids:
-            topic_root = learn_root / "topics" / topic_id
-            topic_root.mkdir(parents=True)
-            ld.write_json_atomic(
-                topic_root / "state.json",
-                {
-                    "schema_version": sd.SOURCE_SCHEMA_VERSION,
-                    "topic": topic_id.title(),
-                    "slug": topic_id,
-                    "created_at": REAL_OLD_TIME,
-                    "updated_at": REAL_OLD_TIME,
-                },
-            )
-        return learn_root
 
     def test_same_url_reuses_stable_source_id(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
-            learn_root = self.make_package(Path(raw), "langgraph")
+            learn_root = make_package(Path(raw), "langgraph")
             first = sd.register_source(
                 learn_root,
                 "langgraph",
@@ -81,7 +108,7 @@ class SourceRegistryTests(unittest.TestCase):
 
     def test_topics_have_isolated_registries(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
-            learn_root = self.make_package(Path(raw), "python", "java")
+            learn_root = make_package(Path(raw), "python", "java")
             python_source = sd.register_source(
                 learn_root,
                 "python",
@@ -117,7 +144,7 @@ class SourceRegistryTests(unittest.TestCase):
     def test_local_source_must_stay_inside_learn_package(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
-            learn_root = self.make_package(root, "python")
+            learn_root = make_package(root, "python")
             material = learn_root / "topics" / "python" / "sources" / "materials" / "guide.md"
             material.parent.mkdir(parents=True)
             material.write_text("grounded text", encoding="utf-8")
@@ -148,7 +175,7 @@ class SourceRegistryTests(unittest.TestCase):
 
     def test_validation_rejects_duplicate_locator_and_bad_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
-            learn_root = self.make_package(Path(raw), "python")
+            learn_root = make_package(Path(raw), "python")
             registry = sd.empty_registry("python")
             source = {
                 "source_id": "S001",
@@ -175,54 +202,13 @@ class SourceRegistryTests(unittest.TestCase):
 
 
 class SourceIndexTests(unittest.TestCase):
-    def make_package(self, root: Path, *topic_ids: str) -> Path:
-        learn_root = root / ".learn"
-        for topic_id in topic_ids:
-            topic_root = learn_root / "topics" / topic_id
-            topic_root.mkdir(parents=True)
-            ld.write_json_atomic(
-                topic_root / "state.json",
-                {
-                    "schema_version": sd.SOURCE_SCHEMA_VERSION,
-                    "topic": topic_id.title(),
-                    "slug": topic_id,
-                    "created_at": REAL_OLD_TIME,
-                    "updated_at": REAL_OLD_TIME,
-                },
-            )
-        return learn_root
-
-    def add_local_source(
-        self, learn_root: Path, topic_id: str, filename: str, content: str
-    ) -> dict[str, object]:
-        material = (
-            learn_root
-            / "topics"
-            / topic_id
-            / "sources"
-            / "materials"
-            / filename
-        )
-        material.parent.mkdir(parents=True, exist_ok=True)
-        material.write_text(content, encoding="utf-8")
-        return sd.register_source(
-            learn_root,
-            topic_id,
-            title=filename,
-            source_type="markdown",
-            authority="user_provided",
-            relative_path=material.relative_to(learn_root).as_posix(),
-            status="current",
-            checked=True,
-        )
-
     def test_incremental_refresh_rebuilds_only_changed_source(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
-            learn_root = self.make_package(Path(raw), "python")
-            first = self.add_local_source(
+            learn_root = make_package(Path(raw), "python")
+            first = add_local_source(
                 learn_root, "python", "closures.md", "A closure retains lexical state."
             )
-            second = self.add_local_source(
+            second = add_local_source(
                 learn_root, "python", "decorators.md", "A decorator wraps a callable."
             )
             first_id = first["source"]["source_id"]  # type: ignore[index]
@@ -272,14 +258,14 @@ class SourceIndexTests(unittest.TestCase):
 
     def test_search_is_topic_scoped_and_returns_chunk_identity(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
-            learn_root = self.make_package(Path(raw), "python", "java")
-            source = self.add_local_source(
+            learn_root = make_package(Path(raw), "python", "java")
+            source = add_local_source(
                 learn_root,
                 "python",
                 "persistence.md",
                 "A checkpointer persists graph state for a thread identifier.",
             )
-            self.add_local_source(
+            add_local_source(
                 learn_root,
                 "java",
                 "threads.md",
@@ -298,8 +284,8 @@ class SourceIndexTests(unittest.TestCase):
 
     def test_missing_local_file_is_unavailable_and_cache_is_removed(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
-            learn_root = self.make_package(Path(raw), "python")
-            source = self.add_local_source(
+            learn_root = make_package(Path(raw), "python")
+            source = add_local_source(
                 learn_root, "python", "guide.md", "Durable evidence."
             )
             source_id = source["source"]["source_id"]  # type: ignore[index]
@@ -323,8 +309,8 @@ class SourceIndexTests(unittest.TestCase):
 
     def test_deleted_index_rebuilds_without_changing_source_id(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
-            learn_root = self.make_package(Path(raw), "python")
-            source = self.add_local_source(
+            learn_root = make_package(Path(raw), "python")
+            source = add_local_source(
                 learn_root, "python", "guide.md", "Portable local evidence."
             )
             source_id = source["source"]["source_id"]  # type: ignore[index]
@@ -338,6 +324,149 @@ class SourceIndexTests(unittest.TestCase):
             self.assertEqual(registry["sources"][0]["source_id"], source_id)  # type: ignore[index]
             index, _ = sd.load_index(learn_root, "python")
             self.assertEqual(index["sources"][0]["source_id"], source_id)  # type: ignore[index]
+
+
+class SourceVerificationTests(unittest.TestCase):
+    def make_note(self, learn_root: Path, topic_id: str, name: str, body: str) -> str:
+        note = learn_root / "topics" / topic_id / "notes" / name
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(body, encoding="utf-8")
+        return note.relative_to(learn_root).as_posix()
+
+    def test_valid_note_id_and_anchor_are_verified(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "langgraph")
+            add_local_source(
+                learn_root,
+                "langgraph",
+                "persistence.md",
+                "A checkpointer persists graph state for each thread identifier.",
+            )
+            sd.build_source_index(learn_root, "langgraph")
+            note = self.make_note(
+                learn_root,
+                "langgraph",
+                "checkpointer.md",
+                """# Checkpointer
+
+# Part B — 详细学习
+
+## 为什么存在
+
+Checkpointer 保存图状态，使线程可以继续执行。
+
+Sources: [S001]
+
+## Sources
+
+- [S001] Persistence Guide
+  - authority: user_provided
+  - evidence-anchor: `persists graph state for each thread identifier`
+""",
+            )
+
+            result = sd.verify_note_sources(learn_root, "langgraph", note)
+            self.assertTrue(result["valid"])
+            self.assertEqual(result["verified_source_ids"], ["S001"])
+            self.assertEqual(result["errors"], [])
+            self.assertEqual(result["unresolved"], [])
+
+    def test_unknown_source_id_fails_citation_integrity(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            add_local_source(
+                learn_root, "python", "guide.md", "Canonical Python evidence."
+            )
+            sd.build_source_index(learn_root, "python")
+            note = self.make_note(
+                learn_root,
+                "python",
+                "closure.md",
+                """# Closure
+
+## Core
+
+Claim. Sources: [S999]
+
+## Sources
+
+- [S999] Missing Source
+""",
+            )
+
+            result = sd.verify_note_sources(learn_root, "python", note)
+            self.assertFalse(result["valid"])
+            self.assertTrue(
+                any("not registered in current Topic" in error for error in result["errors"])
+            )
+
+    def test_body_citation_must_be_listed_in_sources_section(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            add_local_source(
+                learn_root, "python", "guide.md", "Canonical Python evidence."
+            )
+            sd.build_source_index(learn_root, "python")
+            note = self.make_note(
+                learn_root,
+                "python",
+                "closure.md",
+                """# Closure
+
+## Core
+
+Claim. Sources: [S001]
+
+## Sources
+
+This section forgot its structured Source entry.
+""",
+            )
+
+            result = sd.verify_note_sources(learn_root, "python", note)
+            self.assertFalse(result["valid"])
+            self.assertTrue(
+                any("missing from Sources section" in error for error in result["errors"])
+            )
+
+    def test_missing_anchor_and_changed_hash_are_unresolved(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            add_local_source(
+                learn_root, "python", "guide.md", "Original current evidence."
+            )
+            sd.build_source_index(learn_root, "python")
+            note = self.make_note(
+                learn_root,
+                "python",
+                "closure.md",
+                """# Closure
+
+## Core
+
+Claim. Sources: [S001]
+
+## Sources
+
+- [S001] Local Guide
+  - evidence-anchor: `words that are not in the source`
+""",
+            )
+            material = (
+                learn_root
+                / "topics"
+                / "python"
+                / "sources"
+                / "materials"
+                / "guide.md"
+            )
+            material.write_text("Changed current evidence.", encoding="utf-8")
+
+            result = sd.verify_note_sources(learn_root, "python", note)
+            self.assertFalse(result["valid"])
+            self.assertEqual(result["verified_source_ids"], [])
+            self.assertTrue(any("content hash changed" in item for item in result["unresolved"]))
+            self.assertTrue(any("anchor was not found" in item for item in result["unresolved"]))
 
 
 if __name__ == "__main__":
