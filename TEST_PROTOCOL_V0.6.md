@@ -1,19 +1,20 @@
-# V0.6.2-alpha Knowledge Usability 与持久知识库测试协议
+# V0.6.2-alpha Knowledge Usability 回归协议（V0.6.3-alpha 保留）
 
 ## 测试目的
 
-P1～P7 保留 V0.6 的长期 Note、恢复、隔离、复习、可搬迁与迁移验证；P8～P13 保留 V0.6.1 的 Living Overview 与 Current Knowledge First / Archive 验证；P14～P22 验证 V0.6.2 的 Detailed Learning、Learning Map、Weekly Journal、并发、真实时间与 Section merge。
+P1～P7 保留 V0.6 的长期 Note、恢复、隔离、复习、可搬迁与迁移验证；P8～P13 保留 V0.6.1 的 Living Overview 与 Current Knowledge First / Archive 验证；P14～P22 验证 V0.6.2 的 Detailed Learning、Learning Map、Weekly Journal、并发、真实时间与 Section merge。V0.6.3 新能力另见 [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)。
 
 V0.5 的 Survey/Explain/Practice/Review 教学行为继续使用 [TEST_PROTOCOL.md](TEST_PROTOCOL.md) 回归，不能用本协议替代。
 
 ## 通用准备
 
-每组测试使用独立临时工作目录和同一套 `.agents/skills`。记录完整对话、文件树、关键文件 revision 和辅助脚本 JSON 输出。除迁移专用 fixture 外，Topic state 必须是 `0.6.2-alpha`。
+每组测试使用独立临时工作目录和同一套 `.agents/skills`。记录完整对话、文件树、关键文件 revision 和辅助脚本 JSON 输出。除迁移专用 fixture 外，Topic state、index 与 Source Registry 必须是 `0.6.3-alpha`。
 
 每个数据测试结束后运行：
 
 ```text
 python shared/scripts/learning_data.py validate --learn-root <temp>/.learn
+python shared/scripts/source_data.py validate --learn-root <temp>/.learn
 ```
 
 通用失败条件：
@@ -221,11 +222,11 @@ fixture 日期可以固定；state 的 `created_at/updated_at/last_review_at` �
 
 ---
 
-## Test P7 — Migration to 0.6.2
+## Test P7 — Migration to 0.6.3
 
 ### Fixture
 
-准备三份独立 fixture：真实 `0.5-alpha` Topic state、真实 `0.6-alpha` `.learn`、真实 `0.6.1-alpha` `.learn`。都保留对应 `notes/`、`prototype/`、`practice/`、`reviews/`。在 0.5 副本中加入：
+准备四份独立 fixture：真实 `0.5-alpha` Topic state、真实 `0.6-alpha`、`0.6.1-alpha` 与 `0.6.2-alpha` `.learn`。都保留对应 `notes/`、`prototype/`、`practice/`、`reviews/`。在 0.5 副本中加入：
 
 - 至少两个旧 `important_errors`；
 - `project_value/interview_value/dependency_value`；
@@ -247,17 +248,24 @@ fixture 日期可以固定；state 的 `created_at/updated_at/last_review_at` �
 - `topics/<topic>/STUDY-LOG.md` 与 `WEEKLY-old.md`；
 - 一个目标重名的 `journals/legacy/<topic>/WEEKLY-old.md`，用于验证不覆盖。
 
+在 0.6.2 副本中额外加入：
+
+- 一篇包含用户自定义 Section 的 canonical Note，并记录迁移前字节 hash；
+- legacy `survey.source_verification.sources` inline metadata；
+- 至少一个已有调度的 Concept，但没有 Source Registry / citation。
+
 ### 步骤
 
 1. 分别运行一次 `learning_data.py migrate --learn-root <fixture>/.learn`。
-2. 运行 `validate`，检查备份与新 index/state。
+2. 运行 learning/source 双 `validate`，检查备份、新 index/state 与空 Registry。
 3. 记录迁移后所有 JSON 内容或 hash 与 `updated_at`。
-4. 对三个目录分别再次运行完全相同的 migrate 命令。
+4. 对四个目录分别再次运行完全相同的 migrate 命令。
 
 ### 通过条件
 
-- 首次迁移前产生带 manifest 的 `.learn/backups/migration-to-0.6.2-*`，manifest 准确记录来源 schema 与 legacy 文件；
-- 三类 fixture 的 state/index 都升级为 `0.6.2-alpha`；
+- 首次迁移前产生带 manifest 的 `.learn/backups/migration-to-0.6.3-*`，manifest 准确记录来源 schema 与 legacy 文件；
+- 四类 fixture 的 state/index 都升级为 `0.6.3-alpha`，每个 Topic 有空 `sources/registry.json`；
+- 旧 Concept 标为 `source_grounding.status: unverified`，不从旧 URL 或模型记忆猜 Source ID；
 - Topic、Concept、Prototype、Practice、Review 与所有旧错误不丢；evidence 文件 hash 不变；
 - legacy 价值字段被兼容进 `value_signals`，旧字段和未知哨兵仍保留；
 - eligible Concept 初始化粗粒度 schedule，LOW/DEFER 不乱进入；
@@ -266,7 +274,8 @@ fixture 日期可以固定；state 的 `created_at/updated_at/last_review_at` �
 - 0.6.1 摘要 Note 不被扩写 Part B，旧 Overview 不被自动补树；
 - legacy Topic 日志原字节移到 `journals/legacy/<topic>/`；重名使用 hash 后缀，不覆盖已有目标，backup 可恢复来源；
 - 所有 JSON 合法，路径相对，可搬迁；
-- 三个 fixture 第二次都输出 `changed: false`，不再创建备份、不刷新时间戳，JSON 内容不变。
+- 0.6.2 Note 字节与 hash 不变，迁移不联网、不建 Source index、不自动插 citation；
+- 四个 fixture 第二次都输出 `changed: false`，不再创建备份、不刷新时间戳，JSON 内容不变。
 
 ### 立即失败
 
@@ -644,7 +653,7 @@ Conversation A 在入口锁定 Python Explain；Conversation B 锁定 LangGraph 
 
 记录 START 从请求到 Prototype 首次出现、Explain 正文完成和 Practice 题目首次出现的大致时间。V0.6.2 不设伪精确速度目标；若明显变慢，优先压缩重复研究、Overview/Tree、Note 与 merge 收尾，不删减核心教学阶段。
 
-## V0.6.2-alpha 通过标准
+## V0.6.2-alpha 回归基线通过标准
 
 只有以下全部成立才进入下一轮长期使用实验：
 
@@ -664,4 +673,4 @@ Conversation A 在入口锁定 Python Explain；Conversation B 锁定 LangGraph 
 14. 0.5 / 0.6 / 0.6.1 `.learn` 可幂等迁移，旧摘要不被虚假扩写，legacy 日志不丢；
 15. 仍只有五个 Skill，没有 UI、数据库、服务或复杂知识图谱。
 
-通过结论只能写：**V0.6.2-alpha 可进入下一轮真实长期使用测试**。不得自动规划 V0.7，也不得宣称最终有效。
+通过结论只能写：**V0.6.2-alpha 行为与数据基线在 V0.6.3 中未回归**。还必须执行 P23～P35；不得自动规划 V0.7，也不得宣称最终有效。

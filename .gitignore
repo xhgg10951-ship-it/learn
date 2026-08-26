@@ -1,0 +1,6 @@
+# Portable learning packages contain personal Notes, answers, and Sources.
+.learn/
+
+# Local Python test artifacts.
+__pycache__/
+*.py[cod]
