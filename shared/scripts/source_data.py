@@ -1057,7 +1057,7 @@ def command_validate(args: argparse.Namespace) -> int:
         require_topic(learn_root, topic_id)
         registry, _ = load_registry(learn_root, topic_id)
         if registry is None:
-            warnings.append(
+            errors.append(
                 f"{registry_relative_path(topic_id)}: Source Registry is not initialized"
             )
             continue

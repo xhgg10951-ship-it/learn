@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import argparse
 import copy
+import io
+import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 
@@ -61,6 +65,24 @@ def add_local_source(
 
 
 class SourceRegistryTests(unittest.TestCase):
+
+    def test_validation_requires_topic_registry(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            output = io.StringIO()
+            args = argparse.Namespace(
+                learn_root=str(learn_root),
+                start=None,
+                max_parent_levels=8,
+                topic=None,
+            )
+            with redirect_stdout(output):
+                self.assertEqual(sd.command_validate(args), 1)
+            result = json.loads(output.getvalue())
+            self.assertFalse(result["valid"])
+            self.assertTrue(
+                any("not initialized" in error for error in result["errors"])
+            )
 
     def test_same_url_reuses_stable_source_id(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

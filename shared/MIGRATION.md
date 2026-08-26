@@ -1,25 +1,28 @@
-# V0.5-alpha / V0.6-alpha / V0.6.1-alpha → V0.6.2-alpha 迁移协议
+# V0.5-alpha / V0.6-alpha / V0.6.1-alpha / V0.6.2-alpha → V0.6.3-alpha 迁移协议
 
 ## 目标与非目标
 
-迁移必须保留已有 Topic、Overview、Concept Notes、Prototype、Practice、Review、`important_errors`、用户手写内容和所有未知字段。它只升级机器 schema、规范安全路径，并处理明确的 legacy Topic 日志污染。
+迁移必须保留已有 Topic、Overview、Concept Notes、Prototype、Practice、Review、`important_errors`、用户手写内容和所有未知字段。它只升级机器 schema、规范安全路径、初始化空 Source Registry、标记待 Lazy Grounding，并处理明确的 legacy Topic 日志污染。
 
 迁移不要求重新学习，不批量刷新知识，也不调用模型生成正文。尤其禁止：
 
 - 把 V0.6.1 摘要 Note 自动扩写成虚假的 Part B；
 - 批量生成 Knowledge Tree、Mermaid 或 Weekly；
 - 因版本升级改写 Note、Overview、Practice、Review、Prototype 正文；
+- 把旧 state 中的 URL、模型记忆或 Topic 名猜成新 Source，或在迁移时联网核验；
+- 给旧 Note 自动插入 `[Sxxx]`、Sources Section、evidence anchor 或 Change Log；
 - 删除无把握的数据。
 
-旧 Note 没有 Detailed Learning、旧 Overview 没有 Learning Map，迁移后都保持原样；以后在对应 Topic/Concept 真实学习时渐进补齐。
+旧 Note 没有 Detailed Learning/citation、旧 Overview 没有 Learning Map，迁移后都保持原样；Concept 的 `source_grounding` 从 `unverified` 开始，以后只在对应 Topic/Concept 真实学习时做 Lazy Grounding。
 
 ## 标准入口
 
-五个 Skill 首次读写发现到的 `.learn/` 时检查 schema。遇到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、缺失 index，或 Topic 根目录的明确 legacy 周志时运行：
+五个 Skill 首次读写发现到的 `.learn/` 时检查 schema。遇到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、缺失 index/Source Registry，或 Topic 根目录的明确 legacy 周志时运行：
 
 ```text
 python shared/scripts/learning_data.py migrate --learn-root <path-to-.learn>
 python shared/scripts/learning_data.py validate --learn-root <path-to-.learn>
+python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 ```
 
 脚本只依赖 Python 标准库。没有 Python 时必须执行等价的“完整解析 → revision 记录 → 备份 → 结构化修改 → 写前复查 → 原子写入 → 再解析验证”，不得字符串替换。
@@ -29,25 +32,38 @@ python shared/scripts/learning_data.py validate --learn-root <path-to-.learn>
 1. 发现并完整解析全部 `topics/*/state.json` 与现有 `index.json`。
 2. 记录每个源文件的 SHA-256 revision；未知 schema 或损坏 JSON 立即停止。
 3. 在内存中计算全部结果，不覆盖源文件。
-4. 识别 Topic 根目录中精确匹配的 `STUDY-LOG.md`、`WEEKLY-*.md`。
+4. 识别缺失的 Topic Source Registry，以及 Topic 根目录中精确匹配的 `STUDY-LOG.md`、`WEEKLY-*.md`。
 5. 写入前复查文件集合与 revision；任何变化停止并要求重试。
 6. 仅在确有变化时备份到：
 
    ```text
-   .learn/backups/migration-to-0.6.2-<real-timestamp>/
+   .learn/backups/migration-to-0.6.3-<real-timestamp>/
    ```
 
-7. 以 expected revision 原子写入 state 与 index；写后重新解析。
+7. 以 expected revision 原子写入 state、index 与缺失的空 Registry；写后重新解析。Registry 路径若并发出现则停止，绝不覆盖。
 8. 将已备份且 revision 未变的 legacy 日志安全移动到 `journals/legacy/`。
-9. 运行完整验证；报告备份、迁移 Topic、移动的 legacy 文件与 warning。
+9. 运行 learning/source 双验证；报告备份、迁移 Topic、初始化的 Registry、移动的 legacy 文件与 warning。
 
 备份 manifest 的时间来自 helper 真实系统时间，记录来源 schema、目标 schema 与复制文件。并发冲突时不静默覆盖；已经完成的单文件原子写入可由幂等重跑安全收敛。
 
-## 0.6.1-alpha → 0.6.2-alpha
+## 0.6.2-alpha → 0.6.3-alpha
+
+这是本次增量升级的主要迁移：
+
+- state 与 index 的 `schema_version` 升级为 `0.6.3-alpha`；
+- 每个 Topic 创建唯一空 `sources/registry.json`，时间来自迁移 helper；已有 Registry 不覆盖；
+- 每个缺失新字段的 Concept 增加 `source_grounding: {status: unverified, source_ids: [], last_verified_at: null}`；
+- 旧 `survey.source_verification` 若存在，只保留为历史 metadata，并增加空 `source_ids` 与 `freshness: not_verified`；不把 inline URL 自动导入 Registry；
+- 已有 Note、Overview、Prototype、Practice、Review、archive 和未知字段保持原样；Note 字节与 hash 不因迁移变化；
+- 不创建 `sources/index.json`，因为它是需要真实 local Source 才能构建的可重建缓存。
+
+迁移后的 `unverified` 不是损坏。下一次 Start/Explain/Practice/Review 只对当前 Scope 注册 Sources、补 citation 并验证；Hub 不批量扫描重写。
+
+## 0.6.1-alpha → 0.6.3-alpha
 
 ### Topic state 与 index
 
-- `schema_version` 升级为 `0.6.2-alpha`。
+- 先保留 V0.6.2 已验证的结构兼容升级，再加入上述 V0.6.3 空 Registry 与 Lazy Grounding 标记。
 - `overview_path`、Concept、schedule、evidence index、`important_errors` 与未知字段原样保留。
 - 若正确位置已有 Overview 但 state 路径为空，可只登记安全相对路径；不改正文。
 - `updated_at` 只在 JSON 实际升级时由 helper 写入真实时间。
@@ -60,7 +76,7 @@ python shared/scripts/learning_data.py validate --learn-root <path-to-.learn>
 - 不生成 Learning Map 或 Weekly。
 - 不修改 `notes/_archive/`、Prototype、Practice、Review 的内容或 hash。
 
-## 0.6-alpha → 0.6.2-alpha
+## 0.6-alpha → 0.6.3-alpha
 
 在保留 0.6 已有字段和未知字段的基础上：
 
@@ -71,7 +87,7 @@ python shared/scripts/learning_data.py validate --learn-root <path-to-.learn>
 
 完成 Survey 但缺 Overview 的 Topic 以后按 Overview 协议做证据化 Lazy Backfill。`overview_path: null` 是合法迁移结果。
 
-## 0.5-alpha → 0.6.2-alpha
+## 0.5-alpha → 0.6.3-alpha
 
 继续保留 V0.6 已验证的兼容映射：
 
@@ -108,10 +124,10 @@ Legacy 内容不自动合并到当前 `journals/<year>/Wxx.md`，因为无法可
 
 ## 幂等、并发与恢复
 
-- 全部 JSON 已为合法 `0.6.2-alpha`、index 同步且没有待移动 legacy 时，再运行返回 `changed: false`；不建新备份、不刷新时间。
+- 全部 JSON 已为合法 `0.6.3-alpha`、每个 Topic 已有 Registry、index 同步且没有待移动 legacy 时，再运行返回 `changed: false`；不建新备份、不刷新时间。
 - 每次写入使用读取时的 SHA-256 revision。源变化时停止，不用 mtime 猜测，也不增加持久 revision 字段。
 - 未知未来 schema 必须停止，不能降级。
 - 迁移失败时可从 manifest 指向的 backup 恢复 JSON/legacy 原文；知识与 evidence 正文不会被迁移逻辑改写。
 - `backups/` 可能包含旧绝对路径，只用于恢复；Hub、due 和未来 UI 不扫描它作为 active state。
 
-只有 `validate` 无 error 才继续教学或复习。缺少 Part B、Knowledge Tree、Weekly 或 `overview_path: null` 可以是渐进补齐提示，不是数据损坏。
+只有 `learning_data.py validate` 与 `source_data.py validate` 都无 error 才继续写入。缺少 Part B、citation、Knowledge Tree、Weekly、Source index 或 `overview_path: null` 可以是渐进补齐状态，不是数据损坏；Concept `unverified` 会在相关学习/Review 前触发 Lazy Grounding。

@@ -447,6 +447,14 @@ class MigrationTests(unittest.TestCase):
             )
             self.assertEqual(concept["value_signals"]["project"], "high")
             self.assertEqual(concept["review_schedule"]["interval_days"], 1)
+            self.assertEqual(
+                concept["source_grounding"],
+                {
+                    "status": "unverified",
+                    "source_ids": [],
+                    "last_verified_at": None,
+                },
+            )
 
     def test_06_state_registers_existing_overview_without_rewriting_it(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -484,7 +492,7 @@ class MigrationTests(unittest.TestCase):
             moved = learn_root / "journals" / "legacy" / "python" / "STUDY-LOG.md"
             self.assertFalse(legacy.exists())
             self.assertEqual(moved.read_text(encoding="utf-8"), "legacy body\n")
-            backups = list((learn_root / "backups").glob("migration-to-0.6.2-*"))
+            backups = list((learn_root / "backups").glob("migration-to-0.6.3-*"))
             self.assertEqual(len(backups), 1)
             self.assertTrue((backups[0] / "topics" / "python" / "STUDY-LOG.md").is_file())
 
@@ -492,10 +500,10 @@ class MigrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(ld.command_migrate(args), 0)
             self.assertFalse(json.loads(output.getvalue())["changed"])
-            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.2-*"))), 1)
+            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.3-*"))), 1)
 
     def test_full_migration_is_valid_and_idempotent_for_all_supported_versions(self) -> None:
-        for version in ("0.5-alpha", "0.6-alpha", "0.6.1-alpha"):
+        for version in ("0.5-alpha", "0.6-alpha", "0.6.1-alpha", "0.6.2-alpha"):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as raw:
                 learn_root = Path(raw) / ".learn"
                 state_path = learn_root / "topics" / "python" / "state.json"
@@ -510,7 +518,7 @@ class MigrationTests(unittest.TestCase):
                 }
                 if version != "0.5-alpha":
                     state["category"] = "programming"
-                if version == "0.6.1-alpha":
+                if version in {"0.6.1-alpha", "0.6.2-alpha"}:
                     state["overview_path"] = None
                 ld.write_json_atomic(state_path, state)
                 args = argparse.Namespace(
@@ -520,6 +528,12 @@ class MigrationTests(unittest.TestCase):
                     self.assertEqual(ld.command_migrate(args), 0)
                 migrated = ld.load_json(state_path)
                 self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
+                registry = ld.load_json(
+                    learn_root / "topics" / "python" / "sources" / "registry.json"
+                )
+                self.assertEqual(registry["schema_version"], ld.SCHEMA_VERSION)
+                self.assertEqual(registry["topic_id"], "python")
+                self.assertEqual(registry["sources"], [])
                 errors, _ = ld.validate_all(learn_root)
                 self.assertEqual(errors, [])
 
@@ -527,6 +541,101 @@ class MigrationTests(unittest.TestCase):
                 with redirect_stdout(output):
                     self.assertEqual(ld.command_migrate(args), 0)
                 self.assertFalse(json.loads(output.getvalue())["changed"])
+
+    def test_062_migration_keeps_note_bytes_and_marks_lazy_grounding(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = Path(raw) / ".learn"
+            topic_root = learn_root / "topics" / "python"
+            note_path = topic_root / "notes" / "closure.md"
+            note_path.parent.mkdir(parents=True)
+            note_body = "# Closure\n\n## 用户章节\n\n这段原文必须保持逐字不变。\n"
+            note_path.write_text(note_body, encoding="utf-8")
+            note_revision = ld.file_revision(note_path)
+            state_path = topic_root / "state.json"
+            ld.write_json_atomic(
+                state_path,
+                {
+                    "schema_version": "0.6.2-alpha",
+                    "topic": "Python",
+                    "slug": "python",
+                    "category": "programming",
+                    "created_at": REAL_OLD_TIME,
+                    "updated_at": REAL_OLD_TIME,
+                    "overview_path": None,
+                    "survey": {
+                        "source_verification": {
+                            "status": "done",
+                            "checked_at": "2026-08-20",
+                            "sources": [
+                                {
+                                    "title": "Legacy inline reference",
+                                    "url": "https://example.com/legacy",
+                                }
+                            ],
+                        }
+                    },
+                    "concepts": [
+                        {
+                            "id": "closure",
+                            "name": "Closure",
+                            "priority": "high",
+                            "exposure": "seen",
+                            "learning_status": "working",
+                            "value_signals": {"project": "high"},
+                            "important_errors": [],
+                            "note_path": "topics/python/notes/closure.md",
+                            "review_schedule": None,
+                        }
+                    ],
+                },
+            )
+            args = argparse.Namespace(
+                learn_root=str(learn_root), start=None, max_parent_levels=8
+            )
+
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ld.command_migrate(args), 0)
+
+            migrated = ld.load_json(state_path)
+            concept = migrated["concepts"][0]
+            verification = migrated["survey"]["source_verification"]
+            registry = ld.load_json(topic_root / "sources" / "registry.json")
+            self.assertEqual(concept["source_grounding"]["status"], "unverified")
+            self.assertEqual(concept["source_grounding"]["source_ids"], [])
+            self.assertEqual(verification["source_ids"], [])
+            self.assertEqual(verification["freshness"], "not_verified")
+            self.assertEqual(registry["sources"], [])
+            self.assertEqual(ld.file_revision(note_path), note_revision)
+            self.assertEqual(note_path.read_text(encoding="utf-8"), note_body)
+
+    def test_validation_rejects_cross_registry_grounding_reference(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = self.make_current_package(Path(raw))
+            args = argparse.Namespace(
+                learn_root=str(learn_root), start=None, max_parent_levels=8
+            )
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ld.command_migrate(args), 0)
+            state_path = learn_root / "topics" / "python" / "state.json"
+            state = ld.load_json(state_path)
+            state["concepts"] = [
+                {
+                    "id": "closure",
+                    "important_errors": [],
+                    "value_signals": {},
+                    "note_path": None,
+                    "review_schedule": None,
+                    "source_grounding": {
+                        "status": "verified",
+                        "source_ids": ["S999"],
+                        "last_verified_at": REAL_OLD_TIME,
+                    },
+                }
+            ]
+            ld.write_json_atomic(state_path, state)
+
+            errors, _ = ld.validate_all(learn_root)
+            self.assertTrue(any("missing current Topic Sources ['S999']" in error for error in errors))
 
 
 if __name__ == "__main__":

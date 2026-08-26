@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic helpers for the V0.6.2-alpha portable .learn data package.
+"""Deterministic helpers for the V0.6.3-alpha portable .learn data package.
 
 The script handles discovery, safe migration, optimistic JSON commits,
 section-aware Markdown merges, Topic index synchronization, real-time values,
@@ -25,15 +25,19 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = "0.6.2-alpha"
+SCHEMA_VERSION = "0.6.3-alpha"
 LEGACY_VERSION = "0.5-alpha"
 PREVIOUS_VERSION = "0.6-alpha"
 PATCH_PREVIOUS_VERSION = "0.6.1-alpha"
+SOURCE_PREVIOUS_VERSION = "0.6.2-alpha"
 MIGRATABLE_VERSIONS = {
     LEGACY_VERSION,
     PREVIOUS_VERSION,
     PATCH_PREVIOUS_VERSION,
+    SOURCE_PREVIOUS_VERSION,
 }
+SOURCE_GROUNDING_STATUSES = {"verified", "unverified", "needs_refresh", "conflicted"}
+SOURCE_FRESHNESS_STATUSES = {"verified", "not_verified", "not_applicable"}
 INTERVALS = (1, 3, 7, 14, 30, 60)
 MAX_DUE_BATCH = 7
 MAX_OPTIMISTIC_RETRIES = 5
@@ -67,6 +71,7 @@ SYSTEM_TIME_FIELDS = {
     "last_review",
     "last_review_at",
     "checked_at",
+    "last_verified_at",
     "practice_at",
     "reviewed_at",
     "recorded_at",
@@ -392,6 +397,21 @@ def normalize_portable_path(value: Any, learn_root: Path) -> Any:
 
 def canonical_overview_path(slug: str) -> str:
     return f"topics/{slug}/OVERVIEW.md"
+
+
+def canonical_source_registry_path(slug: str) -> str:
+    return f"topics/{slug}/sources/registry.json"
+
+
+def empty_source_registry(slug: str, moment: datetime) -> dict[str, Any]:
+    timestamp = iso_now(moment)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "topic_id": slug,
+        "created_at": timestamp,
+        "updated_at": timestamp,
+        "sources": [],
+    }
 
 
 def path_is_in_archive(value: Any) -> bool:
@@ -1030,6 +1050,17 @@ def migrate_concept(concept: dict[str, Any], migration_day: date) -> None:
             concept["review_schedule"] = None
 
 
+def add_unverified_source_grounding(concept: dict[str, Any]) -> None:
+    concept.setdefault(
+        "source_grounding",
+        {
+            "status": "unverified",
+            "source_ids": [],
+            "last_verified_at": None,
+        },
+    )
+
+
 def migrate_state(
     original: dict[str, Any], state_path: Path, migration_moment: datetime
 ) -> tuple[dict[str, Any], bool]:
@@ -1056,6 +1087,7 @@ def migrate_state(
         concept = require_object(raw_concept, f"{state_path}.concepts[{position}]")
         if version == LEGACY_VERSION:
             migrate_concept(concept, migration_moment.date())
+        add_unverified_source_grounding(concept)
         if concept.get("note_path") is not None:
             concept["note_path"] = normalize_portable_path(
                 concept.get("note_path"), learn_root
@@ -1075,6 +1107,16 @@ def migrate_state(
         survey["prototype_path"] = normalize_portable_path(
             survey.get("prototype_path"), learn_root
         )
+    if isinstance(survey, dict):
+        verification = survey.get("source_verification")
+        if isinstance(verification, dict):
+            verification.setdefault("source_ids", [])
+            verification.setdefault(
+                "freshness",
+                "not_applicable"
+                if verification.get("status") == "not_applicable"
+                else "not_verified",
+            )
     for record_field in ("practice_records", "review_records"):
         records = state.get(record_field)
         if isinstance(records, list):
@@ -1222,7 +1264,7 @@ def finalize_index_timestamp(
 
 
 def unique_backup_dir(learn_root: Path, moment: datetime) -> Path:
-    stem = f"migration-to-0.6.2-{moment.strftime('%Y%m%d-%H%M%S%z')}"
+    stem = f"migration-to-0.6.3-{moment.strftime('%Y%m%d-%H%M%S%z')}"
     candidate = learn_root / "backups" / stem
     counter = 2
     while candidate.exists():
@@ -1529,8 +1571,16 @@ def command_migrate(args: argparse.Namespace) -> int:
         (path, legacy_journal_destination(learn_root, path))
         for path in legacy_journals
     ]
+    missing_registries: list[tuple[Path, str]] = []
+    for state_path, state in migrated:
+        topic_id = str(state.get("slug"))
+        registry_path = learn_root / Path(
+            canonical_source_registry_path(topic_id).replace("/", os.sep)
+        )
+        if not registry_path.exists():
+            missing_registries.append((registry_path, topic_id))
 
-    if not changed_state_paths and not index_changed and not legacy_moves:
+    if not changed_state_paths and not index_changed and not legacy_moves and not missing_registries:
         emit(
             {
                 "changed": False,
@@ -1538,6 +1588,7 @@ def command_migrate(args: argparse.Namespace) -> int:
                 "discovery": method,
                 "backup": None,
                 "migrated_topics": [],
+                "initialized_source_registries": [],
                 "archived_legacy_journals": [],
             }
         )
@@ -1555,6 +1606,11 @@ def command_migrate(args: argparse.Namespace) -> int:
             raise RevisionConflict(
                 f"Legacy journal {path} changed during migration; it was preserved. Re-run migrate."
             )
+    for registry_path, _ in missing_registries:
+        if file_revision(registry_path) is not None:
+            raise RevisionConflict(
+                f"Source Registry appeared during migration: {registry_path}; re-run migrate"
+            )
 
     source_versions = {
         str(state.get("schema_version"))
@@ -1565,6 +1621,8 @@ def command_migrate(args: argparse.Namespace) -> int:
         source_versions.add(str(existing_index.get("schema_version")))
     if legacy_moves:
         source_versions.add("legacy-topic-journal-layout")
+    if missing_registries:
+        source_versions.add("missing-source-registry")
 
     backup_root = create_backup(
         learn_root,
@@ -1583,6 +1641,12 @@ def command_migrate(args: argparse.Namespace) -> int:
                 expected_revision=original_revisions[state_path],
             )
         (state_path.parent / "notes").mkdir(parents=True, exist_ok=True)
+    for registry_path, topic_id in missing_registries:
+        write_json_atomic(
+            registry_path,
+            empty_source_registry(topic_id, moment),
+            expected_revision=None,
+        )
     if index_changed:
         write_json_atomic(
             index_path,
@@ -1622,6 +1686,10 @@ def command_migrate(args: argparse.Namespace) -> int:
             "discovery": method,
             "backup": str(backup_root),
             "migrated_topics": [path.parent.name for path in changed_state_paths],
+            "initialized_source_registries": [
+                path.relative_to(learn_root).as_posix()
+                for path, _ in missing_registries
+            ],
             "archived_legacy_journals": moved_legacy,
             "warnings": warnings,
         }
@@ -1645,7 +1713,7 @@ def command_sync_index(args: argparse.Namespace) -> int:
         ]
         if legacy:
             raise LearnDataError(
-                "Run migrate before sync-index; non-0.6.2 Topic states: "
+                f"Run migrate before sync-index; non-{SCHEMA_VERSION} Topic states: "
                 + ", ".join(legacy)
             )
         index_revision = file_revision(index_path)
@@ -1750,6 +1818,11 @@ def due_items(learn_root: Path, as_of: date) -> list[dict[str, Any]]:
                     "overdue_days": overdue_days,
                     "state_path": state_path.relative_to(learn_root).as_posix(),
                     "note_path": note_path,
+                    "source_grounding_status": (
+                        concept.get("source_grounding", {}).get("status")
+                        if isinstance(concept.get("source_grounding"), dict)
+                        else None
+                    ),
                     "_weak_rank": 0 if weak else 1,
                     "_priority_rank": 0 if concept.get("priority") == "high" else 1,
                 }
@@ -1794,6 +1867,46 @@ def command_due(args: argparse.Namespace) -> int:
     return 0
 
 
+def validate_source_registry_summary(
+    learn_root: Path, topic_id: str
+) -> tuple[list[str], list[str], set[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    source_ids: set[str] = set()
+    relative = canonical_source_registry_path(topic_id)
+    registry_path = learn_root / Path(relative.replace("/", os.sep))
+    if not registry_path.is_file():
+        return [f"{relative}: Source Registry is missing"], warnings, source_ids
+    try:
+        registry = require_object(load_json(registry_path), str(registry_path))
+    except LearnDataError as exc:
+        return [str(exc)], warnings, source_ids
+    if registry.get("schema_version") != SCHEMA_VERSION:
+        errors.append(f"{relative}: schema_version must be {SCHEMA_VERSION}")
+    if registry.get("topic_id") != topic_id:
+        errors.append(f"{relative}: topic_id must be {topic_id}")
+    for field in ("created_at", "updated_at"):
+        if parse_timestamp(registry.get(field)) is None:
+            errors.append(f"{relative}: {field} must be an ISO timestamp with timezone")
+    raw_sources = registry.get("sources")
+    if not isinstance(raw_sources, list):
+        errors.append(f"{relative}: sources must be an array")
+        return errors, warnings, source_ids
+    for position, source in enumerate(raw_sources):
+        label = f"{relative}:sources[{position}]"
+        if not isinstance(source, dict):
+            errors.append(f"{label}: must be an object")
+            continue
+        source_id = source.get("source_id")
+        if not isinstance(source_id, str) or not re.fullmatch(r"S(?!0+$)[0-9]+", source_id):
+            errors.append(f"{label}: invalid source_id")
+        elif source_id in source_ids:
+            errors.append(f"{relative}: duplicate source_id {source_id}")
+        else:
+            source_ids.add(source_id)
+    return errors, warnings, source_ids
+
+
 def validate_state(
     learn_root: Path, state_path: Path, state: dict[str, Any]
 ) -> tuple[list[str], list[str]]:
@@ -1815,6 +1928,14 @@ def validate_state(
         errors.append(f"{label}: created_at must be an ISO timestamp with timezone")
     if parse_timestamp(state.get("updated_at")) is None:
         errors.append(f"{label}: updated_at must be an ISO timestamp with timezone")
+
+    registry_source_ids: set[str] = set()
+    if isinstance(slug, str) and SLUG_PATTERN.fullmatch(slug):
+        registry_errors, registry_warnings, registry_source_ids = (
+            validate_source_registry_summary(learn_root, slug)
+        )
+        errors.extend(registry_errors)
+        warnings.extend(registry_warnings)
 
     overview_path = state.get("overview_path")
     expected_overview = canonical_overview_path(slug) if isinstance(slug, str) else None
@@ -1873,6 +1994,44 @@ def validate_state(
                         )
         if not isinstance(raw_concept.get("value_signals", {}), dict):
             errors.append(f"{concept_label}: value_signals must be an object")
+        grounding = raw_concept.get("source_grounding")
+        if not isinstance(grounding, dict):
+            errors.append(f"{concept_label}: source_grounding must be an object")
+        else:
+            grounding_status = grounding.get("status")
+            if grounding_status not in SOURCE_GROUNDING_STATUSES:
+                errors.append(
+                    f"{concept_label}: source_grounding.status must use "
+                    f"{sorted(SOURCE_GROUNDING_STATUSES)}"
+                )
+            grounding_source_ids = grounding.get("source_ids")
+            if not isinstance(grounding_source_ids, list) or any(
+                not isinstance(source_id, str) for source_id in grounding_source_ids
+            ):
+                errors.append(f"{concept_label}: source_grounding.source_ids must be strings")
+            else:
+                if len(set(grounding_source_ids)) != len(grounding_source_ids):
+                    errors.append(f"{concept_label}: source_grounding.source_ids has duplicates")
+                missing_sources = [
+                    source_id
+                    for source_id in grounding_source_ids
+                    if source_id not in registry_source_ids
+                ]
+                if missing_sources:
+                    errors.append(
+                        f"{concept_label}: source_grounding references missing current Topic "
+                        f"Sources {missing_sources}"
+                    )
+                if grounding_status == "verified" and not grounding_source_ids:
+                    errors.append(
+                        f"{concept_label}: verified source_grounding needs at least one source_id"
+                    )
+            last_verified_at = grounding.get("last_verified_at")
+            if last_verified_at is not None and parse_timestamp(last_verified_at) is None:
+                errors.append(
+                    f"{concept_label}: source_grounding.last_verified_at must be null or an "
+                    "ISO timestamp with timezone"
+                )
         note_path = raw_concept.get("note_path")
         if note_path is not None:
             if path_is_in_archive(note_path):
@@ -1924,7 +2083,33 @@ def validate_state(
         if isinstance(verification, dict):
             checked_at = verification.get("checked_at")
             if checked_at is not None and parse_date(checked_at) is None:
-                errors.append(f"{label}: survey.source_verification.checked_at must be a date")
+                errors.append(
+                    f"{label}: survey.source_verification.checked_at must be a date or ISO timestamp"
+                )
+            freshness = verification.get("freshness")
+            if freshness not in SOURCE_FRESHNESS_STATUSES:
+                errors.append(
+                    f"{label}: survey.source_verification.freshness must use "
+                    f"{sorted(SOURCE_FRESHNESS_STATUSES)}"
+                )
+            verification_source_ids = verification.get("source_ids")
+            if not isinstance(verification_source_ids, list) or any(
+                not isinstance(source_id, str) for source_id in verification_source_ids
+            ):
+                errors.append(
+                    f"{label}: survey.source_verification.source_ids must be strings"
+                )
+            else:
+                missing_sources = [
+                    source_id
+                    for source_id in verification_source_ids
+                    if source_id not in registry_source_ids
+                ]
+                if missing_sources:
+                    errors.append(
+                        f"{label}: survey.source_verification references missing current Topic "
+                        f"Sources {missing_sources}"
+                    )
 
     for record_field in ("practice_records", "review_records"):
         records = state.get(record_field, [])
@@ -2178,7 +2363,7 @@ def build_parser() -> argparse.ArgumentParser:
     merge_markdown_parser.set_defaults(handler=command_merge_markdown)
 
     migrate_parser = subparsers.add_parser(
-        "migrate", help="Safely migrate 0.5/0.6/0.6.1 data to 0.6.2"
+        "migrate", help="Safely migrate 0.5/0.6/0.6.1/0.6.2 data to 0.6.3"
     )
     add_discovery_arguments(migrate_parser)
     migrate_parser.set_defaults(handler=command_migrate)

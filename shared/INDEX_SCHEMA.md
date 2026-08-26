@@ -1,4 +1,4 @@
-# V0.6.2-alpha 全局 Topic 索引协议
+# V0.6.3-alpha 全局 Topic 索引协议
 
 ## 角色与边界
 
@@ -20,7 +20,7 @@
 2. 当前工作目录下的 `.learn/`；
 3. 从当前目录向父目录逐层寻找，默认最多 8 层，并在文件系统根停止。
 
-若仍未找到，说明限制并请用户给出路径；不要扫描整块磁盘，也不要假设存在系统级 registry。V0.6.2 不创建 home-level registry。复制 `.learn/` 到新工作目录后可自动发现；若 `.learn/` 位于完全无关的目录，必须显式提供路径。
+若仍未找到，说明限制并请用户给出路径；不要扫描整块磁盘，也不要假设存在系统级 registry。V0.6.3 不创建 home-level registry。复制 `.learn/` 到新工作目录后可自动发现；若 `.learn/` 位于完全无关的目录，必须显式提供路径。
 
 共享辅助脚本提供同一规则。Skill 执行时必须从自身 `SKILL.md` 位置解析 `../../../shared/scripts/learning_data.py` 的真实位置，不假设它位于当前工作目录；以下简写只适用于本发行包根目录：
 
@@ -33,7 +33,7 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 
 ```json
 {
-  "schema_version": "0.6.2-alpha",
+  "schema_version": "0.6.3-alpha",
   "active_topic": "langgraph",
   "created_at": "2026-08-25T10:00:00+08:00",
   "updated_at": "2026-08-25T14:30:00+08:00",
@@ -91,15 +91,16 @@ python shared/scripts/learning_data.py sync-index --learn-root <path-to-.learn> 
 
 ## Hub 最小读取模型
 
-Hub 先读 index，再只读需要展示或恢复的 Topic state：
+Hub 先读 index，再只读需要展示或恢复的 Topic state 与对应 Source Registry metadata：
 
 ```text
 index.json
 ├── active_topic → state.current_mode + state.next_action
 ├── topics[] → Topic 列表、分类、状态、最近时间
-└── topics[].relative_path/state.json → 到期数量与必要摘要
+├── topics[].relative_path/state.json → 到期数量与必要摘要
+└── topics[].relative_path/sources/registry.json → Source 状态的轻量计数
 ```
 
-只有本轮实际恢复或激活的 Topic 已完成 Survey 且缺少 Overview 时，Hub 才按 [OVERVIEW_SCHEMA.md](OVERVIEW_SCHEMA.md) 额外读取该 Topic 的最小持久证据做一次 Lazy Backfill；普通 Topic 列表仍不读取 Notes，也不为全部历史 Topic 批量补写。
+只有本轮实际恢复或激活的 Topic 已完成 Survey 且缺少 Overview 时，Hub 才按 [OVERVIEW_SCHEMA.md](OVERVIEW_SCHEMA.md) 额外读取该 Topic 的最小持久证据做一次 Lazy Backfill；普通 Topic 列表仍不读取 Notes 或 Source 正文，也不为全部历史 Topic 批量补写。
 
 未来 UI 可以用同一模型渲染 Topic 导航，而无需把 Topic state 或 Note 复制进 index。
