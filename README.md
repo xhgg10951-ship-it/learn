@@ -1,240 +1,214 @@
-# AI 学习系统 V0.6.2-alpha
+# AI 学习系统 V0.6.3-alpha
 
-这是 **V0.6.1-alpha 的 Knowledge Usability Patch**。不是 V0.7、不是重新设计教学流程、不是 UI。
+这是 V0.6.2 的增量 **Source Grounding & Traceable Evolution Patch**。它保留已经验证的 Survey First、五个 Skill、可教学 Living Notes、Learning Map、Weekly Journal、Spaced Review、无损迁移与并发安全，只解决一个新的长期问题：
 
-V0.6.1 解决“知识不会丢”；V0.6.2 解决：
+> 我凭什么相信这份知识，未来又怎样重新验证它？
 
-> 知识保存后仍能重新学懂、能找到、能串起来，并且多会话写入不静默丢数据。
+系统仍是可搬迁的 `.learn/` 文件系统知识库。没有 UI、数据库、服务、向量数据库、OCR、云同步或第六个用户级 Skill；当前版本不是 V0.7。
 
-## 完整保留的 V0.6.1 基线
+## 本版增量
 
-```text
-PASS 1 — SURVEY   Conceptual Preload → Minimal Complete Prototype / Authentic Example
-PASS 2 — SELECT   Knowledge Map → Value Triage → AI Recommends, User Decides
-PASS 3 — MASTER   Explain opt-in / Practice opt-in
-VERIFY            Review 独立
-
-长期入口          learn-hub
-```
-
-以下能力默认原样保留：Survey First、完整 Prototype、Knowledge Map、Value Triage、Explain/Practice opt-in、Review 两阶段、portable `.learn`、multi-topic isolation、Topic Overview、One Concept → One Living Note、Canonical Current Knowledge、Obsolescence / Archive、`1 → 3 → 7 → 14 → 30 → 60`、Migration、Topic Registry。
-
-## V0.6.2 的四个最小 Delta
-
-| 修改 | 真实问题 | 本版解决方式 |
+| 问题 | V0.6.3 的最小决策 | 可验证产物 |
 |---|---|---|
-| Concept Note 三部分 | 旧 Note 只有复习提纲，忘记后无法独立重学 | Part A Quick Review + Part B Detailed Learning + Part C Personal Evidence；保留有效教学路径，不复制聊天 |
-| Overview Learning Map | Note 很多但不知道顺序、前置和入口 | 由浅入深的文本知识树、真实 Note 链接、state 状态快照；Mermaid 仅可选增强 |
-| Weekly Journal | 缺少跨 Topic 的阶段总结 | 用户触发或 Hub 推荐后生成唯一 `journals/<ISO-year>/Wxx.md`；默认不建 Daily |
-| Data Integrity Patch | index/state lost update、伪时间、数组覆盖、Markdown 整文件误删 | SHA-256 乐观并发、JSON 三方合并、append-only 错误保护、真实时间 helper、Section-aware Markdown merge |
+| Note 只有链接，没有稳定证据身份 | 每个 Topic 一个 Source Registry，使用稳定 `S001`… | `sources/registry.json` |
+| Source 与 Note 生命周期混在一起 | Sources = Evidence；Notes = mutable synthesis | `SOURCE_GROUNDING.md`、ADR |
+| 本地资料变化后会重复全量处理 | SHA-256 增量索引，只重建变化 Source | `sources/index.json`、`source_data.py index` |
+| Note 引用可能失效 | 校验 Topic 内 Source ID、locator、status、hash 与可选 anchor | `source_data.py verify` |
+| Source 变化容易被误当成知识变化 | changed 只触发复核；语义未变不重写 Note | Skill contract、P27/P28 |
+| 旧 Topic 没有 Sources | 空 Registry + Concept `unverified`，以后按 Scope Lazy Grounding | 0.5～0.6.2 → 0.6.3 migration |
+| 项目演化无法从 Git 解释 | 每个真实增量独立提交，历史缺口明确标注 | `PROJECT_EVOLUTION.md`、Git log |
 
-没有加入新 Skill、React/Vue、Dashboard、数据库、Graph DB、embedding、云同步、账号、通知、服务、watcher 或后台进程。
-
-## 仓库结构
+## 学习链与职责边界
 
 ```text
-.
-├── .agents/skills/
-│   ├── learn-hub/SKILL.md
-│   ├── learn-start/SKILL.md
-│   ├── learn-explain/SKILL.md
-│   ├── learn-practice/SKILL.md
-│   └── learn-review/SKILL.md
-├── shared/
-│   ├── PRINCIPLES.md
-│   ├── INDEX_SCHEMA.md
-│   ├── STATE_SCHEMA.md
-│   ├── OVERVIEW_SCHEMA.md
-│   ├── NOTE_SCHEMA.md
-│   ├── JOURNAL_SCHEMA.md
-│   ├── MIGRATION.md
-│   └── scripts/
-│       └── learning_data.py
-├── tests/
-│   └── test_learning_data.py
-├── README.md
-├── TEST_PROTOCOL.md
-└── TEST_PROTOCOL_V0.6.md
+PASS 1 — SURVEY   learn-start
+PASS 2 — SELECT   Knowledge Map + Triage + User Choice
+PASS 3 — MASTER   learn-explain / learn-practice
+VERIFY            learn-review
+LONG-TERM ENTRY   learn-hub
+
+SOURCE
+  ↓ targeted retrieval / verification
+EXPLAIN
+  ↓
+CANONICAL NOTE
+  ↓ current Note + current Sources
+REVIEW
 ```
 
-`.agents/skills/` 继续只有五个 Skill。共享 schema 存一份；确定性文件操作集中在只依赖 Python 标准库的 `learning_data.py`。
+| Skill | 主要职责 | Source 行为 |
+|---|---|---|
+| `learn-start` | Preload → 完整 Prototype/真实样例 → Map → Triage → Options | 在 Preload 前只注册支撑核心链的少量 current Sources，保护 Survey 速度 |
+| `learn-explain` | 一个已选 Concept 的有界教学与 living Note | 按 Scope 复用/检索 Sources，写 Section/claim 级引用，写后 verify |
+| `learn-practice` | modify / rebuild-skeleton / debug / small-feature | Sources 只核验 API/参数/行为；passed 仍由真实代码和真实运行决定 |
+| `learn-review` | 无提示题组、原答 evidence、统一评估与调度 | Answer key 来自 grounded current Note + current Sources；冲突项不评分、不改 schedule |
+| `learn-hub` | 发现、迁移、摘要、切换、恢复、due 与 Weekly | 只显示 Registry 数量和 needs-refresh 数量，不批量读取正文或刷新知识 |
 
-## 最终 `.learn` 结构
+职责仍严格分离：START 不逐概念授课，Explain 不布置练习，Practice 不代替 Review，Review 在收到整批答案前不教学，Hub 不吞并任何教学流程。
+
+## `.learn` 数据模型
 
 ```text
 .learn/
 ├── index.json
 ├── backups/
-├── journals/
-│   ├── 2026/
-│   │   └── W35.md
-│   └── legacy/
-└── topics/
-    ├── python/
-    │   ├── state.json
-    │   ├── OVERVIEW.md
-    │   ├── notes/
-    │   │   ├── closure.md
-    │   │   ├── decorator.md
-    │   │   └── _archive/
-    │   ├── prototype/
-    │   ├── practice/
-    │   └── reviews/
-    ├── langgraph/
-    └── java/
+├── journals/<ISO-year>/W<week>.md
+└── topics/<topic-id>/
+    ├── state.json
+    ├── OVERVIEW.md
+    ├── sources/
+    │   ├── registry.json       # durable evidence metadata
+    │   ├── index.json          # rebuildable local search cache
+    │   └── materials/          # optional portable local Sources
+    ├── notes/
+    │   ├── <concept-id>.md     # canonical current knowledge
+    │   └── _archive/           # only valuable legacy knowledge
+    ├── prototype/
+    ├── practice/
+    └── reviews/
 ```
 
-Topic 根目录不创建 `STUDY-LOG.md`、`WEEKLY-*.md` 或 Daily。时间总结统一进入全局 `journals/`。
-
-## 文件职责
-
-| 文件/目录 | 回答的问题 | 层 |
+| 数据 | 回答的问题 | 性质 |
 |---|---|---|
-| `index.json` | 有哪些 Topic？最近激活哪个？ | Topic Registry |
-| `state.json` | 系统下一步做什么？用户当前状态如何？ | 机器状态事实源 |
-| `OVERVIEW.md` | Topic 完整地图、理解顺序、前置与学到哪里？ | 导航层 |
-| Concept Note Part A | 我学过，现在如何快速回忆？ | 快速复习层 |
-| Concept Note Part B | 我忘了，如何仅靠文档重新学懂？ | 教学知识层 |
-| Concept Note Part C | 我以前哪里误解、踩坑、实践过？ | 个人证据摘要层 |
-| `journals/` | 最近一段时间跨 Topic 学了什么、整体怎样？ | 时间总结层 |
-| `reviews/` / `practice/` | 当时真实表现与原始 evidence 是什么？ | 原始证据层 |
-| `notes/_archive/` | 仍有真实维护价值的旧版本知识是什么？ | legacy 参考层 |
+| `index.json` | 有哪些 Topic，最近激活哪个？ | durable Topic navigation |
+| `state.json` | 学到哪里、调度怎样、下一动作是什么？ | durable progress truth |
+| `sources/registry.json` | 证据是谁、在哪里、何时核验、当前状态？ | durable evidence registry |
+| `sources/index.json` | 哪个本地 chunk 与查询有关？ | rebuildable cache |
+| `OVERVIEW.md` | Topic 的当前结构、核心链与学习顺序？ | living navigation |
+| `notes/<concept>.md` | 当前应该怎样理解、复习和重新学习？ | living synthesis |
+| `practice/`、`reviews/` | 用户实际做过什么、怎样回答？ | durable raw evidence |
 
-Overview、Note、Journal 都不是第二份状态事实源。默认学习与 Review 使用当前主 Note，永不扫描 archive。
+Source 和 Note 不能互相替代。Registry 不保存掌握状态；Note 不维护 Source freshness 的第二份权威表；index 删除后可重建。
 
-## 三部分 Concept Note
+## Source Registry
 
-每个 Concept 始终只有一个主文件：
+每个 Source 至少记录：
 
 ```text
-topics/<topic>/notes/<stable-concept-id>.md
+source_id, title, type, url | relative_path, authority,
+added_at, last_checked_at, content_hash | revision, status
 ```
 
-- Part A 短、高密度，约 3 分钟恢复。
-- Part B 保存“问题 → 没有它会怎样 → 机制 → 最小例子 → 分步骤过程 → 结果 → 错误/反例 → 连接”的真实有效部分。
-- Part C 只保存用户真实误解、踩坑、Practice evidence 与代码位置。
+状态只用 `current / changed / unavailable / superseded / unknown`，不使用伪精确置信度。同一 Topic 内 locator 去重，重复注册保留原 ID 与 `added_at`。不同 Topic 的 `S001` 彼此隔离。
 
-如果解释 A 没帮助、解释 B + 例子 C 才建立理解，Note 提炼 B/C 的有效教学路径，不保存完整 A/B/C 对话。只有有内容的 Section 才创建；禁止“暂无”、空章节和猜测。
-
-旧 V0.6.1 摘要迁移后保持原样。只有用户以后再次 Explain 该 Concept，才用本轮真实教学逐渐补 Part B。
-
-## Overview Learning Map
-
-Overview 增加普通 Markdown 可读的由浅入深知识树：
-
-```text
-① 基础
-├── ✅ [函数](notes/function.md)
-└── 🟡 [作用域](notes/scope.md)
-
-② 函数进阶
-├── [闭包](notes/closure.md)
-└── 🔥 ○ 装饰器（未深入）
-```
-
-Note 存在才链接；未深入节点不自动建 Note。状态符号来自 `state.json` 快照，state 始终是事实源。Mermaid 可选，但文本 fallback 必须存在。普通小状态变化不重写整棵树。
-
-## Weekly First
-
-用户明确请求“总结本周 / 生成学习周报”时，由 `learn-hub` 聚合本周多个 Topic。Hub 发现至少两个 Topic 或三个实质 evidence 时可以推荐一次，但未经用户决定不写。
-
-周报只链接 Concept / Practice / Review，压缩关键理解、误解、Practice、Review、weak area、due 与下阶段建议，不复制 Note 正文。路径和 ISO week 由真实时间 helper 生成。同周只更新一个文件，不新增 `learn-journal` Skill。
-
-## 五个 Skill
-
-| Skill | 负责 | 明确不负责 |
-|---|---|---|
-| `learn-hub` | 发现/迁移、Topic、due、恢复、导航、Lazy Overview、用户触发 Weekly | 教学、出题、自动日志 |
-| `learn-start` | Source Check、Preload、完整 Prototype/样例、Map、Triage、一次 Overview + Learning Map | 深挖、练习、考试、批量 Note |
-| `learn-explain` | 一个 Concept 的有界教学、Part A/B 提炼、真实 Part C | 初始化 Topic、练习、测验、聊天归档 |
-| `learn-practice` | 安全副本、真实验证、Part C evidence | 默认空白项目、未验证 passed |
-| `learn-review` | 无提示题组、原答、统一评估、原调度 | 边考边教、考尽 Part B、读取 archive |
-
-每个 Skill 在入口锁定稳定 `session target topic ID`。用户明确 Topic 优先，否则使用入口时 active。另一会话切换 global active 不能使正在执行的 Skill 写错 Topic；不持久化聊天 ID。
-
-## Data Integrity
-
-选择 **SHA-256 content revision**：mtime 精度和跨平台稳定性不足；持久 revision 字段会制造新的写竞争。标准流程：
-
-```text
-读取完整文件与 revision
-→ 构造局部候选
-→ 写前复查
-→ 未变化：原子写入
-→ 已变化：重新读取并三方合并
-→ 同字段/Section 冲突：停止并报告
-```
-
-最终 revision-check / atomic replace 的极短窗口使用操作系统临时目录中的本机 advisory commit guard 封闭；它不进入 `.learn/`、不承载业务状态、没有 daemon，也不是分布式锁。主要合并机制仍是 content-hash optimistic concurrency。
+公开网页默认只保存 URL、metadata、revision/hash 和必要的短 evidence metadata，不镜像整站。Local Source 必须使用 `.learn/` 内安全相对路径；V0.6.3 原生索引 UTF-8 Markdown、text 与 code。PDF/document 可登记 metadata，但环境不可读时必须标明状态；本版不加入 OCR。
 
 常用命令：
 
 ```text
-python shared/scripts/learning_data.py time
-python shared/scripts/learning_data.py revision --learn-root <.learn> --path <relative-path>
-python shared/scripts/learning_data.py commit-json --learn-root <.learn> \
-  --path topics/<topic>/state.json --base-file <base.json> --candidate-file <candidate.json>
-python shared/scripts/learning_data.py inspect-markdown --learn-root <.learn> --path <note-or-overview.md>
-python shared/scripts/learning_data.py merge-markdown --learn-root <.learn> \
-  --path <note-or-overview.md> --updates-file <sections.json>
+python shared/scripts/source_data.py register --help
+python shared/scripts/source_data.py index --learn-root <path-to-.learn> --topic <topic-id>
+python shared/scripts/source_data.py search --learn-root <path-to-.learn> --topic <topic-id> --query <scope>
+python shared/scripts/source_data.py verify --learn-root <path-to-.learn> --topic <topic-id> [--note <relative-note.md>]
+python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 ```
 
-`commit-json` 对 Topic/Concept/record keyed arrays 做结构化合并，对 `important_errors` 和 deep-dive records 做去重追加保护。候选遗漏旧错误会报冲突。
+索引使用 content hash：未变跳过，新增/修改只重建对应 Source，删除或不可读会标 `unavailable` 并清理 cache entry。没有 Chroma、FAISS、Pinecone 或 embedding 依赖。
 
-所有 `created_at / updated_at / answered_at / completed_at / last_review / last_practice / migration / journal` 时间来自 helper。JSON 新时间使用 `{"$learn_time":"iso"}` 或 date + offset token；字面假时间被拒绝。Markdown 可使用 `$LEARN_ISO_NOW` token。
+## Grounded Note
 
-`merge-markdown` 按完整 heading path 和 Section body hash 修改；代码块中的 heading 不误识别，用户/未知 Section 不丢。同一 Section 并发修改无法安全合并时停止。
-
-## 使用
+Concept 主 Note 继续保持三部分：
 
 ```text
-$learn-start 第一次接触 LangGraph；请快速跑通 State、Node、Edge、Routing 的最小 Graph。
-$learn-explain 深入 State Reducer，深度 interview。
-$learn-practice 用 modify 练习 State 更新语义。
-$learn-review due
-$learn-hub 继续我上次的学习。
-$learn-hub 总结本周学习。
+Part A — Quick Review
+Part B — Detailed Learning
+Part C — Personal Evidence
 ```
 
-## 迁移
+Part B 仍优先“能学懂”，引用以 Section / 关键 claim 为粒度：
+
+```markdown
+## thread_id 如何工作
+
+...可独立学习的解释...
+
+Sources: [S001][S002]
+
+## Sources
+
+- [S001] Official Persistence Guide
+  - authority: official_docs
+  - location: https://...
+  - verified: <registry last_checked_at>
+  - supports: Checkpointer 基本职责；thread_id 规则
+  - evidence-anchor: `short verifiable anchor`
+```
+
+`verify` 检查 Source ID、Topic 归属、metadata/locator、local file/hash、status、Sources Section 和可选 anchor。它只能证明引用与定位完整，不能自动证明语义蕴含；支撑性判断仍由执行 Skill 完成。
+
+## Source 变化与知识更新
+
+```text
+Source hash/revision changed
+        ↓
+mark Source changed
+        ↓
+inspect affected claim and scope
+        ├── meaning unchanged → refresh Source metadata; do not rewrite Note
+        ├── knowledge changed → minimally update canonical Sections
+        └── unresolved/conflict → keep visible; mark needs_refresh/conflicted
+```
+
+Sources 没有支持的事实不能静默进入 Part A/B；可在对话中明确标 `Outside verified sources`。Obsolescence/Archive 只能由与当前 Scope 直接相关的 current evidence 触发。旧知识只有仍有维护、现有项目、工程/面试或用户指定价值时才归档。
+
+## 离线与可搬迁
+
+Discovery 顺序仍是：用户显式路径 → 当前目录 `.learn/` → 最多 8 层父目录。没有全盘扫描或 home-level registry。
+
+复制整个 `.learn/` 后，state、Overview、Notes、Registry、local Sources、Practice 与 Review 都可从新根恢复。网络不可用时，已有 Note 与 local index 仍可读；需要重新确认在线 freshness 时必须说明 `freshness not verified`，不能用模型记忆冒充 current。互联网 URL 可以在未来重新获取。
+
+仓库根 `.gitignore` 排除 `.learn/`，避免提交私人笔记、原答、private Sources 或凭据。
+
+## 无损迁移
 
 支持：
 
 ```text
-0.5-alpha   → 0.6.2-alpha
-0.6-alpha   → 0.6.2-alpha
-0.6.1-alpha → 0.6.2-alpha
+0.5-alpha
+0.6-alpha
+0.6.1-alpha
+0.6.2-alpha
+    ↓
+0.6.3-alpha
 ```
 
 ```text
 python shared/scripts/learning_data.py migrate --learn-root <path-to-.learn>
 python shared/scripts/learning_data.py validate --learn-root <path-to-.learn>
+python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 ```
 
-迁移先解析、revision 检查和备份，再结构化写入。Notes、Overview、Prototype、Practice、Review 不被生成式改写；未知字段、错误和用户内容保留。Legacy `STUDY-LOG.md` / `WEEKLY-*.md` 先备份，再原文移动到 `journals/legacy/<topic>/`，重名使用 hash 后缀；无法安全移动则保留并警告。
-
-第二次迁移应 `changed: false`，不刷新时间。
-
-## Review 与速度护栏
-
-调度完整保留：
-
-```text
-1 → 3 → 7 → 14 → 30 → 60 天
-```
-
-Review 默认考 Part A + state + 真实 evidence，不考尽 Part B；Concept weak 时建议先读 Part B 再 Practice，不自动补课。
-
-硬规则：
-
-> Learning First, Persistence After.
-
-Start 仍一次性 Preload → Prototype → Map/Triage；Explain 仍先完成完整 Scope。Note、Tree、Journal、并发合并都是阶段收尾或基础设施动作。Part B 复用本轮解释，不做第二轮研究。
+迁移先做 SHA-256 revision 审计与真实时间备份，再结构化升级。旧 Note/Overview/Prototype/Practice/Review 不改写；每个 Topic 只创建空 Registry，每个旧 Concept 标 `unverified`。旧 inline URL 不自动变成 Source，迁移不联网、不批量插 citation、不建 local index。下一次相关学习时才 Lazy Grounding。第二次迁移返回 `changed: false`。
 
 ## 测试
 
-- [TEST_PROTOCOL.md](TEST_PROTOCOL.md)：V0.5 Survey/Explain/Practice/Review 行为基线。
-- [TEST_PROTOCOL_V0.6.md](TEST_PROTOCOL_V0.6.md)：P1–P13 持久知识库回归，P14–P22 覆盖 Detailed Learning、解释提炼、Knowledge Tree、Weekly、并发、真实时间、Section merge 与速度。
-- `python -B -m unittest discover -s tests -v`：确定性 helper 的自动回归。
+```text
+python -B -m unittest discover -s tests -v
+```
 
-当前版本明确标记为 **V0.6.2-alpha**。通过只表示可进入下一轮真实长期使用测试，不自动设计 V0.7。
+- [TEST_PROTOCOL.md](TEST_PROTOCOL.md)：V0.5 Survey/Explain/Practice/Review 教学基线。
+- [TEST_PROTOCOL_V0.6.md](TEST_PROTOCOL_V0.6.md)：P1～P22 持久知识、恢复、并发、真实时间与 Section merge 回归。
+- [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)：P23～P35 Source Grounding、portability 与 Git 审计。
+
+自动化覆盖 Registry、ID 稳定性、Topic 隔离、增量索引、citation/anchor、Source changed 门禁、迁移、离线复制与五 Skill 契约。教学可读性、语义支持性、知识变更和 Git 历史质量保留明确人工验收，不用假自动化结论代替。
+
+## 设计与演化证据
+
+- [Source Grounding Contract](shared/SOURCE_GROUNDING.md)
+- [Source Registry Schema](shared/SOURCE_SCHEMA.md)
+- [Source/Note Separation ADR](docs/adr/0001-source-note-separation.md)
+- [Reference Review](docs/REFERENCES.md)
+- [Project Evolution](docs/PROJECT_EVOLUTION.md)
+
+开发方式是 **用户定义问题与验收标准，AI 协助研究、方案生成、实现和测试，再以真实反馈继续迭代**。早期版本若缺少独立 Git 对象，演化文档会明确标为历史设计记录重建；不会伪造 commit、author 或 timestamp。
+
+## 已知限制
+
+- URL Source 没有默认全文缓存；离线时不能重新验证其正文 anchor。
+- 关键词/chunk search 不做语义检索；本版没有 vector DB。
+- Citation verifier 不判断自然语言 claim 是否被证据充分蕴含。
+- PDF/document 是否可读取取决于当前环境；没有 OCR。
+- 没有 watcher、自动全库刷新或批量 ground 旧 Notes。
+- alpha 通过只表示可进入真实长期使用测试，不代表知识绝对正确或系统最终有效。
+
+当前版本止于 **V0.6.3-alpha**。

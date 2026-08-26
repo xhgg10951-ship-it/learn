@@ -79,6 +79,36 @@ class SkillGroundingContractTests(unittest.TestCase):
         self.assertIn("Source Changed", note_schema)
         self.assertIn("source_data.py verify", note_schema)
 
+    def test_current_user_facing_documents_name_v063(self) -> None:
+        paths = [
+            "README.md",
+            "shared/PRINCIPLES.md",
+            "shared/INDEX_SCHEMA.md",
+            "shared/STATE_SCHEMA.md",
+            "shared/NOTE_SCHEMA.md",
+            "shared/OVERVIEW_SCHEMA.md",
+            "shared/JOURNAL_SCHEMA.md",
+            "shared/SOURCE_SCHEMA.md",
+            "shared/SOURCE_GROUNDING.md",
+        ]
+        for relative in paths:
+            with self.subTest(path=relative):
+                first_line = (ROOT / relative).read_text(encoding="utf-8").splitlines()[0]
+                self.assertIn("V0.6.3", first_line)
+
+    def test_evolution_document_marks_history_evidence_boundary(self) -> None:
+        evolution = (ROOT / "docs" / "PROJECT_EVOLUTION.md").read_text(
+            encoding="utf-8"
+        )
+        for version in range(1, 7):
+            self.assertIn(f"## V0.{version}", evolution)
+        self.assertIn("## V0.6.1", evolution)
+        self.assertIn("## V0.6.2", evolution)
+        self.assertIn("## V0.6.3", evolution)
+        self.assertIn("Git-verifiable history begins at commit `c26d70a`", evolution)
+        self.assertIn("`02cf6e9`", evolution)
+        self.assertIn("Human-directed", evolution)
+
 
 if __name__ == "__main__":
     unittest.main()
