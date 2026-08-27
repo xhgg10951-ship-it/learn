@@ -19,7 +19,7 @@ START 在 Guided Walkthrough 与 Default Path 后停止，不自动把所有 Con
 
 ## 1. Teaching Strategy Is Scope-Local
 
-系统为当前 Survey 或 Concept Scope 选择教学策略，不给用户贴永久人格标签，也不每轮展示模式菜单。
+系统为当前 Survey 或 Concept Scope 选择教学策略，不给用户贴永久人格标签，也不每轮展示模式菜单；不要求用户反复选模式。
 
 | mode | 使用条件 | 默认行为 |
 |---|---|---|
@@ -170,4 +170,3 @@ Guided 表示 Detail With Direction，不表示 Maximum Detail。
 - START 到 Path 后停止，用户说“继续”才进入第一课；
 - FAST 保留 Map、Triage 与 Decision-Ready Options；
 - 不新增 Skill、UI、数据库、向量数据库或 Git Learning Sync。
-
