@@ -1,6 +1,6 @@
 ---
 name: learn-review
-description: Run manual, Topic, interview, or due Review against grounded V0.6.3-alpha current Notes and real evidence, preserving raw responses and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use while teaching, surveying, or managing Topics.
+description: Run manual, Topic, interview, or due Review against grounded V0.6.4-alpha current Notes and real evidence, preserving raw responses and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
 ---
 
 # Learn Review
@@ -10,13 +10,14 @@ description: Run manual, Topic, interview, or due Review against grounded V0.6.3
 开始前完整读取：
 
 - [共享原则](../../../shared/PRINCIPLES.md)
+- [Guided Learning Contract](../../../shared/GUIDED_LEARNING.md)
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`～`0.6.3-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 范围与稳定目标
 
@@ -31,6 +32,8 @@ manual/topic/interview 在入口按“明确 Topic 优先，否则入口 active�
 
 默认候选：HIGH、已 Explain、面试核心、weak area、重要错误和 Prototype 核心链。排除 LOW/DEFER、未接触、普通 API 参数和无关术语。
 
+Guided Walkthrough 的“看完后你应该能回答”只是无需回复的阅读导航，不是 Review evidence：不得因为用户没有回答而出题、评分、更新 confidence 或阻塞继续。
+
 ## 双层 Note 与出题边界
 
 有主 Note 时默认从以下内容建立核心考察范围：
@@ -42,7 +45,7 @@ Part A — Quick Review
 + 当前 Topic Registry 中仍 current 且实际支撑 Part A 的 Sources
 ```
 
-Part B 用于用户不会后的重新学习和核对当前 canonical 解释，不把其中每个例子、实现细节或教程步骤都考一遍。V0.6.2 及更早旧 Note 尚未分 Part 时，可使用其仍正确的当前核心章节，但必须先对本批 Scope 做 Lazy Grounding；不得为 Review 伪造 Part B。
+Part B 用于用户不会后的重新学习和核对当前 canonical 解释，不把其中每个例子、实现细节或教程步骤都考一遍。V0.6.3 及更早旧 Note 尚未达到 Tutorial Grade 时，可使用其仍正确的当前核心章节，但必须先对本批 Scope 做 Lazy Grounding；不得为 Review 伪造或自动扩写 Part B。
 
 `state.note_path` 只指主 Note；绝不扫描 `_archive/`。没有 Note 时只能依据已学 state、Prototype 和真实 evidence，不用模型新知识补成“复习”。
 

@@ -1,6 +1,6 @@
 ---
 name: learn-practice
-description: Create and verify an opt-in hands-on exercise against one stable V0.6.3-alpha Topic, using current Sources only for API facts and real execution for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
+description: Create and verify an opt-in hands-on exercise against one stable V0.6.4-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
 ---
 
 # Learn Practice
@@ -10,12 +10,13 @@ description: Create and verify an opt-in hands-on exercise against one stable V0
 开始前完整读取：
 
 - [共享原则](../../../shared/PRINCIPLES.md)
+- [Guided Learning Contract](../../../shared/GUIDED_LEARNING.md)
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。
+检测到 `0.5-alpha`～`0.6.3-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树/路线链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md) 与 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -38,7 +39,7 @@ description: Create and verify an opt-in hands-on exercise against one stable V0
 
 一次只练一个主要能力，给出场景、可修改位置、2～4 条验收标准、最小 API 提示和最终提交/运行内容。背景解释只够开始练习，不先讲一整课。
 
-若题目依赖快速变化的 API、参数、弃用或版本行为，先从当前 Topic Registry 定向检索并核验相关 Source；复用 current Source，必要时最小注册新 Source。Source 只定义“当前应该怎样调用/表现”，不能证明用户实现已经通过。来源 changed/conflicted/unresolved 时先刷新或暂停受影响验收条件，不把模型记忆写成 API 小抄。
+若题目依赖快速变化的 API、参数、弃用或版本行为，先从当前 Topic Registry 定向检索并核验 `evidence` Source；复用 current Source，必要时最小注册。Teaching Source 可以帮助设计渐进任务，但不能定义 pass/fail API 事实。Source 只定义“当前应该怎样调用/表现”，不能证明用户实现已经通过。来源 changed/conflicted/unresolved 时先刷新或暂停受影响验收条件，不把模型记忆写成 API 小抄。
 
 ### 2. 准备安全练习面
 
@@ -64,9 +65,9 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 
 ### 4. 验证与反馈
 
-读取实际文件并在安全范围运行直接相关命令/测试。反馈顺序：已控制部分 → 主要差距 → 一条最小修复 → 通过后的一个重要工程/面试连接。
+读取实际文件并在安全范围运行直接相关命令/测试。快速变化框架同时核验安装版本、关键 import / API symbol，再 compile 或运行最小路径；可用 `runtime_verify.py` 做 Python import/file 检查。反馈顺序：已控制部分 → 主要差距 → 一条最小修复 → 通过后的一个重要工程/面试连接。
 
-用户粘贴代码、输出或“已通过”只是线索；必须能读取真实文件并亲自运行才标 `passed`。无法访问或执行时记录 `not_verified` / `blocked`，说明缺少的证据。
+用户粘贴代码、输出或“已通过”只是线索；必须能读取真实文件并亲自运行才标 `passed`。无法访问、缺依赖/凭据或不能执行时记录 `not_verified` / `blocked` / `runtime verification unavailable`，说明缺少的证据。
 
 若失败可能来自过时 API，必须先用 Scope 内 current Sources 核验并记录 Source IDs：
 
@@ -87,7 +88,7 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 
 - Part A：必要的实际使用结论或高频错误；
 - Part C：我的重要误解、实际踩坑、Practice Evidence、相关代码与相对路径；
-- Part B：只有本练习形成了可复用的教学步骤、结果解释或反例时才最小补充，普通练习不重写教程。
+- Part B：只有本练习形成了可复用的教学步骤、真实输出解释或普遍性错误/反例时才最小补充，普通 typo 不让 Tutorial 膨胀。
 
 若更新 Part A/B 中的可核验 API claim，同时更新 `[Sxxx]` 与 `## Sources` 支持关系并运行 `source_data.py verify`。只写 Part C 的个人运行证据不强制新增 Source citation。
 
