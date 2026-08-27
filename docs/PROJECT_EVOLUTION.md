@@ -222,6 +222,45 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 
 **Remaining Problem / Explicit Limits**：教学可读性、Primer 适配、Transfer 类比和 Tutorial 自足性仍需真人长期使用；Runtime helper 目前只覆盖 Python；没有 Git Learning Sync、UI、数据库、OCR、向量库、云同步或自动全库刷新。V0.6.4 止于 alpha，不自动规划或实现 V0.7。
 
+## V0.6.4.1 — Progressive Tutorial Readability
+
+**Observed Problem**：V0.6.4 successfully added Guided Learning and Tutorial Grade notes, but real Note review showed that completeness alone did not create readable tutorials. Large code blocks, dense first screens, and early edge cases caused users to disengage.
+
+真实的 Comparable / Comparator Note 把默认排序、临时排序、两个 sort 入口、TreeSet / TreeMap、lambda、`comparing`、`null`、`reversed` 与 overflow 同时放进第一屏；核心模型形成前就出现完整 Java 示例，同一代码块首次引入 `Comparable`、`Comparator.comparing`、`reversed`、`thenComparing` 和匿名类。代码阅读顺序出现在完整代码之后，Advanced 边界进入主路径，Part C 还重复“用户要求学习什么”。知识大体正确，却更像 Complete Knowledge Record，而不是用户愿意重新打开的 Progressive Tutorial。
+
+**Experiment / Design Decision**：保留 V0.6.4 的教学架构和 Tutorial Self-Sufficiency，只改变知识第一次出现的顺序与粒度。
+
+- Progressive Disclosure：一个问题、一个人话模型、一个小例子、紧邻结果、一句记忆，再增加下一个 idea；
+- First Screen Rule：先说明解决什么、只学哪 2～4 件事、学完能做什么、什么暂时不用学；
+- Reading Layers：Core 建立可继续课程的核心模型，Common 放高频变化，Advanced 后置边界与 legacy；
+- Progressive Code：教学片段通常为 3～12 行，一个 Step 主要增加一个 idea；超过约 15～20 行先判断是否应拆分；
+- Full Code Separation：完整 runnable implementation 留在 `prototype/`，Note 先给阅读顺序和路径；
+- Stop Point：明确 Core 读到哪里就足够继续，降低“整篇必须读完”的压力；
+- Quick Review 后置为已学后的压缩恢复，Part C 只保存真实误解、踩坑、Practice 错误和有效纠正模型；
+- Teaching Source 用于学习教学顺序与示例策略，不复制第三方教程，也不能代替事实证据。
+
+**Implementation**：
+
+- `PRINCIPLES.md` 与 `GUIDED_LEARNING.md` 增加 progressive disclosure、First Screen、reading layers、Stop Point 和 small-step code 契约；
+- `learn-explain` 在聊天教学阶段就连续使用 `Problem → tiny example → explanation → result → next idea`，但不在每个小 Step 等用户；
+- `learn-start` 保留 5～10 个 Guided Walkthrough 站点，把每站压缩为看哪里、一句理解、为什么与暂时忽略；
+- `NOTE_SCHEMA.md` 把 Part B 明确为 Progressive Tutorial，并保留因果、过程、结果、错误与知识关系；
+- V0.6.4 及更早的 Note 在迁移中保持原字节；只有重新 Explain、重新学习或显式 refresh 才做 content-preserving Lazy Tutorial Readability Upgrade；
+- 新增 P51～P61 与 Comparable / Comparator regression fixture，把完整 `SortingDemo` 留在 Prototype，并由官方 Java API 文档支撑事实层。
+
+**Validation**：完整自动化 suite 为 73/73 通过；五个现有 Skill 均通过 `skill-creator` 结构校验；Comparable / Comparator Prototype 由 `javac 17.0.20` 编译并实际运行，四段输出与 Note 紧邻的结果一致；fixture 的 S001～S004 citation closure 通过。自动化只验证结构、迁移、代码分离、链接、版本与可运行事实，P51、P53、P55、P57、P61 的真人可读性判断仍为 pending human validation。
+
+**Relevant Commits**：
+
+| Commit | Increment | Evidence at commit |
+|---|---|---|
+| `a2235fa` | Progressive disclosure、First Screen、reading layers 与 Teaching Source 教学边界 | 61 tests；共享契约定向检查 |
+| `cd5387e` | Explain small-step flow、continuous teaching、Stop Point 与短 Walkthrough | 18 定向 tests；两个 Skill 结构校验 |
+| `59a3fd0` | Progressive Note schema、Personal Evidence cleanup 与 0.6.4 lazy migration | 62 tests；五个 Skill 结构校验 |
+| `3d96150` | P51～P61、静态可读性判据及 Comparable / Comparator runnable fixture | 73 tests；Java 编译运行；citation verification |
+
+**Remaining Problem / Explicit Limits**：代码块长度、章节顺序和 prototype link 可以机械检查，但“有阅读动力”“更好懂”“5～10 分钟能学会”不能由自动测试最终证明。该补丁没有新增 Skill、UI、Git Learning Sync、数据库、向量数据库、Source Engine、Review Algorithm、并发系统或 daily log。版本止于 V0.6.4.1-alpha，不自动开发 V0.6.5。
+
 ## Major Architecture Decisions
 
 | Question | Decision | Evidence |
@@ -235,6 +274,7 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 | 为什么 optimistic concurrency？ | 多会话必须合并非冲突增量并拒绝同字段/同 Section 静默覆盖 | P18～P21、`learning_data.py` |
 | 为什么不用精确遗忘曲线？ | 没有可靠个人参数；离散阶梯可解释、可测试、不会伪精确 | `STATE_SCHEMA.md`、P5 |
 | 为什么 Source index 可重建？ | Cache 只优化检索，不能成为唯一证据；删除后由 Registry + local files 恢复 | `SOURCE_GROUNDING.md`、P26/P34 |
+| 为什么 Tutorial 要分阅读层？ | 自足不等于全部同时出现；Core 先建立模型，Common / Advanced 保存完整性而不争夺第一屏注意力 | `NOTE_SCHEMA.md`、P51～P61 |
 
 ## Reproducing the Audit
 

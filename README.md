@@ -1,14 +1,12 @@
-# AI 学习系统 V0.6.4-alpha
+# AI 学习系统 V0.6.4.1-alpha
 
-这是一个 **guided、source-grounded、persistent** 的文件系统学习系统。它先让你尽快看到一个完整、真实的核心例子，再根据当前学习范围自动补必要前置、带你按顺序读懂例子，并把下一条推荐路线保存在可搬迁的 `.learn/` 中。
+这是一个 **guided、source-grounded、persistent、progressively teachable** 的文件系统学习系统。它先让你尽快看到一个完整、真实的核心例子，再根据当前学习范围自动补必要前置、带你按顺序读懂例子，并把下一条推荐路线保存在可搬迁的 `.learn/` 中。
 
-V0.6.4 是 V0.6.3 的 **Guided Learning & Tutorial Patch**。它完整保留 Survey First、五个 Skill、Living Notes、Learning Map、Spaced Review、Source Grounding、无损迁移与并发安全，修复三个教学缺口：
+V0.6.4.1 是 V0.6.4 的 **Progressive Tutorial Readability Patch**。它不重新设计 Guided Learning，完整保留 Survey First、novice / transfer / fast、Primer、Preload、完整 Prototype、Runtime Verification、Walkthrough、Learning Path、“继续”路由、五个 Skill、Living Notes、Spaced Review、Source Grounding、无损迁移与并发安全。
 
-- 完整 Prototype 已经生成，但新手不知道从哪里开始读；
-- START 给了多个选项，却没有可直接继续的默认路线；
-- Note 足够复习，却不一定能在失去聊天历史后帮助用户重新学会。
+本补丁处理一个真实失败：V0.6.4 Note 的知识基本完整，却可能因为第一屏过密、完整代码出现过早、多个 API 同时出现和 Advanced 边界过早展开而让用户放弃阅读。修复方式不是删除知识，而是把同样的关键理解分成 Tutorial Entry、Core、Common 与 Advanced，小代码紧邻结果，完整 runnable code 留在 Prototype，并明确 Core Stop Point。
 
-系统仍然只有五个 Skill，没有 UI、数据库、服务、第六个 Skill、向量数据库、OCR、云同步或 Git Learning Sync；当前版本不是 V0.7。
+系统仍然只有五个 Skill，没有 UI、数据库、服务、第六个 Skill、向量数据库、OCR、云同步或 Git Learning Sync；当前版本不是 V0.6.5 或 V0.7。
 
 ## 最短使用方式
 
@@ -63,30 +61,28 @@ Guided Walkthrough 的每个核心站点说明：`Read / 看哪里`、`Understan
 | `learn-review` | 无提示题组、原答 evidence、统一评估与调度 | mental check 不算 Review，冲突知识不评分 |
 | `learn-hub` | 发现、迁移、摘要、切换、due、Weekly 与“继续”路由 | 不批量读取 Sources/Notes，不变成教学 Dashboard |
 
-## Tutorial Grade Living Note
+## Progressive Tutorial Living Note
 
 每个 Concept 仍只有一个 canonical Note：
 
 ```text
-Part A — Quick Review
-Part B — Tutorial Artifact
+Tutorial Entry — 第一次或重新学习从这里开始
+Part B — Progressive Tutorial Artifact（Core / Common / Advanced）
+Part A — Quick Review（已经学会后使用）
 Part C — Personal Evidence
 ```
 
-Part B 不保存聊天流水账，也不机械复制一次次失败解释。它提炼本轮真正有效的教学路径，最低覆盖：
+Part B 不保存聊天流水账，也不机械复制一次次失败解释。它提炼本轮真正有效的教学路径，并按阅读层级渐进呈现：
 
 ```text
-原问题
-→ 为什么会这样
-→ 最小例子
-→ 分步骤过程
-→ 实际输入/输出
-→ 如何阅读代码
-→ 有用的错误或反例
-→ 与前后知识的关系
+Tutorial Entry：解决什么、只学什么、学完能做什么、暂时不学什么
+→ Core（约 5～10 分钟）：一个问题、一个小例子、紧邻结果、如何选择
+→ Stop Point：核心学会即可继续
+→ Common：日常高频变化，按需
+→ Advanced：边界、legacy、内部与深挖，以后再看
 ```
 
-缺少当前 Scope 的关键环节时，`tutorial_quality.status` 必须是 `incomplete`，不能为了模板完整伪造内容，也不能把 Concept 宣称为已完成 Tutorial。旧 Note 不会在迁移时自动扩写；只有下次真正学到相关 Scope 时才增量提升。
+教学代码块通常只服务当前一个认知点；完整代码默认只给 `prototype/` 路径和阅读顺序。缺少当前 Scope 的关键环节或可读入口时，`tutorial_quality.status` 必须是 `incomplete`，不能为了模板完整伪造内容，也不能把 Concept 宣称为已完成 Tutorial。旧 Note 不会在迁移时自动重排；只有重新 Explain / 重新学习当前 Concept 或用户明确 refresh 时才做内容保留式 Lazy Upgrade。
 
 ## Source 与 Runtime Grounding
 
@@ -155,12 +151,12 @@ Discovery 顺序是：用户显式路径 → 当前目录 `.learn/` → 最多 8
 ## 无损迁移
 
 ```text
-0.5-alpha / 0.6-alpha / 0.6.1-alpha / 0.6.2-alpha / 0.6.3-alpha
-                                 ↓
-                            0.6.4-alpha
+0.5-alpha / 0.6-alpha / 0.6.1-alpha / 0.6.2-alpha / 0.6.3-alpha / 0.6.4-alpha
+                                           ↓
+                                      0.6.4.1-alpha
 ```
 
-迁移先备份并做 revision 审计，再结构化升级且可重复执行。它不改写旧 Note、Overview、Prototype、Practice 或 Review，不联网，不猜 Source role，不伪造 Primer/Walkthrough/Tutorial，也不创建空 `LEARNING_PATH.md`。新字段先保持 `null` / `unverified`，下次相关学习时 Lazy Backfill。
+迁移先备份并做 revision 审计，再结构化升级且可重复执行。它不改写旧 Note、Overview、Prototype、Practice 或 Review，不联网，不猜 Source role，不伪造 Primer/Walkthrough/Tutorial，也不创建空 `LEARNING_PATH.md`。V0.6.4 的长 Note 保持原字节，不在 migration 中批量“优化”。
 
 ## 测试
 
@@ -172,12 +168,14 @@ python -B -m unittest discover -s tests -v
 - [TEST_PROTOCOL_V0.6.md](TEST_PROTOCOL_V0.6.md)：P1～P22 持久化、恢复、并发、时间与精确合并；
 - [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)：P23～P35 Source Grounding、portability 与 Git 审计；
 - [TEST_PROTOCOL_V0.6.4.md](TEST_PROTOCOL_V0.6.4.md)：P36～P50 自适应教学、Tutorial、路线、“继续”与 Runtime。
+- [TEST_PROTOCOL_V0.6.4.1.md](TEST_PROTOCOL_V0.6.4.1.md)：P51～P61 First Screen、Progressive Code、Reading Layers、Lazy Upgrade 与 Comparable/Comparator regression。
 
-自动化只能证明 schema、迁移、路径、Source status/roles、runtime fixture 与 Skill 契约等机械事实。教学是否好懂、Primer 是否合适、Tutorial 能否让真实学习者重新学会、Transfer 类比是否有帮助，以及“继续”是否自然，必须人工验收。
+自动化只能证明 schema、迁移、路径、Source status/roles、runtime fixture、代码分离与 Skill 契约等机械事实。教学是否好懂、是否有阅读动力、Core 是否能在约 5～10 分钟建立模型，以及用户是否愿意继续，必须人工验收。
 
 ## 设计资料
 
 - [Guided Learning Contract](shared/GUIDED_LEARNING.md)
+- [Progressive Concept Note Contract](shared/NOTE_SCHEMA.md)
 - [Learning Path Schema](shared/LEARNING_PATH_SCHEMA.md)
 - [Source Grounding Contract](shared/SOURCE_GROUNDING.md)
 - [Project Evolution](docs/PROJECT_EVOLUTION.md)
@@ -192,6 +190,6 @@ python -B -m unittest discover -s tests -v
 - PDF/document 可读性取决于环境，没有 OCR；
 - Runtime helper 当前只提供 Python import、compile 和最小文件运行；外部服务、凭据与网络仍可能阻塞；
 - 没有 UI、数据库、向量库、watcher、自动全库 refresh、云同步或 Git Learning Sync；
-- 机械测试通过不等于教学质量已经通过，alpha 仍需真实学习者长期使用验证。
+- 机械测试通过不等于 Tutorial 可读性或阅读动力已经通过，P51/P53/P55/P57/P61 仍需真实学习者验证。
 
-当前版本止于 **V0.6.4-alpha**。
+当前版本止于 **V0.6.4.1-alpha**，不自动开发 V0.6.5。
