@@ -350,6 +350,8 @@ class MigrationTests(unittest.TestCase):
             "created_at": REAL_OLD_TIME,
             "updated_at": REAL_OLD_TIME,
             "overview_path": None,
+            "learning_path_path": None,
+            "teaching_strategy": None,
             "survey": {},
             "concepts": [],
             "deferred_topics": [],
@@ -492,7 +494,7 @@ class MigrationTests(unittest.TestCase):
             moved = learn_root / "journals" / "legacy" / "python" / "STUDY-LOG.md"
             self.assertFalse(legacy.exists())
             self.assertEqual(moved.read_text(encoding="utf-8"), "legacy body\n")
-            backups = list((learn_root / "backups").glob("migration-to-0.6.3-*"))
+            backups = list((learn_root / "backups").glob("migration-to-0.6.4-*"))
             self.assertEqual(len(backups), 1)
             self.assertTrue((backups[0] / "topics" / "python" / "STUDY-LOG.md").is_file())
 
@@ -500,7 +502,7 @@ class MigrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(ld.command_migrate(args), 0)
             self.assertFalse(json.loads(output.getvalue())["changed"])
-            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.3-*"))), 1)
+            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.4-*"))), 1)
 
     def test_full_migration_is_valid_and_idempotent_for_all_supported_versions(self) -> None:
         for version in ("0.5-alpha", "0.6-alpha", "0.6.1-alpha", "0.6.2-alpha"):
@@ -528,6 +530,8 @@ class MigrationTests(unittest.TestCase):
                     self.assertEqual(ld.command_migrate(args), 0)
                 migrated = ld.load_json(state_path)
                 self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
+                self.assertIsNone(migrated["learning_path_path"])
+                self.assertIsNone(migrated["teaching_strategy"])
                 registry = ld.load_json(
                     learn_root / "topics" / "python" / "sources" / "registry.json"
                 )
@@ -607,6 +611,68 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(registry["sources"], [])
             self.assertEqual(ld.file_revision(note_path), note_revision)
             self.assertEqual(note_path.read_text(encoding="utf-8"), note_body)
+
+    def test_063_migration_is_lazy_and_preserves_source_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = self.make_current_package(Path(raw))
+            topic_root = learn_root / "topics" / "python"
+            state_path = topic_root / "state.json"
+            state = ld.load_json(state_path)
+            state["schema_version"] = "0.6.3-alpha"
+            state.pop("learning_path_path")
+            state.pop("teaching_strategy")
+            ld.write_json_atomic(state_path, state)
+
+            registry = {
+                "schema_version": "0.6.3-alpha",
+                "topic_id": "python",
+                "created_at": REAL_OLD_TIME,
+                "updated_at": REAL_OLD_TIME,
+                "sources": [],
+                "unknown_registry": "keep",
+            }
+            source_index = {
+                "schema_version": "0.6.3-alpha",
+                "index_version": 1,
+                "topic_id": "python",
+                "created_at": REAL_OLD_TIME,
+                "updated_at": REAL_OLD_TIME,
+                "sources": [],
+                "unknown_index": "keep",
+            }
+            ld.write_json_atomic(topic_root / "sources" / "registry.json", registry)
+            ld.write_json_atomic(topic_root / "sources" / "index.json", source_index)
+            index = ld.load_json(learn_root / "index.json")
+            index["schema_version"] = "0.6.3-alpha"
+            ld.write_json_atomic(learn_root / "index.json", index)
+
+            args = argparse.Namespace(
+                learn_root=str(learn_root), start=None, max_parent_levels=8
+            )
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ld.command_migrate(args), 0)
+
+            migrated = ld.load_json(state_path)
+            migrated_registry = ld.load_json(
+                topic_root / "sources" / "registry.json"
+            )
+            migrated_source_index = ld.load_json(
+                topic_root / "sources" / "index.json"
+            )
+            self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
+            self.assertIsNone(migrated["learning_path_path"])
+            self.assertIsNone(migrated["teaching_strategy"])
+            self.assertFalse((topic_root / "LEARNING_PATH.md").exists())
+            self.assertEqual(migrated_registry["schema_version"], ld.SCHEMA_VERSION)
+            self.assertEqual(migrated_registry["unknown_registry"], "keep")
+            self.assertEqual(migrated_source_index["schema_version"], ld.SCHEMA_VERSION)
+            self.assertEqual(migrated_source_index["unknown_index"], "keep")
+            self.assertEqual(ld.validate_all(learn_root)[0], [])
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(ld.command_migrate(args), 0)
+            self.assertFalse(json.loads(output.getvalue())["changed"])
 
     def test_validation_rejects_cross_registry_grounding_reference(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

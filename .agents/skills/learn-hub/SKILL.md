@@ -1,6 +1,6 @@
 ---
 name: learn-hub
-description: Discover and safely migrate a portable V0.6.3-alpha .learn package, show compact Topic and Source-grounding health, switch Topics, route due Reviews, lazily backfill a Learning Map, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
+description: Discover and safely migrate a portable V0.6.4-alpha .learn package, show compact Topic and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
 ---
 
 # Learn Hub
@@ -10,10 +10,12 @@ description: Discover and safely migrate a portable V0.6.3-alpha .learn package,
 开始前完整读取：
 
 - [共享原则](../../../shared/PRINCIPLES.md)
+- [Guided Learning Contract](../../../shared/GUIDED_LEARNING.md)
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
+- [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
 只有检测到旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
 
@@ -29,8 +31,8 @@ python shared/scripts/learning_data.py discover
 
 发现后：
 
-- 任一 state/index 为 `0.5-alpha`、`0.6-alpha`、`0.6.1-alpha`、`0.6.2-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
-- 已是 `0.6.3-alpha`：不重复迁移或刷新时间。
+- 任一 state/index 为 `0.5-alpha`～`0.6.3-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
+- 已是 `0.6.4-alpha`：不重复迁移或刷新时间。
 - index 缺真实 state 条目：调用乐观并发 `sync-index`，保留未知字段。
 - JSON 损坏、未来 schema 或 merge conflict：停止写入并精确报告，不猜测修复。
 
@@ -47,7 +49,7 @@ Sources: <当前 Topic registry 数量>；Needs Refresh: <unverified/needs_refre
 
 学习导航：
 继续学习
-→ <目标 Topic OVERVIEW.md> + next action
+→ <目标 Topic LEARNING_PATH.md> + next action
 
 复习到期知识
 → $learn-review due
@@ -63,7 +65,7 @@ Source health 只是轻量计数与路由：按 registry status 和 state `sourc
 
 Topic 列表按 active、最近访问、最近更新展示 `name/category/status/updated_at/last_accessed_at`；Topic 很多时只展示少量与总数。Hub 不复述知识正文。
 
-## Overview / Learning Map Lazy Backfill
+## Overview / Learning Path Lazy Backfill
 
 本轮实际恢复或激活的 Topic 已完成 Survey、但 `overview_path` 为空或文件不存在时，做一次证据化最小 Backfill：
 
@@ -74,14 +76,26 @@ Topic 列表按 active、最近访问、最近更新展示 `name/category/status
 
 这是一次基础设施维护，不改 Concept status、confidence、schedule 或 next action。已有 Overview 但没有 Learning Map 时，不在普通列表中批量补树；等该 Topic 实质学习或用户明确请求。
 
+本轮实际恢复的 Topic 已完成 Survey 但 `learning_path_path` 为空或文件不存在时，读取 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)，只使用 state、Overview、真实 Note / Prototype 路径和 Registry metadata 建立最小默认路线。不得从已消失的聊天、Topic 名称或旧 `seen` 状态编造已学 Tutorial；未生成的 Note 明确写“Tutorial 尚未生成”。写入成功后才设置固定 path。普通 Topic 列表不批量 Backfill。
+
 ## 恢复与 Topic 切换
 
-“继续上次学习”读取入口时的 `index.active_topic`，把它锁为本次 Hub 目标，再根据 `current_mode`、`pending_review`、`next_action` 路由：
+“继续”“继续上次学习”读取入口时的 `index.active_topic`，把它锁为本次 Hub 目标，再读取 `current_mode`、`pending_review`、`next_action` 与 `learning_path_path`：
+
+```text
+python shared/scripts/learning_data.py continue --learn-root <path-to-.learn>
+```
+
+用 helper 的结构化结果避免从聊天猜下一步；再按下列规则路由：
 
 - Survey 未完成 → `learn-start` 从未完成阶段恢复；
 - Practice 待提交 → `learn-practice` 使用真实 evidence 路径；
 - Review 待回答 → `learn-review` 重现同一题组；
-- `select` → 展示 state 指定的下一 Skill 与请求。
+- `select` + 推荐 lesson → 直接路由 `learn-explain` 的 concept / scope，不重新给 A/B/C/D 菜单；
+- `select` + Practice gate → 直接路由 `learn-practice`；
+- 其他明确 next action → 交给指定 Skill；只有 state 与 Path 存在真实必要分叉时才询问一个短选择。
+
+Hub 仍然不教学；“直接路由”表示把持久化 request 交给正确 Skill。到期 Review 可以提示，但不能强行覆盖用户明确的“继续学习”。用户点名别的 Concept、先 Practice 或只准备面试时按覆盖意图路由，并在对应 Skill 收尾时最小更新 Path。
 
 用户明确切换 Topic 时调用 `sync-index --activate <topic-id>`；该命令会对 index 做 revision 检查和重试，只更新“最近激活”与真实访问时间，不修改 Topic state `updated_at`。其他会话已经锁定的 session target 不受这次切换影响。
 
@@ -130,3 +144,4 @@ journals/<ISO-year>/W<ISO-week>.md
 - 不依赖聊天 ID、绝对持久路径或模型记忆；
 - 不自动创建 Daily、Topic 周报、数据库、Dashboard、服务或 watcher。
 - 不在普通 Hub 摘要中批量刷新 Sources、扫描全部 Notes 或自动改写 canonical knowledge。
+- 不因用户只说“继续”而重新询问平级菜单；有持久默认 lesson 时直接路由。

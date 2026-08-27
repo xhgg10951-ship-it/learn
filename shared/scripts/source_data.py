@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Source Registry helpers for V0.6.3-alpha .learn topics."""
+"""Deterministic Source Registry helpers for V0.6.4-alpha .learn topics."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import learning_data as ld
 
 
-SOURCE_SCHEMA_VERSION = "0.6.3-alpha"
+SOURCE_SCHEMA_VERSION = ld.SCHEMA_VERSION
 SOURCE_ID_PATTERN = re.compile(r"^S(?!0+$)([0-9]+)$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 SOURCE_TYPES = {
@@ -56,6 +56,7 @@ SOURCE_STATUSES = {
     "superseded",
     "unknown",
 }
+SOURCE_ROLES = {"evidence", "teaching"}
 MAX_OPTIMISTIC_RETRIES = 5
 SOURCE_INDEX_VERSION = 1
 INDEXABLE_LOCAL_TYPES = {"markdown", "text", "code"}
@@ -198,6 +199,20 @@ def normalize_tags(tags: list[str] | None) -> list[str]:
     return result
 
 
+def normalize_roles(roles: list[str] | None) -> list[str]:
+    if roles is None:
+        return ["evidence"]
+    result: list[str] = []
+    for role in roles:
+        if role not in SOURCE_ROLES:
+            raise ld.LearnDataError(f"Invalid Source role: {role!r}")
+        if role not in result:
+            result.append(role)
+    if not result:
+        raise ld.LearnDataError("Source roles must not be empty when provided")
+    return result
+
+
 def validate_source_record(
     learn_root: Path, source: Any, label: str
 ) -> tuple[list[str], list[str]]:
@@ -240,6 +255,16 @@ def validate_source_record(
         not isinstance(tag, str) or not tag.strip() for tag in tags
     ):
         errors.append(f"{label}: tags must be an array of non-empty strings")
+    roles = source.get("roles")
+    if roles is not None and (
+        not isinstance(roles, list)
+        or not roles
+        or any(role not in SOURCE_ROLES for role in roles)
+        or len(set(roles)) != len(roles)
+    ):
+        errors.append(
+            f"{label}: roles must be unique values from {sorted(SOURCE_ROLES)}"
+        )
     evidence = source.get("evidence", [])
     if not isinstance(evidence, list):
         errors.append(f"{label}: evidence must be an array")
@@ -886,13 +911,14 @@ def register_source(
     authority: str,
     url: str | None = None,
     relative_path: str | None = None,
-    status: str = "unknown",
+    status: str | None = None,
     checked: bool = False,
     content_hash: str | None = None,
     revision: str | None = None,
     version: str | None = None,
     language: str | None = None,
     tags: list[str] | None = None,
+    roles: list[str] | None = None,
 ) -> dict[str, Any]:
     require_topic(learn_root, topic_id)
     if not isinstance(title, str) or not title.strip():
@@ -901,8 +927,9 @@ def register_source(
         raise ld.LearnDataError(f"Invalid Source type: {source_type!r}")
     if authority not in SOURCE_AUTHORITIES:
         raise ld.LearnDataError(f"Invalid Source authority: {authority!r}")
-    if status not in SOURCE_STATUSES:
+    if status is not None and status not in SOURCE_STATUSES:
         raise ld.LearnDataError(f"Invalid Source status: {status!r}")
+    resolved_status = status if status is not None else ("current" if checked else "unknown")
     if content_hash is not None and not SHA256_PATTERN.fullmatch(content_hash):
         raise ld.LearnDataError("content_hash must be lowercase SHA-256")
     locator_source: dict[str, Any] = {}
@@ -946,10 +973,11 @@ def register_source(
                 "last_checked_at": ld.iso_now(moment) if checked else None,
                 "content_hash": content_hash,
                 "revision": revision,
-                "status": status,
+                "status": resolved_status,
                 "version": version,
                 "language": language,
                 "tags": normalize_tags(tags),
+                "roles": normalize_roles(roles),
             }
             sources.append(source)
         else:
@@ -959,9 +987,12 @@ def register_source(
                     "title": title.strip(),
                     "type": source_type,
                     "authority": authority,
-                    "status": status,
                 }
             )
+            if status is not None:
+                source["status"] = status
+            elif checked:
+                source["status"] = "current"
             optional_updates = {
                 "content_hash": content_hash,
                 "revision": revision,
@@ -973,6 +1004,8 @@ def register_source(
                     source[field] = value
             if tags is not None:
                 source["tags"] = normalize_tags(tags)
+            if roles is not None:
+                source["roles"] = normalize_roles(roles)
             if checked:
                 source["last_checked_at"] = ld.iso_now(moment)
             source.setdefault("last_checked_at", None)
@@ -1030,6 +1063,7 @@ def command_register(args: argparse.Namespace) -> int:
         version=args.version,
         language=args.language,
         tags=args.tag,
+        roles=args.role,
     )
     result.update(
         {
@@ -1179,13 +1213,19 @@ def build_parser() -> argparse.ArgumentParser:
     locator = register.add_mutually_exclusive_group(required=True)
     locator.add_argument("--url")
     locator.add_argument("--relative-path")
-    register.add_argument("--status", choices=sorted(SOURCE_STATUSES), default="unknown")
+    register.add_argument("--status", choices=sorted(SOURCE_STATUSES))
     register.add_argument("--checked", action="store_true")
     register.add_argument("--content-hash")
     register.add_argument("--revision")
     register.add_argument("--version")
     register.add_argument("--language")
     register.add_argument("--tag", action="append")
+    register.add_argument(
+        "--role",
+        action="append",
+        choices=sorted(SOURCE_ROLES),
+        help="Source purpose; repeat to mark both evidence and teaching",
+    )
     register.set_defaults(handler=command_register)
 
     validate = subparsers.add_parser("validate", help="Validate Topic Source Registries")

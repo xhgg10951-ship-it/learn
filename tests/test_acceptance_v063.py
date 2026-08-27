@@ -31,6 +31,8 @@ def make_topic(root: Path, topic_id: str = "python") -> Path:
         "created_at": FIXTURE_TIME,
         "updated_at": FIXTURE_TIME,
         "overview_path": None,
+        "learning_path_path": None,
+        "teaching_strategy": None,
         "survey": {},
         "concepts": [],
         "deferred_topics": [],
@@ -330,7 +332,7 @@ class V063AcceptanceTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("Outside verified sources", explain)
         self.assertIn("默认不写入 Part A/B", explain)
-        self.assertIn("通常 2～5 个", start)
+        self.assertIn("通常 1～3 个 Evidence Sources", start)
         self.assertIn("START 不是完整研究任务", start)
         self.assertLess(start.index("Source Verification"), start.index("Conceptual Preload"))
 

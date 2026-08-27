@@ -1,4 +1,4 @@
-# V0.6.3-alpha Topic Source Registry 协议
+# V0.6.4-alpha Topic Source Registry 协议
 
 ## 角色与位置
 
@@ -25,7 +25,7 @@ sources/
 
 ```json
 {
-  "schema_version": "0.6.3-alpha",
+  "schema_version": "0.6.4-alpha",
   "topic_id": "langgraph",
   "created_at": "2026-08-26T16:00:00+08:00",
   "updated_at": "2026-08-26T16:00:00+08:00",
@@ -43,7 +43,8 @@ sources/
       "status": "current",
       "version": null,
       "language": "en",
-      "tags": ["persistence"]
+      "tags": ["persistence"],
+      "roles": ["evidence", "teaching"]
     }
   ]
 }
@@ -65,6 +66,15 @@ sources/
 | `last_checked_at` | 实际核验时间或 `null`；注册不等于已读取 |
 | `content_hash` / `revision` | 都可为空；有值时代表当前实际获取或本地文件版本 |
 | `status` | Source 当前可用/变化状态 |
+
+可选 `roles` 只表达用途，不建立第二套 Registry：
+
+```text
+evidence  → 约束 API、版本、参数与事实正确性
+teaching  → 帮助选择教程顺序、类比与讲法
+```
+
+一个 Source 可以同时拥有两种 role。未带 roles 的 V0.6.3 Source 继续按原 Evidence 语义使用；迁移不猜测或批量补角色。新注册未显式给 role 时默认 `evidence`。
 
 ## 枚举
 
@@ -115,6 +125,8 @@ unknown
 
 `changed` 只表示 Source revision 发生变化；它不等于 Knowledge Changed。
 
+CLI 注册语义必须无歧义：`register --checked` 且未显式给 `--status` 时默认 `current`；未 checked 且未显式 status 时默认 `unknown`；显式 `--status changed` 等值始终优先。重复注册保留稳定 ID、`added_at` 与已有未覆盖 metadata。
+
 ## 稳定身份与去重
 
 同一 Source 的身份由 locator 决定，而不是 title、authority 或注册顺序：
@@ -148,7 +160,7 @@ URL 只允许 `http` / `https`。Registry 可以保存：
 外部绝对路径保存为运行时强依赖。推荐把需要随包搬迁的资料放入对应 Topic 的
 `sources/materials/` 或其他明确的 `.learn` 内路径。
 
-V0.6.3 只索引能以 UTF-8 读取的 Markdown、text 和 code。环境无法读取的 PDF /
+V0.6.4 只索引能以 UTF-8 读取的 Markdown、text 和 code。环境无法读取的 PDF /
 document 可以注册 metadata，但 status 必须是 `unknown` / `unavailable`，不得假装
 已经提取；本版不加入 OCR。
 
@@ -157,6 +169,7 @@ document 可以注册 metadata，但 status 必须是 `unknown` / `unavailable`�
 - `version`：来源明确声明的版本；不猜测。
 - `language`：稳定语言标签。
 - `tags`：少量稳定字符串。
+- `roles`：可选用途数组，只允许 `evidence / teaching`，去重且非空。
 - `evidence`：必要时保存短 anchor metadata，例如
   `{ "anchor": "...", "locator": "section-name" }`。不是网页全文缓存。
 
@@ -212,7 +225,7 @@ python shared/scripts/source_data.py validate ...
 
 ```json
 {
-  "schema_version": "0.6.3-alpha",
+  "schema_version": "0.6.4-alpha",
   "index_version": 1,
   "topic_id": "python",
   "created_at": "<helper time>",
@@ -243,4 +256,4 @@ python shared/scripts/source_data.py validate ...
 - 整个 index 删除后可由 registry + local files 重建，Source IDs 不变。
 
 关键词搜索只在当前 Topic、当前/changed/unknown 的可读 Source chunks 中执行，可用
-`--source S001` 进一步限定 Scope。V0.6.3 不引入 embedding 或向量数据库。
+`--source S001` 进一步限定 Scope。V0.6.4 不引入 embedding 或向量数据库。

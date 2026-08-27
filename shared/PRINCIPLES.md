@@ -59,7 +59,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - 主 Overview / Note 只保存当前 canonical knowledge；有维护价值的旧 Concept 知识才放入 `notes/_archive/<concept-id>/`，archive 不进入默认 Review。
 - `practice/` 与 `reviews/` 保留原始证据，Note 只保留压缩后的长期知识，state 只保留轻量路径索引。
 - `journals/<ISO-year>/Wxx.md` 是全局跨 Topic 周总结，只由用户触发或 Hub 推荐后生成；不默认创建 Daily 或 Topic 周报。
-- 所有持久路径相对 `.learn/`。Local Source 也必须位于 `.learn/` 内；只有用户显式路径、当前目录或有限父目录可用于发现，V0.6.3 不假设不存在的系统级 registry。
+- 所有持久路径相对 `.learn/`。Local Source 也必须位于 `.learn/` 内；只有用户显式路径、当前目录或有限父目录可用于发现，V0.6.4 不假设不存在的系统级 registry。
 - 一次 Skill 入口确定稳定的 `session target topic`；后续读写始终使用该 ID。`index.active_topic` 只表示最近激活 Topic，不能在执行中把另一会话的切换解释成当前目标切换。
 
 ## 速度护栏

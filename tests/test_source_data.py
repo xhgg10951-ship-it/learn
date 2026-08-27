@@ -66,6 +66,85 @@ def add_local_source(
 
 class SourceRegistryTests(unittest.TestCase):
 
+    def test_register_cli_checked_defaults_to_current(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            output = io.StringIO()
+            with redirect_stdout(output):
+                exit_code = sd.main(
+                    [
+                        "register",
+                        "--learn-root",
+                        str(learn_root),
+                        "--topic",
+                        "python",
+                        "--title",
+                        "Checked CLI source",
+                        "--type",
+                        "official_docs",
+                        "--authority",
+                        "official_docs",
+                        "--url",
+                        "https://example.com/cli-checked",
+                        "--checked",
+                    ]
+                )
+
+            self.assertEqual(exit_code, 0)
+            result = json.loads(output.getvalue())
+            self.assertEqual(result["source"]["status"], "current")
+            self.assertEqual(result["source"]["roles"], ["evidence"])
+
+    def test_checked_default_status_roles_and_repeat_registration(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            checked = sd.register_source(
+                learn_root,
+                "python",
+                title="Checked",
+                source_type="official_docs",
+                authority="official_docs",
+                url="https://example.com/checked",
+                checked=True,
+                roles=["evidence", "teaching", "evidence"],
+            )
+            unchecked = sd.register_source(
+                learn_root,
+                "python",
+                title="Unchecked",
+                source_type="technical_blog",
+                authority="high_quality_blog",
+                url="https://example.com/unchecked",
+            )
+            changed = sd.register_source(
+                learn_root,
+                "python",
+                title="Changed",
+                source_type="release_notes",
+                authority="official_release",
+                url="https://example.com/changed",
+                status="changed",
+                checked=True,
+            )
+            repeated = sd.register_source(
+                learn_root,
+                "python",
+                title="Checked renamed",
+                source_type="official_docs",
+                authority="official_docs",
+                url="https://example.com/checked#fragment",
+                checked=True,
+            )
+
+            self.assertEqual(checked["source"]["status"], "current")  # type: ignore[index]
+            self.assertEqual(checked["source"]["roles"], ["evidence", "teaching"])  # type: ignore[index]
+            self.assertEqual(unchecked["source"]["status"], "unknown")  # type: ignore[index]
+            self.assertEqual(unchecked["source"]["roles"], ["evidence"])  # type: ignore[index]
+            self.assertEqual(changed["source"]["status"], "changed")  # type: ignore[index]
+            self.assertEqual(
+                checked["source"]["source_id"], repeated["source"]["source_id"]  # type: ignore[index]
+            )
+
     def test_validation_requires_topic_registry(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             learn_root = make_package(Path(raw), "python")

@@ -1,4 +1,4 @@
-# V0.6.3-alpha Weekly Learning Journal 协议
+# V0.6.4-alpha Weekly Learning Journal 协议
 
 ## 角色与位置
 
@@ -24,7 +24,7 @@ Journal 回答：
 
 ## 默认 Weekly First
 
-V0.6.3 继续不默认创建 Daily Note，不创建 `YYYY-MM-DD.md`，也不在 Topic 根目录创建 `STUDY-LOG.md`、`WEEKLY-*.md`。Daily mode 留作以后用户明确请求时再设计；本版不新增 `learn-journal` Skill。
+V0.6.4 继续不默认创建 Daily Note，不创建 `YYYY-MM-DD.md`，也不在 Topic 根目录创建 `STUDY-LOG.md`、`WEEKLY-*.md`。Daily mode 留作以后用户明确请求时再设计；本版不新增 `learn-journal` Skill。
 
 Weekly 只由 `learn-hub` 聚合，触发方式：
 

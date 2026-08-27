@@ -1,4 +1,4 @@
-# V0.6.3-alpha Source Grounding Contract
+# V0.6.4-alpha Source Grounding Contract
 
 本协议定义五个学习 Skill 共用的证据边界。它只增加 Source Grounding，
 不改变 Survey First、Explain / Practice opt-in、Review 独立和
@@ -33,6 +33,8 @@ Sources 与 Notes 是两个生命周期不同的数据层：
   知识写入 canonical Part A / Part B。
 - Source index 是可删除重建的检索缓存，不是事实源；registry 和 Note 才是
   durable data。
+
+V0.6.4 在同一个 Registry 中增加可选 Source 用途：Evidence Source 约束事实，Teaching Source 帮助组织讲法。权威 API Reference 可能最准确但不适合第一次学习；官方 Tutorial 可能更适合教学。Teaching Source 不得覆盖 Evidence Source 的 API / 版本事实；冲突继续按本 Contract 处理。一个 Scope 通常使用 1～3 个 Evidence Sources 与 0～2 个 Teaching Sources，不为“更 Guided”批量搜索博客。
 
 ## Rule 1 — Retrieve Before Claim
 
@@ -141,7 +143,7 @@ claim。写 Note 的 Skill 仍必须人工执行支持性判断，并保留来�
 ## Local Sources 与可搬迁边界
 
 用户提供的 Markdown、文本、代码或环境原生能读取的文档可以用相对 `.learn`
-路径注册并建立轻量索引。V0.6.3 不加入 OCR；无法读取时如实记录 status。
+路径注册并建立轻量索引。V0.6.4 不加入 OCR；无法读取时如实记录 status。
 
 - 不把项目外绝对路径保存为可搬迁强依赖。
 - `relative_path` 必须留在 `.learn` 内。

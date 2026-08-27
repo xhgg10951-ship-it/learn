@@ -1,4 +1,4 @@
-# V0.6.3-alpha Topic Living Overview 协议
+# V0.6.4-alpha Topic Living Overview 协议
 
 ## 角色与位置
 
@@ -68,7 +68,7 @@ OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`
 
 ## 知识树 / Learning Map
 
-知识树是 V0.6.3 延续的导航能力，不是第二套课程正文，也不是复杂知识图谱。它必须让用户打开 Overview 后立即看清“基础 → 进阶 → 工程/高级”的顺序，以及某个 Concept 在哪一层。
+知识树是 V0.6.4 延续的导航能力，不是第二套课程正文，也不是复杂知识图谱。它必须让用户打开 Overview 后立即看清“基础 → 进阶 → 工程/高级”的顺序，以及某个 Concept 在哪一层。
 
 ### 文本 fallback 是必需的
 
@@ -108,7 +108,8 @@ Mermaid 不得成为唯一可读版本。若文本与 Mermaid 发生冲突，优
 | state 事实 | 展示符号 |
 |---|---|
 | `learning_status: strong` | ✅ 已稳定 |
-| `seen / working` | 🟡 学过 / working |
+| `exposure: seen` 且没有 Explain evidence | 🗺 仅在 Survey 中见过，尚未正式学习 |
+| `learning_status: working` | 🟡 正在学习 / 基本理解 |
 | `priority: high` | 🔥 当前高价值（可与学习状态并列） |
 | `learning_status: weak` 或 weak area | ⚠️ 薄弱 |
 | `priority: defer` / `learning_status: deferred` | ⏸ Deferred |

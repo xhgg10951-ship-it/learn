@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic helpers for the V0.6.3-alpha portable .learn data package.
+"""Deterministic helpers for the V0.6.4-alpha portable .learn data package.
 
 The script handles discovery, safe migration, optimistic JSON commits,
 section-aware Markdown merges, Topic index synchronization, real-time values,
@@ -25,19 +25,33 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = "0.6.3-alpha"
+SCHEMA_VERSION = "0.6.4-alpha"
 LEGACY_VERSION = "0.5-alpha"
 PREVIOUS_VERSION = "0.6-alpha"
 PATCH_PREVIOUS_VERSION = "0.6.1-alpha"
 SOURCE_PREVIOUS_VERSION = "0.6.2-alpha"
+GUIDANCE_PREVIOUS_VERSION = "0.6.3-alpha"
 MIGRATABLE_VERSIONS = {
     LEGACY_VERSION,
     PREVIOUS_VERSION,
     PATCH_PREVIOUS_VERSION,
     SOURCE_PREVIOUS_VERSION,
+    GUIDANCE_PREVIOUS_VERSION,
 }
 SOURCE_GROUNDING_STATUSES = {"verified", "unverified", "needs_refresh", "conflicted"}
 SOURCE_FRESHNESS_STATUSES = {"verified", "not_verified", "not_applicable"}
+TEACHING_MODES = {"novice", "transfer", "fast"}
+PREREQUISITE_DISTANCES = {"small", "medium", "large"}
+TEACHING_SCOPE_KINDS = {"survey", "concept"}
+GUIDANCE_STATUSES = {"not_started", "done", "not_applicable", "blocked"}
+RUNTIME_VERIFICATION_STATUSES = {
+    "not_started",
+    "passed",
+    "failed",
+    "unavailable",
+    "not_applicable",
+}
+TUTORIAL_QUALITY_STATUSES = {"incomplete", "complete"}
 INTERVALS = (1, 3, 7, 14, 30, 60)
 MAX_DUE_BATCH = 7
 MAX_OPTIMISTIC_RETRIES = 5
@@ -397,6 +411,10 @@ def normalize_portable_path(value: Any, learn_root: Path) -> Any:
 
 def canonical_overview_path(slug: str) -> str:
     return f"topics/{slug}/OVERVIEW.md"
+
+
+def canonical_learning_path(slug: str) -> str:
+    return f"topics/{slug}/LEARNING_PATH.md"
 
 
 def canonical_source_registry_path(slug: str) -> str:
@@ -1137,6 +1155,13 @@ def migrate_state(
     overview_relative = canonical_overview_path(slug)
     overview_file = learn_root / Path(overview_relative.replace("/", os.sep))
     state["overview_path"] = overview_relative if overview_file.is_file() else None
+    if "learning_path_path" not in state:
+        state["learning_path_path"] = None
+    elif state.get("learning_path_path") is not None:
+        state["learning_path_path"] = normalize_portable_path(
+            state.get("learning_path_path"), learn_root
+        )
+    state.setdefault("teaching_strategy", None)
     state["updated_at"] = iso_now(migration_moment)
     return state, True
 
@@ -1264,7 +1289,7 @@ def finalize_index_timestamp(
 
 
 def unique_backup_dir(learn_root: Path, moment: datetime) -> Path:
-    stem = f"migration-to-0.6.3-{moment.strftime('%Y%m%d-%H%M%S%z')}"
+    stem = f"migration-to-0.6.4-{moment.strftime('%Y%m%d-%H%M%S%z')}"
     candidate = learn_root / "backups" / stem
     counter = 2
     while candidate.exists():
@@ -1572,6 +1597,9 @@ def command_migrate(args: argparse.Namespace) -> int:
         for path in legacy_journals
     ]
     missing_registries: list[tuple[Path, str]] = []
+    source_artifacts: list[
+        tuple[Path, dict[str, Any], dict[str, Any], str | None, str]
+    ] = []
     for state_path, state in migrated:
         topic_id = str(state.get("slug"))
         registry_path = learn_root / Path(
@@ -1579,8 +1607,57 @@ def command_migrate(args: argparse.Namespace) -> int:
         )
         if not registry_path.exists():
             missing_registries.append((registry_path, topic_id))
+        else:
+            registry = require_object(load_json(registry_path), str(registry_path))
+            registry_version = registry.get("schema_version")
+            if registry_version != SCHEMA_VERSION:
+                if registry_version not in MIGRATABLE_VERSIONS:
+                    raise LearnDataError(
+                        f"Unsupported Source Registry schema_version {registry_version!r} "
+                        f"in {registry_path}"
+                    )
+                candidate_registry = copy.deepcopy(registry)
+                candidate_registry["schema_version"] = SCHEMA_VERSION
+                source_artifacts.append(
+                    (
+                        registry_path,
+                        registry,
+                        candidate_registry,
+                        file_revision(registry_path),
+                        "registry",
+                    )
+                )
+        source_index_path = state_path.parent / "sources" / "index.json"
+        if source_index_path.is_file():
+            source_index = require_object(
+                load_json(source_index_path), str(source_index_path)
+            )
+            source_index_version = source_index.get("schema_version")
+            if source_index_version != SCHEMA_VERSION:
+                if source_index_version not in MIGRATABLE_VERSIONS:
+                    raise LearnDataError(
+                        f"Unsupported Source Index schema_version {source_index_version!r} "
+                        f"in {source_index_path}"
+                    )
+                candidate_source_index = copy.deepcopy(source_index)
+                candidate_source_index["schema_version"] = SCHEMA_VERSION
+                source_artifacts.append(
+                    (
+                        source_index_path,
+                        source_index,
+                        candidate_source_index,
+                        file_revision(source_index_path),
+                        "index",
+                    )
+                )
 
-    if not changed_state_paths and not index_changed and not legacy_moves and not missing_registries:
+    if (
+        not changed_state_paths
+        and not index_changed
+        and not legacy_moves
+        and not missing_registries
+        and not source_artifacts
+    ):
         emit(
             {
                 "changed": False,
@@ -1589,6 +1666,7 @@ def command_migrate(args: argparse.Namespace) -> int:
                 "backup": None,
                 "migrated_topics": [],
                 "initialized_source_registries": [],
+                "upgraded_source_artifacts": [],
                 "archived_legacy_journals": [],
             }
         )
@@ -1611,6 +1689,11 @@ def command_migrate(args: argparse.Namespace) -> int:
             raise RevisionConflict(
                 f"Source Registry appeared during migration: {registry_path}; re-run migrate"
             )
+    for artifact_path, _, _, revision, _ in source_artifacts:
+        if file_revision(artifact_path) != revision:
+            raise RevisionConflict(
+                f"Source artifact {artifact_path} changed during migration; re-run migrate"
+            )
 
     source_versions = {
         str(state.get("schema_version"))
@@ -1623,6 +1706,10 @@ def command_migrate(args: argparse.Namespace) -> int:
         source_versions.add("legacy-topic-journal-layout")
     if missing_registries:
         source_versions.add("missing-source-registry")
+    source_versions.update(
+        str(original.get("schema_version"))
+        for _, original, _, _, _ in source_artifacts
+    )
 
     backup_root = create_backup(
         learn_root,
@@ -1630,7 +1717,9 @@ def command_migrate(args: argparse.Namespace) -> int:
         include_index=existing_index is not None,
         moment=moment,
         from_schemas=source_versions,
-        extra_paths=legacy_journals,
+        extra_paths=legacy_journals + [
+            path for path, _, _, _, _ in source_artifacts
+        ],
     )
     changed_set = set(changed_state_paths)
     for state_path, state in migrated:
@@ -1646,6 +1735,16 @@ def command_migrate(args: argparse.Namespace) -> int:
             registry_path,
             empty_source_registry(topic_id, moment),
             expected_revision=None,
+        )
+    upgraded_source_artifacts: list[str] = []
+    for artifact_path, _, candidate, revision, _ in source_artifacts:
+        write_json_atomic(
+            artifact_path,
+            candidate,
+            expected_revision=revision,
+        )
+        upgraded_source_artifacts.append(
+            artifact_path.relative_to(learn_root).as_posix()
         )
     if index_changed:
         write_json_atomic(
@@ -1690,6 +1789,7 @@ def command_migrate(args: argparse.Namespace) -> int:
                 path.relative_to(learn_root).as_posix()
                 for path, _ in missing_registries
             ],
+            "upgraded_source_artifacts": upgraded_source_artifacts,
             "archived_legacy_journals": moved_legacy,
             "warnings": warnings,
         }
@@ -1867,6 +1967,61 @@ def command_due(args: argparse.Namespace) -> int:
     return 0
 
 
+def continue_route(learn_root: Path, topic_id: str | None = None) -> dict[str, Any]:
+    index_path = learn_root / "index.json"
+    index = require_object(load_json(index_path), str(index_path))
+    if index.get("schema_version") != SCHEMA_VERSION:
+        raise LearnDataError("Run migration before resolving the next learning action")
+    resolved_topic = topic_id or index.get("active_topic")
+    if not isinstance(resolved_topic, str) or not SLUG_PATTERN.fullmatch(
+        resolved_topic
+    ):
+        raise LearnDataError("No active or explicit Topic is available to continue")
+    entries = index_topic_lookup(index)
+    entry = entries.get(resolved_topic)
+    if entry is None:
+        raise LearnDataError(f"Topic is not registered in index: {resolved_topic}")
+    relative_topic = entry.get("relative_path")
+    if not is_relative_safe_path(learn_root, relative_topic):
+        raise LearnDataError(f"Unsafe Topic relative_path: {relative_topic!r}")
+    state_path = (
+        learn_root / Path(str(relative_topic).replace("/", os.sep)) / "state.json"
+    )
+    state = require_object(load_json(state_path), str(state_path))
+    if state.get("schema_version") != SCHEMA_VERSION:
+        raise LearnDataError(f"Run migration before continuing Topic {resolved_topic}")
+    learning_path_path = state.get("learning_path_path")
+    if learning_path_path is not None:
+        if learning_path_path != canonical_learning_path(resolved_topic):
+            raise LearnDataError(
+                f"Unexpected learning_path_path for {resolved_topic}: "
+                f"{learning_path_path!r}"
+            )
+        target = resolve_learn_relative(learn_root, learning_path_path, ".md")
+        if not target.is_file():
+            raise LearnDataError(
+                f"Learning Path is registered but missing: {learning_path_path}"
+            )
+    return {
+        "topic_id": resolved_topic,
+        "topic": state.get("topic"),
+        "current_mode": state.get("current_mode"),
+        "learning_path_path": learning_path_path,
+        "next_action": copy.deepcopy(state.get("next_action")),
+        "pending_review": copy.deepcopy(state.get("pending_review")),
+    }
+
+
+def command_continue(args: argparse.Namespace) -> int:
+    learn_root, method = discover_learn_root(
+        args.learn_root, args.start, args.max_parent_levels
+    )
+    result = continue_route(learn_root, args.topic)
+    result.update({"learn_root": str(learn_root), "discovery": method})
+    emit(result)
+    return 0
+
+
 def validate_source_registry_summary(
     learn_root: Path, topic_id: str
 ) -> tuple[list[str], list[str], set[str]]:
@@ -1960,6 +2115,22 @@ def validate_state(
             if survey_complete:
                 warnings.append(f"{label}: completed Survey is eligible for Overview lazy backfill")
 
+    learning_path_path = state.get("learning_path_path")
+    expected_learning_path = canonical_learning_path(slug) if isinstance(slug, str) else None
+    if "learning_path_path" not in state:
+        errors.append(f"{label}: learning_path_path must be present (string or null)")
+    elif learning_path_path is not None:
+        if not is_relative_safe_path(learn_root, learning_path_path):
+            errors.append(f"{label}: unsafe learning_path_path")
+        elif learning_path_path != expected_learning_path:
+            errors.append(
+                f"{label}: learning_path_path must be {expected_learning_path}"
+            )
+        elif not (
+            learn_root / Path(learning_path_path.replace("/", os.sep))
+        ).is_file():
+            errors.append(f"{label}: learning_path_path does not exist")
+
     raw_concepts = state.get("concepts", [])
     if not isinstance(raw_concepts, list):
         errors.append(f"{label}: concepts must be an array")
@@ -2032,6 +2203,30 @@ def validate_state(
                     f"{concept_label}: source_grounding.last_verified_at must be null or an "
                     "ISO timestamp with timezone"
                 )
+        tutorial_quality = raw_concept.get("tutorial_quality")
+        if tutorial_quality is not None:
+            if not isinstance(tutorial_quality, dict):
+                errors.append(f"{concept_label}: tutorial_quality must be an object")
+            else:
+                tutorial_status = tutorial_quality.get("status")
+                if tutorial_status not in TUTORIAL_QUALITY_STATUSES:
+                    errors.append(
+                        f"{concept_label}: tutorial_quality.status must use "
+                        f"{sorted(TUTORIAL_QUALITY_STATUSES)}"
+                    )
+                tutorial_checked_at = tutorial_quality.get("checked_at")
+                if parse_timestamp(tutorial_checked_at) is None:
+                    errors.append(
+                        f"{concept_label}: tutorial_quality.checked_at must be an ISO "
+                        "timestamp with timezone"
+                    )
+                missing = tutorial_quality.get("missing", [])
+                if not isinstance(missing, list) or any(
+                    not isinstance(item, str) or not item.strip() for item in missing
+                ):
+                    errors.append(
+                        f"{concept_label}: tutorial_quality.missing must be strings"
+                    )
         note_path = raw_concept.get("note_path")
         if note_path is not None:
             if path_is_in_archive(note_path):
@@ -2109,6 +2304,42 @@ def validate_state(
                     errors.append(
                         f"{label}: survey.source_verification references missing current Topic "
                         f"Sources {missing_sources}"
+                    )
+        for guidance_field in (
+            "prerequisite_assessment_status",
+            "primer_status",
+            "guided_walkthrough_status",
+        ):
+            guidance_value = survey.get(guidance_field)
+            if guidance_value is not None and guidance_value not in GUIDANCE_STATUSES:
+                errors.append(
+                    f"{label}: survey.{guidance_field} must use "
+                    f"{sorted(GUIDANCE_STATUSES)}"
+                )
+        runtime = survey.get("runtime_verification")
+        if runtime is not None:
+            if not isinstance(runtime, dict):
+                errors.append(f"{label}: survey.runtime_verification must be an object")
+            else:
+                runtime_status = runtime.get("status")
+                if runtime_status not in RUNTIME_VERIFICATION_STATUSES:
+                    errors.append(
+                        f"{label}: survey.runtime_verification.status must use "
+                        f"{sorted(RUNTIME_VERIFICATION_STATUSES)}"
+                    )
+                runtime_checked_at = runtime.get("checked_at")
+                if runtime_status in {"passed", "failed", "unavailable"}:
+                    if parse_timestamp(runtime_checked_at) is None:
+                        errors.append(
+                            f"{label}: runtime status {runtime_status} needs checked_at "
+                            "with timezone"
+                        )
+                elif runtime_checked_at is not None and parse_timestamp(
+                    runtime_checked_at
+                ) is None:
+                    errors.append(
+                        f"{label}: survey.runtime_verification.checked_at must be null "
+                        "or an ISO timestamp with timezone"
                     )
 
     for record_field in ("practice_records", "review_records"):
@@ -2192,6 +2423,52 @@ def validate_state(
                     f"{label}: completed_deep_dives[{position}].completed_at must be an "
                     "ISO timestamp with timezone"
                 )
+    teaching = state.get("teaching_strategy")
+    if teaching is not None:
+        if not isinstance(teaching, dict):
+            errors.append(f"{label}: teaching_strategy must be an object or null")
+        else:
+            if teaching.get("mode") not in TEACHING_MODES:
+                errors.append(
+                    f"{label}: teaching_strategy.mode must use {sorted(TEACHING_MODES)}"
+                )
+            if teaching.get("prerequisite_distance") not in PREREQUISITE_DISTANCES:
+                errors.append(
+                    f"{label}: teaching_strategy.prerequisite_distance must use "
+                    f"{sorted(PREREQUISITE_DISTANCES)}"
+                )
+            basis = teaching.get("basis")
+            if not isinstance(basis, list) or any(
+                not isinstance(item, str) or not item.strip() for item in basis
+            ):
+                errors.append(
+                    f"{label}: teaching_strategy.basis must be an array of non-empty strings"
+                )
+            transfer_from = teaching.get("transfer_from", [])
+            if not isinstance(transfer_from, list) or any(
+                not isinstance(item, str) or not item.strip()
+                for item in transfer_from
+            ):
+                errors.append(
+                    f"{label}: teaching_strategy.transfer_from must be strings"
+                )
+            if parse_timestamp(teaching.get("assessed_at")) is None:
+                errors.append(
+                    f"{label}: teaching_strategy.assessed_at must be an ISO timestamp "
+                    "with timezone"
+                )
+            scope = teaching.get("scope")
+            if not isinstance(scope, dict) or scope.get("kind") not in TEACHING_SCOPE_KINDS:
+                errors.append(
+                    f"{label}: teaching_strategy.scope.kind must use "
+                    f"{sorted(TEACHING_SCOPE_KINDS)}"
+                )
+            elif scope.get("kind") == "concept":
+                if scope.get("concept_id") not in concept_ids:
+                    errors.append(
+                        f"{label}: teaching_strategy scope references missing concept "
+                        f"{scope.get('concept_id')}"
+                    )
     return errors, warnings
 
 
@@ -2363,7 +2640,7 @@ def build_parser() -> argparse.ArgumentParser:
     merge_markdown_parser.set_defaults(handler=command_merge_markdown)
 
     migrate_parser = subparsers.add_parser(
-        "migrate", help="Safely migrate 0.5/0.6/0.6.1/0.6.2 data to 0.6.3"
+        "migrate", help="Safely migrate 0.5 through 0.6.3 data to 0.6.4"
     )
     add_discovery_arguments(migrate_parser)
     migrate_parser.set_defaults(handler=command_migrate)
@@ -2388,6 +2665,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar=f"1..{MAX_DUE_BATCH}",
     )
     due_parser.set_defaults(handler=command_due)
+
+    continue_parser = subparsers.add_parser(
+        "continue", help="Resolve the persisted next learning action without guessing"
+    )
+    add_discovery_arguments(continue_parser)
+    continue_parser.add_argument("--topic", help="Explicit Topic id; defaults to active")
+    continue_parser.set_defaults(handler=command_continue)
 
     validate_parser = subparsers.add_parser(
         "validate", help="Validate index, Topic states, references, and schedules"
