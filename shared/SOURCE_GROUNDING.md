@@ -1,4 +1,4 @@
-# V0.6.4-alpha Source Grounding Contract
+# V0.6.4.1-alpha Source Grounding Contract
 
 本协议定义五个学习 Skill 共用的证据边界。它只增加 Source Grounding，
 不改变 Survey First、Explain / Practice opt-in、Review 独立和
@@ -34,7 +34,7 @@ Sources 与 Notes 是两个生命周期不同的数据层：
 - Source index 是可删除重建的检索缓存，不是事实源；registry 和 Note 才是
   durable data。
 
-V0.6.4 在同一个 Registry 中增加可选 Source 用途：Evidence Source 约束事实，Teaching Source 帮助组织讲法。权威 API Reference 可能最准确但不适合第一次学习；官方 Tutorial 可能更适合教学。Teaching Source 不得覆盖 Evidence Source 的 API / 版本事实；冲突继续按本 Contract 处理。一个 Scope 通常使用 1～3 个 Evidence Sources 与 0～2 个 Teaching Sources，不为“更 Guided”批量搜索博客。
+V0.6.4 在同一个 Registry 中增加可选 Source 用途：Evidence Source 约束事实，Teaching Source 帮助组织讲法。V0.6.4.1 要求 Teaching Source 真正影响概念先后、最小示例、渐进变化和 Deferred 边界，而不只是登记 role；只吸收 pedagogy / ordering / example strategy，不复制第三方教程正文。Teaching Source 不得覆盖 Evidence Source 的 API / 版本事实；冲突继续按本 Contract 处理。一个 Scope 通常使用 1～3 个 Evidence Sources 与 0～2 个 Teaching Sources，不为“更 Guided”批量搜索博客。
 
 ## Rule 1 — Retrieve Before Claim
 

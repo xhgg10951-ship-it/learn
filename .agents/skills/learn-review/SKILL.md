@@ -1,6 +1,6 @@
 ---
 name: learn-review
-description: Run manual, Topic, interview, or due Review against grounded V0.6.4-alpha current Notes and real evidence, preserving raw responses and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
+description: Run manual, Topic, interview, or due Review against grounded V0.6.4.1-alpha current Notes and real evidence, preserving raw responses and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
 ---
 
 # Learn Review
@@ -17,7 +17,7 @@ description: Run manual, Topic, interview, or due Review against grounded V0.6.4
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`0.6.3-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`～`V0.6.4-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 范围与稳定目标
 
@@ -137,11 +137,11 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 - weak areas、keyed review record、清空对应 pending、具体 next action；
 - evidence 的 `completed_at` 与 state 所有时间使用 `$learn_time` token。
 
-完整题目、原答和逐题结果留在 reviews。完整读取主 Note，只用 `merge-markdown` 把新暴露的真实误解与纠正写入 Part C；必要时更新 Part A 的高频错误。普通 Review 不重写 Part B。目标 Section 冲突时停止并保留旧内容。
+完整题目、原答和逐题结果留在 reviews。完整读取主 Note，只用 `merge-markdown` 把新暴露的真实误解与纠正写入 Part C；不写“本次复习了 X / 用户回答了 Y”一类 Session Summary。必要时更新 Part A 的高频错误。普通 Review 不重写 Part B。目标 Section 冲突时停止并保留旧内容。
 
 如果 Concept 变 weak，结束建议：
 
-> 先重新阅读该 Note 的 Part B — Detailed Learning，再选择 Practice。
+> 先从该 Note 的 Tutorial Entry / Core 重新学习，读到 Stop Point，再选择 Practice；Common / Advanced 不必先读完。
 
 只建议，不自动启动。普通 Review 不为状态小波动重写 Overview；Learning Map 下次实质变化时从 state 刷新。
 

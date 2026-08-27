@@ -1,6 +1,6 @@
 ---
 name: learn-practice
-description: Create and verify an opt-in hands-on exercise against one stable V0.6.4-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
+description: Create and verify an opt-in hands-on exercise against one stable V0.6.4.1-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
 ---
 
 # Learn Practice
@@ -16,7 +16,7 @@ description: Create and verify an opt-in hands-on exercise against one stable V0
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`0.6.3-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树/路线链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md) 与 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)。
+检测到 `0.5-alpha`～`V0.6.4-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树/路线链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md) 与 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -87,7 +87,7 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 完整 evidence 留在 practice 目录。完整读取主 Note，并用 `inspect-markdown` / `merge-markdown` 只更新真实相关内容：
 
 - Part A：必要的实际使用结论或高频错误；
-- Part C：我的重要误解、实际踩坑、Practice Evidence、相关代码与相对路径；
+- Part C：只写真实个人误解、实际踩坑、Practice 错误/纠正、相关代码与相对路径；不写普通学习过程或 Session Summary；
 - Part B：只有本练习形成了可复用的教学步骤、真实输出解释或普遍性错误/反例时才最小补充，普通 typo 不让 Tutorial 膨胀。
 
 若更新 Part A/B 中的可核验 API claim，同时更新 `[Sxxx]` 与 `## Sources` 支持关系并运行 `source_data.py verify`。只写 Part C 的个人运行证据不强制新增 Source citation。

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic helpers for the V0.6.4-alpha portable .learn data package.
+"""Deterministic helpers for the V0.6.4.1-alpha portable .learn data package.
 
 The script handles discovery, safe migration, optimistic JSON commits,
 section-aware Markdown merges, Topic index synchronization, real-time values,
@@ -25,18 +25,20 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = "0.6.4-alpha"
+SCHEMA_VERSION = "0.6.4.1-alpha"
 LEGACY_VERSION = "0.5-alpha"
 PREVIOUS_VERSION = "0.6-alpha"
 PATCH_PREVIOUS_VERSION = "0.6.1-alpha"
 SOURCE_PREVIOUS_VERSION = "0.6.2-alpha"
 GUIDANCE_PREVIOUS_VERSION = "0.6.3-alpha"
+TUTORIAL_PREVIOUS_VERSION = "0.6.4-alpha"
 MIGRATABLE_VERSIONS = {
     LEGACY_VERSION,
     PREVIOUS_VERSION,
     PATCH_PREVIOUS_VERSION,
     SOURCE_PREVIOUS_VERSION,
     GUIDANCE_PREVIOUS_VERSION,
+    TUTORIAL_PREVIOUS_VERSION,
 }
 SOURCE_GROUNDING_STATUSES = {"verified", "unverified", "needs_refresh", "conflicted"}
 SOURCE_FRESHNESS_STATUSES = {"verified", "not_verified", "not_applicable"}
@@ -1289,7 +1291,7 @@ def finalize_index_timestamp(
 
 
 def unique_backup_dir(learn_root: Path, moment: datetime) -> Path:
-    stem = f"migration-to-0.6.4-{moment.strftime('%Y%m%d-%H%M%S%z')}"
+    stem = f"migration-to-0.6.4.1-{moment.strftime('%Y%m%d-%H%M%S%z')}"
     candidate = learn_root / "backups" / stem
     counter = 2
     while candidate.exists():

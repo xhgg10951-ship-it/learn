@@ -1,4 +1,4 @@
-# V0.6.4-alpha Topic Learning Path 协议
+# V0.6.4.1-alpha Topic Learning Path 协议
 
 ## 角色与位置
 
@@ -40,17 +40,17 @@ state.json        → 权威 next action、学习状态与调度
 同时查看：
 prototype/<file>:<start>-<end>
 
-你应该理解：
+本课 Core 目标：
 1. ...
 
 暂时不用深入：
 - ...
 
-完成后：
+读到这里即可继续：
 → <Next Concept>
 ```
 
-Note 尚未实际生成时不创建空 Note，也不写死链；写成“Tutorial 尚未生成；回复‘继续’进入本课”。Prototype 定位必须指向实际文件，并尽量使用稳定的小范围行号或结构名。
+Note 尚未实际生成时不创建空 Note，也不写死链；写成“Tutorial 尚未生成；回复‘继续’进入本课”。Prototype 定位必须指向实际文件，并尽量使用稳定的小范围行号或结构名。Learning Path 不承载 Common / Advanced 教学细节；它只告诉用户下一课、Core 目标、看哪个 Note、Prototype 先看哪里、暂时忽略什么和 Stop Point。
 
 ## 路线选择
 
@@ -96,4 +96,3 @@ Path 不能反向覆盖 state。二者暂时不一致时以 state 的机器 next
 ## Lazy Migration
 
 0.5～0.6.3 迁移只增加 `learning_path_path: null`（字段缺失时），不生成文件，不扩写旧 Note，也不从旧 state 猜整套 Tutorial。用户下一次实际进入 Topic 时，才基于当前 state、Overview、真实 Notes、Prototype 与 Sources 创建最小路线。
-

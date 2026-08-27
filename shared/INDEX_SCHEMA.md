@@ -1,4 +1,4 @@
-# V0.6.4-alpha 全局 Topic 索引协议
+# V0.6.4.1-alpha 全局 Topic 索引协议
 
 ## 角色与边界
 
@@ -33,7 +33,7 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 
 ```json
 {
-  "schema_version": "0.6.4-alpha",
+  "schema_version": "0.6.4.1-alpha",
   "active_topic": "langgraph",
   "created_at": "2026-08-25T10:00:00+08:00",
   "updated_at": "2026-08-25T14:30:00+08:00",

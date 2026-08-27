@@ -1,4 +1,4 @@
-# V0.6.4-alpha Persistent Concept Note 协议
+# V0.6.4.1-alpha Persistent Concept Note 协议
 
 ## 角色与位置
 
@@ -14,11 +14,25 @@
 
 ```text
 Part A — Quick Review       → 已经学会后，约 3 分钟恢复核心模型
-Part B — Detailed Learning  → Tutorial Artifact；忘记较多后仅靠文档重新学懂
+Part B — Detailed Learning  → Progressive Tutorial Artifact；忘记较多后从 Core 渐进重学
 Part C — Personal Evidence  → 回看自己的误解、踩坑与实践证据
 ```
 
 它不是第二份进度事实源，不得维护权威的 `learning_status`、`confidence`、`next_action` 或 `next_review_on`；这些机器状态只在 `state.json`。
+
+Part A / B / C 是稳定内容身份，不是强制默认阅读顺序。新建或明确刷新后的 Tutorial 推荐阅读顺序是：
+
+```text
+Tutorial Entry
+→ Core
+→ Common Usage
+→ Quick Review（已经学会后使用）
+→ Advanced / Edge Cases
+→ Personal Evidence
+→ Sources
+```
+
+已有 Note 可以继续保留 Part A → Part B → Part C 的物理顺序，但标题下必须先给清楚的 Tutorial Entry / 阅读导航，让第一次重新学习者直接进入 Core，不被迫先读高压缩 Part A。迁移不为此改写旧文件。
 
 ## 推荐结构
 
@@ -27,55 +41,37 @@ Part C — Personal Evidence  → 回看自己的误解、踩坑与实践证据
 ```markdown
 # <Concept Name>
 
-# Part A — 快速复习
+## Tutorial Entry / 从这里开始
 
-## 一句话理解
-
-## 为什么存在
-
-## 在系统中的位置
-
-## 核心机制
-
-## 必须记住
-
-## 当前选择
-
-## 常见错误
-
-## 项目 / 实际使用
-
-## 面试表达
+这个知识解决什么问题；今天只学哪 2～4 件事；学完能做什么；哪些暂时不用学。
 
 # Part B — 详细学习
 
-## 学习这个概念前需要知道什么
+## Level 1 — Core（约 5～10 分钟）
 
-## 问题从哪里来
+### Step 1 — <一个问题 / 一个主要新认知>
 
-## 从零建立这个概念
+### Step 2 — <只增加一个变化>
 
-## 分步骤理解
+## Core Stop Point
 
-## 完整示例
+## Level 2 — Common Usage（按需）
 
-## 示例运行过程 / 结果解释
+## Level 3 — Advanced / Edge Cases（以后再看）
 
-## 如何阅读这个代码
+# Part A — 快速复习
 
-## 常见错误与反例
+## 一句话 / 核心区别 / 怎么选
 
-## 与相邻知识的关系
+## 最常用入口
 
-## 实际项目中怎么使用
+## 高频错误
 
 # Part C — 我的学习证据
 
-## 我的重要误解
+## 我的重要误解与纠正
 
-## 实际踩坑
-
-## Practice Evidence
+## 实际踩坑 / Practice Evidence
 
 ## 相关代码
 
@@ -86,7 +82,18 @@ Part C — Personal Evidence  → 回看自己的误解、踩坑与实践证据
 ## Change Log
 ```
 
-禁止为了模板完整生成“暂无”“暂未涉及”、空章节或模型猜测内容。没有真实内容的章节直接省略；以后有证据时再加入。`当前选择`、`Sources`、`Change Log` 也只在确有条件分支、来源核验或知识变化时出现。
+标题只是自然结构示例，不要求所有 Topic 固定使用 `Level 1` 字样。英语、算法或框架 API 可以使用语义等价标题；验收的是 Progressive Learning Properties。禁止为了模板完整生成“暂无”“暂未涉及”、空章节或模型猜测内容。没有真实内容的章节直接省略；以后有证据时再加入。`当前选择`、`Sources`、`Change Log` 也只在确有条件分支、来源核验或知识变化时出现。
+
+## First Screen Rule
+
+Note 打开后的第一屏应让用户约 30 秒内回答：
+
+1. 这个知识解决什么问题？
+2. 这节只学哪 2～4 件事？
+3. 学完以后能够做什么？
+4. 哪些内容暂时不用学？
+
+第一屏禁止大代码块、大 API 列表、8～10 个“必须记住”或 Advanced edge cases。Tutorial Entry 可以放在标题后、Part A 之前；即使为了兼容保留 Part A 的物理位置，也必须明确告诉重新学习者从 Core 开始。
 
 ## Source 引用与支持边界
 
@@ -116,13 +123,13 @@ python shared/scripts/source_data.py verify \
 
 ## Part A — Quick Review
 
-Part A 面向“我学过，只想快速恢复”。它必须短、高信息密度、可扫读，强调结论、核心关系、必须记住的边界、当前选择与高频错误。它可以包含一个极短示例，但不得变成长教程。
+Part A 面向“我学过，只想快速恢复”。它必须比 V0.6.4 更短，只保留一句话、核心区别、怎么选、最常用入口和 1～3 个高频坑。它可以包含一个极短示例，但不得变成长教程，也不得把全部 Advanced edge cases 压缩进去。
 
 Review 默认从 Part A、`state.json` 和真实 Practice / Review evidence 形成核心考察范围。Part A 不得复制 state 的掌握状态或复习日期。
 
 ## Part B — Detailed Learning
 
-Part B 面向“我已经忘了，需要重新学懂”。V0.6.4 正式把它定义为 **Tutorial Artifact**，不是“比摘要长一点”。它必须保存本轮真实有效的教学路径，而不只是抽象定义。适用时应形成以下链路：
+Part B 面向“我已经忘了，需要重新学懂”。V0.6.4.1 把它进一步定义为 **Progressive Tutorial Artifact**，不是“比摘要长一点”，也不是 Complete Knowledge Record。它必须保存本轮真实有效的教学路径，而不只是抽象定义。适用时应形成以下链路：
 
 ```text
 为什么出现
@@ -133,9 +140,13 @@ Part B 面向“我已经忘了，需要重新学懂”。V0.6.4 正式把它定
 ↓
 它用什么机制解决
 ↓
-最小而完整的例子
+一个小例子
 ↓
-一步一步发生了什么
+解释与紧邻结果
+↓
+形成一句模型
+↓
+一次只增加一个新变化
 ↓
 运行结果或真实结果如何解释
 ↓
@@ -150,7 +161,24 @@ Part B 面向“我已经忘了，需要重新学懂”。V0.6.4 正式把它定
 
 不是每篇都机械创建全部标题，但最终必须形成因果链 + 示例 + 过程 + 边界。`quick` 可以很短；`interview` 应系统覆盖 Scope 内的机制、例子、项目与表达；`deep` 应保留 Scope 内必要的底层、边界、Debug 或权衡。**Depth 表示解释层次，不表示凑字数**；不得为了 deep 生成百科全书，也不得越过 Explain Scope。
 
-代码 Concept 必须明确“如何阅读”：先看哪个定义，再看输入输出，再看连接/调用，最后怎样对照真实结果。Prototype 已实际运行时，Part B 保存必要 Input / Output，并解释每一步为什么得到该输出；只写“运行成功”不满足 Tutorial Grade。
+### Reading Levels
+
+- **Core（约 5～10 分钟）**：为什么存在、人话模型、最小例子、关键结果和如何选择。读完已经可以继续下一 Concept。
+- **Common Usage（按需）**：日常真正高频的变化和组合。
+- **Advanced / Edge Cases（以后再看）**：精确 contract、legacy / alternative syntax、极端边界、容器差异、内部实现、性能和面试深挖，除非它们是理解 Core 的真实前置。
+
+层级是阅读顺序，不是 priority 标签。Core 末尾必须有 Stop Point，明确“已经能区分 / 选择 / 写出哪一个最小用法就可以停止”。完整性通过分层、渐进和可继续查找获得，不通过删除关键理解，也不通过第一页一次展示所有内容。
+
+### Progressive Code
+
+代码 Concept 的教学块通常约 3～12 行，并且一个 Step 默认只引入一个主要新认知。超过约 15～20 行先判断能否：
+
+1. 拆成多个递进片段；
+2. 只展示当前变化的 diff；
+3. 把完整 runnable implementation 留在 `prototype/`；
+4. 在 Tutorial 中给完整文件路径和阅读顺序。
+
+主 Tutorial 只展示当前推荐写法；多个等价写法、anonymous / legacy syntax 进入 Advanced / Alternative Syntax。代码前或紧邻位置先给人话模型，结果必须紧跟对应片段。需要打开 Prototype 时，先告诉用户看哪个定义、小范围行号、调用和结果；“如何阅读”不得出现在完整代码之后。只有用户明确要求把完整代码放进 Note，才允许大段嵌入并说明理由。
 
 ### 有效解释路径提炼
 
@@ -166,13 +194,13 @@ Part B 面向“我已经忘了，需要重新学懂”。V0.6.4 正式把它定
 
 写完 Part B 后执行人工判据：
 
-> 如果用户两周后忘了聊天，只靠这篇 Note，能否从本轮实际前置水平重新学懂 Scope？
+> 如果用户两周后忘了聊天，只靠这篇 Note，是否知道从哪里开始，能否先读 Core 从本轮实际前置水平重新学懂 Scope，并知道什么时候可以停止？
 
-人工检查适用内容是否包含：原问题、因果、最小例子、分步骤、真实结果、代码阅读顺序、至少一个实际错误/反例、前后关系。若答案是否定的，优先复用本轮已核验内容补足前置、因果、例子、过程或反例；不得重新做第二轮完整 Source Research / Explain，也不得扩张 Scope。明显不满足时，state 可写 `tutorial_quality.status: incomplete` 与缺失项，但不能追加完整 deep dive 或声称 Tutorial complete。
+人工先检查 First Screen，再检查适用内容是否包含：原问题、人话模型、因果、小例子、One New Idea Per Step、紧邻真实结果、必要代码阅读顺序、如何选择、Stop Point、Deferred 边界、至少一个实际错误/反例和前后关系。若答案是否定的，优先复用本轮已核验内容补足；不得重新做第二轮完整 Source Research / Explain，也不得扩张 Scope。明显不满足时，state 可写 `tutorial_quality.status: incomplete` 与少量缺失项，但不能追加完整 deep dive 或声称 Tutorial complete。标题或短代码块数量本身不能机械证明可读性。
 
 ## Part C — Personal Evidence
 
-Part C 只保存用户真实发生的个人证据：重要误解及纠正、实际踩坑、可复现 Practice 结论、相对 evidence 路径和相关代码位置。不得推测用户“可能会错什么”。
+Part C 只保存用户真实发生的高信号个人证据：重要误解及纠正、实际踩坑、真实 Practice / Review 错误、对该用户有效的纠正模型、相对 evidence 路径和相关代码位置。不得推测用户“可能会错什么”，也不得保存“用户要求学习 X”“本次介绍了 Y”“今天学习了 Z”一类普通 Session Summary；这些已由 state、Note 与 journal 表达。
 
 完整题目、原始回答、运行日志和整份源码仍留在 `reviews/`、`practice/`；Part C 只保存长期有用的压缩结论与相对链接。`important_errors` 的机器索引仍在 state，并且只允许读取旧数组后去重追加。
 
@@ -197,16 +225,17 @@ topics/<topic-id>/notes/_archive/<concept-id>/<descriptive-legacy-name>.md
 
 过时判定必须由当前 Scope 的官方 API / Reference、Docs、Release Notes / Migration Guide 或官方 Example 支撑。模型记忆、社区帖子、文件 mtime 或“新版通常更好”不能单独触发替换。Sources 保存真正支撑当前结论的链接与 `learning_data.py time` 返回的真实核验日期。
 
-## V0.6.2 及更早 Note 的渐进升级
+## V0.6.4 及更早 Note 的 Lazy Tutorial Readability Upgrade
 
-迁移只升级机器 schema，创建空 Source Registry 并把旧 Concept 标为 `unverified`；绝不联网、猜测 Source ID、改写旧 Note 或把旧摘要自动扩写成虚假的 Detailed Learning。旧 Note 没有 Part B 或 citation 是合法的待 Lazy Grounding 状态。
+迁移只升级机器 schema，创建缺失的 Source Registry，并按旧版本既有规则保留 grounding 状态；绝不联网、猜测 Source ID、改写旧 Note 或把旧摘要/长 Tutorial 自动重排。已有 Note 在 migration 后必须保持原字节；旧 Note 没有 Progressive layers 是合法的待 Lazy Readability Upgrade 状态。
 
-下次用户真正 Explain 该 Concept 时：
+只有下次用户真正 Explain / 重新学习该 Concept，或明确说“把这个旧笔记升级成新教程格式 / refresh tutorial”时：
 
-1. 完整读取旧 Note；旧的一句话、机制、项目和面试章节可作为 Part A 的已有内容证据。
-2. 只把本轮实际形成的有效教学路径写入 Part B。
-3. 只有在已读取原章节、目标章节写入成功且原章节正文哈希仍一致时，才移动已知旧章节；未知章节和用户自定义章节原样保留。
-4. 若无法确定某段应归入哪里，保留原段并报告冲突，不静默删除或重写整篇文件。
+1. 完整读取旧 Note，保留所有仍 current 且已有证据的知识、Sources、Change Log、用户章节和真实 Personal Evidence。
+2. 不增加旧 Note 没有证据支持的新知识；普通 Explain 只加入本轮实际形成并已核验的内容。
+3. 重排为 Tutorial Entry + Core / Common / Advanced 或语义等价结构；大代码优先替换为已有 Prototype reference，Advanced 后置，Part C Session Summary 去除。
+4. 只有在目标章节写入成功且原章节正文哈希仍一致时，才移动或删除已知旧章节；未知章节和用户自定义章节原样保留。
+5. 若无法确定某段的层级或证据状态，保留原段并报告冲突，不静默删除或重写整篇文件。
 
 ## Section-aware Merge 与并发
 
@@ -257,9 +286,9 @@ python shared/scripts/learning_data.py merge-markdown \
 ## 各 Skill 的写入边界
 
 - `learn-start`：不为地图批量建 Note。
-- `learn-explain`：写入前定向检索 current Sources；教学与 Scope 完成后一次性提炼 Part A + Part B，真实误解才进入 Part C。复用本轮解释，不重新研究或重新讲一遍；写入后验证 `[Sxxx]` 与 anchors，只有成功验证的 Source IDs 才能把 Concept 标为 `verified`。
+- `learn-explain`：写入前定向检索 current Sources；教学与 Scope 完成后一次性提炼短 Part A + Progressive Part B，真实误解才进入 Part C。复用本轮小步解释，不重新研究或重新讲一遍；写入后验证 `[Sxxx]` 与 anchors，只有成功验证的 Source IDs 才能把 Concept 标为 `verified`。
 - `learn-practice`：只更新 Part A 的实际使用/错误要点和 Part C 的踩坑、证据、代码；只有真实练习形成可复用教学补充时才最小更新 Part B。Source 只核验 API/参数/行为定义，不能代替真实运行证据。
 - `learn-review`：默认从已通过 grounding 门禁的 Part A + state + evidence 出题；Part B 用于答不上后的重新学习建议，不把所有细节都考一遍。评估后只把新暴露的真实误解写入 Part C。
-- `learn-hub`：只定位主 Note，并告诉用户先看 Part A、不懂再看 Part B；不改正文。
+- `learn-hub`：只定位主 Note；重新学习默认从 Tutorial Entry / Core 开始，已经学会后的复习再看 Part A；不改正文。
 
 所有教学先完成，再在阶段收尾至多一次更新 Note。Learning First, Persistence After。

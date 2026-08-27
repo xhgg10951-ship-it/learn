@@ -1,6 +1,6 @@
 ---
 name: learn-hub
-description: Discover and safely migrate a portable V0.6.4-alpha .learn package, show compact Topic and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
+description: Discover and safely migrate a portable V0.6.4.1-alpha .learn package, show compact Topic and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
 ---
 
 # Learn Hub
@@ -17,7 +17,7 @@ description: Discover and safely migrate a portable V0.6.4-alpha .learn package,
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有检测到旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
+只有检测到 `V0.6.4-alpha` 或更早旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
 
 ## 发现、迁移与完整性门禁
 
@@ -32,7 +32,7 @@ python shared/scripts/learning_data.py discover
 发现后：
 
 - 任一 state/index 为 `0.5-alpha`～`0.6.3-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
-- 已是 `0.6.4-alpha`：不重复迁移或刷新时间。
+- 已是 `0.6.4.1-alpha`：不重复迁移或刷新时间。
 - index 缺真实 state 条目：调用乐观并发 `sync-index`，保留未知字段。
 - JSON 损坏、未来 schema 或 merge conflict：停止写入并精确报告，不猜测修复。
 
@@ -54,8 +54,11 @@ Sources: <当前 Topic registry 数量>；Needs Refresh: <unverified/needs_refre
 复习到期知识
 → $learn-review due
 
-忘记某个概念
-→ 打开对应 Concept Note：先看 Part A；不懂再看 Part B
+忘记某个概念 / 重新学习
+→ 打开对应 Concept Note：从 Tutorial Entry / Core 开始，读到 Stop Point 即可继续
+
+已经学会后快速复习
+→ 打开对应 Concept Note 的 Part A — Quick Review
 
 查看近期学习总结
 → journals/<current ISO year>/W<week>.md（存在时）

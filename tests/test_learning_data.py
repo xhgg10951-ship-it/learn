@@ -494,7 +494,7 @@ class MigrationTests(unittest.TestCase):
             moved = learn_root / "journals" / "legacy" / "python" / "STUDY-LOG.md"
             self.assertFalse(legacy.exists())
             self.assertEqual(moved.read_text(encoding="utf-8"), "legacy body\n")
-            backups = list((learn_root / "backups").glob("migration-to-0.6.4-*"))
+            backups = list((learn_root / "backups").glob("migration-to-0.6.4.1-*"))
             self.assertEqual(len(backups), 1)
             self.assertTrue((backups[0] / "topics" / "python" / "STUDY-LOG.md").is_file())
 
@@ -502,10 +502,16 @@ class MigrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(ld.command_migrate(args), 0)
             self.assertFalse(json.loads(output.getvalue())["changed"])
-            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.4-*"))), 1)
+            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.4.1-*"))), 1)
 
     def test_full_migration_is_valid_and_idempotent_for_all_supported_versions(self) -> None:
-        for version in ("0.5-alpha", "0.6-alpha", "0.6.1-alpha", "0.6.2-alpha"):
+        for version in (
+            "0.5-alpha",
+            "0.6-alpha",
+            "0.6.1-alpha",
+            "0.6.2-alpha",
+            "0.6.4-alpha",
+        ):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as raw:
                 learn_root = Path(raw) / ".learn"
                 state_path = learn_root / "topics" / "python" / "state.json"
@@ -673,6 +679,55 @@ class MigrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(ld.command_migrate(args), 0)
             self.assertFalse(json.loads(output.getvalue())["changed"])
+
+    def test_064_migration_keeps_tutorial_bytes_and_does_not_fake_readability(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = self.make_current_package(Path(raw))
+            topic_root = learn_root / "topics" / "python"
+            note_path = topic_root / "notes" / "sorting.md"
+            note_path.parent.mkdir(parents=True, exist_ok=True)
+            note_body = (
+                "# Sorting\n\n# Part A — 快速复习\n\n旧的高密度摘要。\n\n"
+                "# Part B — 详细学习\n\n```python\nprint('完整长示例仍保持原字节')\n```\n\n"
+                "## 用户章节\n\n不得在 migration 中重排。\n"
+            )
+            note_path.write_text(note_body, encoding="utf-8")
+            before = ld.file_revision(note_path)
+
+            state_path = topic_root / "state.json"
+            state = ld.load_json(state_path)
+            state["schema_version"] = "0.6.4-alpha"
+            state["concepts"] = [
+                {
+                    "id": "sorting",
+                    "important_errors": [],
+                    "value_signals": {},
+                    "note_path": "topics/python/notes/sorting.md",
+                    "review_schedule": None,
+                    "source_grounding": {
+                        "status": "unverified",
+                        "source_ids": [],
+                        "last_verified_at": None,
+                    },
+                }
+            ]
+            ld.write_json_atomic(state_path, state)
+            index_path = learn_root / "index.json"
+            index = ld.load_json(index_path)
+            index["schema_version"] = "0.6.4-alpha"
+            ld.write_json_atomic(index_path, index)
+
+            args = argparse.Namespace(
+                learn_root=str(learn_root), start=None, max_parent_levels=8
+            )
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ld.command_migrate(args), 0)
+
+            migrated = ld.load_json(state_path)
+            self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
+            self.assertNotIn("tutorial_quality", migrated["concepts"][0])
+            self.assertEqual(ld.file_revision(note_path), before)
+            self.assertEqual(note_path.read_text(encoding="utf-8"), note_body)
 
     def test_validation_rejects_cross_registry_grounding_reference(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

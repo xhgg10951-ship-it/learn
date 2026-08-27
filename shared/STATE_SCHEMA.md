@@ -1,4 +1,4 @@
-# V0.6.4-alpha Topic 状态协议
+# V0.6.4.1-alpha Topic 状态协议
 
 ## 位置与职责
 
@@ -20,7 +20,7 @@
 
 ```json
 {
-  "schema_version": "0.6.4-alpha",
+  "schema_version": "0.6.4.1-alpha",
   "topic": "LangGraph",
   "slug": "langgraph",
   "category": "ai",
@@ -230,7 +230,7 @@ Primer、Preload、Prototype 和 Walkthrough 都不能单独把 Concept 标成 `
 - `note_path` 仅在对应 Note 已成功创建后写入，否则为 `null`。
 - `note_path` 永远指向 `notes/<concept-id>.md` 的 canonical current Note，不得指向 `notes/_archive/`；默认 Review 不读取 archive。
 - `source_grounding` 是 Concept 级轻量门禁，不复制 Source metadata。`source_ids` 只能引用本 Topic `sources/registry.json`；`verified` 必须来自成功的 Source/Note 校验，`needs_refresh` 表示 Source changed/unavailable 或 freshness 无法确认，`conflicted` 表示支撑当前 claim 的 Sources 尚未解决冲突。旧 Topic 迁移后一律从 `unverified` 开始，由实际学习 Lazy Grounding。
-- `tutorial_quality` 只在一次真实 Explain 执行 Tutorial Quality Gate 后写入。`complete` 表示 Part B 在本轮 Scope 和实际前置水平下可独立重学；`incomplete` 必须列少量缺失项并把 next action 留在当前 lesson。迁移不得为旧 Note 自动添加该字段或伪造 complete。
+- `tutorial_quality` 只在一次真实 Explain 执行 Progressive Tutorial Quality Gate 后写入。`complete` 表示 Note 在本轮 Scope 和实际前置水平下既可独立重学，也有明确 Tutorial Entry、Core Stop Point 与渐进阅读顺序；`incomplete` 必须列少量缺失项并把 next action 留在当前 lesson。机械 marker 不能证明可读性，迁移不得为旧 Note 自动添加该字段或伪造 complete。
 - `practice_records` 只保留日期、相对路径、concept ID、练习类型和粗粒度结果。
 - `review_records` 只保留日期、相对路径、covered concept IDs、模式和粗粒度结果。
 - `important_errors` 是重要误解或真实 Bug 的压缩对象数组。更新时先读旧数组，去除同一错误的完全重复项后追加；不得覆盖已有内容。`commit-json` 将它视为 append-only，候选数组遗漏旧项会直接报冲突。
@@ -357,6 +357,6 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 6. eligible schedule 的 `interval_days` 只能是 `1/3/7/14/30/60`，`next_review_on` 必须是合法日期。
 7. 不使用精确数值 confidence；被动阅读不能自动标记 `strong`。
 8. 更新后运行标准 JSON 解析；需要完整审计时运行 `learning_data.py validate`。
-9. V0.6.4 Topic 必须有 `sources/registry.json`；每个 Concept 必须有合法 `source_grounding`。其中的 Source IDs 必须属于当前 Topic；`last_verified_at` 非空时必须是含时区 ISO 8601。
+9. V0.6.4.1 Topic 必须有 `sources/registry.json`；每个 Concept 必须有合法 `source_grounding`。其中的 Source IDs 必须属于当前 Topic；`last_verified_at` 非空时必须是含时区 ISO 8601。
 10. `teaching_strategy` 非空时 mode、distance、scope 合法，`assessed_at` 使用真实带时区时间；concept scope 只能引用当前 Topic Concept。
 11. Runtime status 为 `passed/failed/unavailable` 时必须有真实 `checked_at`；`passed` 只能来自本轮实际 import / compile / run evidence。
