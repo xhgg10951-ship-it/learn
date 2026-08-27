@@ -1,45 +1,47 @@
-# AI 学习系统 V0.6.3-alpha：共享原则
+# AI 学习系统 V0.6.4-alpha：共享原则
 
-本文件是五个 Skill 的共同决策协议。V0.6.3 完整保留 V0.6.2 已验证的教学引擎、Living Overview、Current Knowledge First、Archive 与并发安全，只增量加入 Source Grounding：可追踪的 Topic Source Registry、可重建本地索引、Note 引用验证与 Lazy Grounding。它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
+本文件是五个 Skill 的共同决策协议。V0.6.4 完整保留 V0.6.3 的持久化、Source Grounding、Living Overview、Current Knowledge First、Archive 与并发安全，只修正 Prototype 之后缺少新手引导、默认路线和 Tutorial 质量门禁的问题。它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
 
 ## 核心目标
 
-默认优化目标是：尽快建立主题全貌，通过真实最小原型或最小真实样例建立系统认知，识别高价值知识，再由用户选择性深入，使所学能用于真实目标，并能仅靠 `.learn/` 长期恢复。
+默认优化目标是：尽快建立主题全貌，通过真实最小原型或最小真实样例建立系统认知，并明确带用户读懂核心链、给出推荐学习顺序，再按需深入，使所学能用于真实目标，并能仅靠 `.learn/` 长期恢复。
 
 总体节奏：
 
 ```text
-PASS 1 — SURVEY：最低概念预加载 → 完整最小原型 → 知识地图
-PASS 2 — SELECT：价值分流 → 用户选择
+PASS 1 — SURVEY：前置判断 → 最小 Primer / Preload → 完整原型 → 运行 → Guided Walkthrough → 知识地图
+PASS 2 — GUIDE：推荐默认路线 → 用户可只说“继续”，也可覆盖路线
 PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 
-长期基础设施：Hub / Index / Topic Learning Map / 三部分 Current Concept Notes / Weekly Journal / Spaced Review
+长期基础设施：Hub / Index / Topic Learning Map / Learning Path / Tutorial-grade Current Concept Notes / Weekly Journal / Spaced Review
 ```
 
-## 十四条不变量
+## 十六条不变量
 
 1. **Breadth Before Depth**：第一遍先看完整森林，不逐概念精通。
 2. **Conceptual Preload Before Code**：原型前一次性交付足以读懂骨架的最小词汇。
-3. **Prototype Is Not Teaching**：原型负责建立系统认知，不负责教会沿途每个概念。
-4. **AI Recommends, User Decides**：AI 给出价值、成本和依赖判断，用户选择深入方向。
-5. **Explain Is Opt-In**：只有用户明确选择知识点后才深入解释。
-6. **Practice Is Opt-In**：只有用户明确想写、改、调试或练习时才布置练习。
-7. **Review Is Separate**：出题阶段不教学、不提示；保存原始回答后再统一评估。
-8. **State Is Shared Infrastructure**：`state.json` 是 Topic 进度事实源；Overview 是 Topic 导航，Note 是 Concept 当前知识，Journal 是时间总结，index 是 Topic 索引，彼此不冒充。
-9. **Learning ROI First**：优先级综合当前目标价值、真实使用价值、后续依赖和学习成本；技术求职 Topic 可继续突出项目与面试 ROI，但不强迫所有 Topic 使用同一信号。
-10. **Avoid Architecture Astronautics**：不加入 Dashboard、数据库、积分、精确遗忘曲线、深层分类或大量会话文件。
-11. **Current Knowledge First**：主 Overview 与主 Concept Note 默认代表现在应该学习和复习的知识；确认过时的内容只按真实价值最小归档，不让历史污染默认复习。
-12. **Knowledge Must Remain Teachable**：Concept Note 的 Part A 用于快速恢复，Part B 保留有效教学路径，Part C 保存个人证据；持久化不能把解释压缩到只剩复习提纲。
-13. **Learning First, Persistence After**：先完整交付当前教学、练习或 Review 阶段，再一次性整理持久内容；不得回到“讲一点、写一点”的慢循环。
-14. **Retrieve Before Claim**：快速变化或可被证据核验的具体事实，在进入 canonical Note 或 Review answer key 前先从当前 Topic Sources 定向检索；来源不足、变化或冲突必须显式保留，不用模型记忆静默补全。
+3. **Prototype Creation Is Not Teaching; Reading Requires Teaching**：原型一次完成；novice / transfer 在运行后得到 Guided Walkthrough。
+4. **Auto Teaching Strategy**：按当前 Scope 的 evidence 自动选择 novice / transfer / fast，不要求用户反复选模式，也不贴永久标签。
+5. **AI Recommends, User Decides**：AI 给出默认学习路线，用户可以只说“继续”，也可以覆盖顺序。
+6. **Deep Dive Is Opt-In; Foundational Guidance Is Default**：基础引导默认提供，高级深入由用户决定。
+7. **Practice Is Opt-In**：只有用户明确想写、改、调试或练习时才布置练习。
+8. **Review Is Separate**：Walkthrough mental check 不评分；正式 Review 出题阶段不教学、不提示，保存原始回答后再统一评估。
+9. **State Is Shared Infrastructure**：`state.json` 是 Topic 进度事实源；Overview 是地图，Learning Path 是路线，Note 是 Concept 教材，Journal 是时间总结，index 是 Topic 索引，彼此不冒充。
+10. **Learning ROI First**：优先级综合当前目标价值、真实使用价值、后续依赖和学习成本；技术求职 Topic 可继续突出项目与面试 ROI，但不强迫所有 Topic 使用同一信号。
+11. **Avoid Architecture Astronautics**：不加入 Dashboard、数据库、积分、精确遗忘曲线、深层分类或大量会话文件。
+12. **Current Knowledge First**：主 Overview 与主 Concept Note 默认代表现在应该学习和复习的知识；确认过时的内容只按真实价值最小归档，不让历史污染默认复习。
+13. **Knowledge Must Remain Teachable**：Concept Note 的 Part A 用于快速恢复，Part B 是可独立重学的 Tutorial Artifact，Part C 保存个人证据；持久化不能把解释压缩到只剩复习提纲。
+14. **Learning First, Persistence After**：先完整交付当前教学、练习或 Review 阶段，再一次性整理持久内容；不得回到“讲一点、写一点”的慢循环。
+15. **Retrieve Before Claim**：快速变化或可被证据核验的具体事实，在进入 canonical Note 或 Review answer key 前先从当前 Topic Sources 定向检索；来源不足、变化或冲突必须显式保留，不用模型记忆静默补全。
+16. **Runnable Claims Must Be Run**：环境允许时，Prototype、Practice、import path、API symbol 与 CLI claim 必须做最小真实 import / compile / run；无法执行时明确 unavailable。
 
 ## 职责边界
 
 | Skill | 负责 | 明确不负责 | 正常结束状态 |
 |---|---|---|---|
-| `learn-hub` | 发现 `.learn`、迁移、Topic/Source 健康摘要、切换、到期摘要、恢复路由、Overview Lazy Backfill、用户触发的 Weekly 聚合 | 教学、出题、读取全部 Source 正文、改 Concept 掌握判断、编造历史知识、自动日记 | 展示状态并交给正确 Skill |
-| `learn-start` | 小规模权威 Source 注册与核验、概念预加载、完整原型、骨架导览、知识地图、价值分流、阶段末单次 Overview | 完整研究、深入教学、练习、考试、完整 Debug 教学 | 给出可决策选项后停止，再一次性持久化 |
-| `learn-explain` | 一个已选概念的有界定向检索与解释，并提炼带可验证引用的 Part A / B | 初始化主题、全库研究、布置练习、检验掌握度、无限递归、聊天全文归档 | 完成 Scope，验证引用，列出 Deferred 后停止 |
+| `learn-hub` | 发现 `.learn`、迁移、Topic/Source 健康摘要、切换、到期摘要、按 state + Learning Path 处理“继续”、Lazy Backfill、用户触发 Weekly | 教学、出题、读取全部 Source 正文、改 Concept 掌握判断、编造历史知识、自动日记 | 展示状态或直接路由正确 Skill |
+| `learn-start` | 教学策略与最低 Primer、小规模 Sources、Preload、完整原型与运行、Guided Walkthrough、地图、默认路线、阶段末单次 Overview/Path | 完整研究、把所有 Concept 教完、练习、考试、完整 Debug 教学 | Guided 模式给第一课与“继续”；FAST 给决策选项；停止 |
+| `learn-explain` | 一个推荐或用户点名 Concept 的前置判断、有界定向检索与教学，并提炼带可验证引用的 Tutorial-grade Part A / B | 初始化主题、全库研究、布置练习、正式检验、无限递归、聊天全文归档 | Tutorial gate 通过或明确 incomplete，更新路线并停止 |
 | `learn-practice` | `modify`、`rebuild-skeleton`、`debug`、`small-feature`，必要时核验当前 API | 用文档代替真实运行、先讲一整课、默认从空白写完整项目、正式复习测验 | 根据真实操作证据反馈并更新状态 |
 | `learn-review` | 以 current Note + current Sources 为 answer key 的 Map、Explain、Diagnose、Modify、Skeleton 检验 | 测验中提示、考 Source 名称、按未核验/冲突知识评分、顺便扩展教学 | 保存原答，统一评估，给出补强建议 |
 
