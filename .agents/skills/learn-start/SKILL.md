@@ -1,6 +1,6 @@
 ---
 name: learn-start
-description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, a small grounded Source set, a complete runtime-checked prototype or authentic example, a focused walkthrough, and a default V0.6.4-alpha learning route. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
+description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, a small grounded Source set, a complete runtime-checked prototype or authentic example, a focused walkthrough, and a default V0.6.4.1-alpha learning route. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
 ---
 
 # Learn Start
@@ -18,7 +18,7 @@ description: Guide the first survey of a new or unfamiliar Topic through adaptiv
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`0.6.3-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`～`V0.6.4-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 数据发现、创建与稳定 Topic
 
@@ -115,18 +115,18 @@ Runtime Verification = 当前安装版本与环境能否真的这样运行
 
 Prototype 完整出现并完成一次真实运行（或已诚实说明阻塞）后，再教用户怎样阅读，而不是怎样逐行创建。
 
-novice / transfer 按数据流与执行顺序选择 5～10 个核心站点。每站必须包含：
+novice / transfer 按数据流与执行顺序选择 5～10 个核心站点。站点是短导航，不是第二篇 Tutorial；每站尽量只包含：
 
 ```text
 Read / 看哪里：路径 + 精确行号或小范围
-先看：当前要聚焦的几行或结构
-它在做什么；为什么需要；怎样连接前后数据流
-Understand：现在必须理解什么
+一句理解：当前几行在完整链里做什么
+Why / 为什么：它怎样连接前后数据流
+Understand：现在唯一需要抓住什么
 Ignore for now：当前可忽略什么
 看完后你应该能回答：一个 mental check
 ```
 
-mental check 后直接继续下一站：不等待、不评分、不改 confidence、不切 Review。用户主动说当前站不懂才在当前 Scope 补讲。不要逐行解释 import、空行、样板或普通 API。
+mental check 后直接继续下一站：不等待、不评分、不改 confidence、不切 Review。用户主动说当前站不懂才在当前 Scope 补讲。不要逐行解释 import、空行、样板或普通 API；需要因果、渐进小例子或边界时指向对应 Concept Tutorial。
 
 fast 可用紧凑 Skeleton 定位核心链；如果 evidence 显示某个局部仍陌生，只对该 Scope 使用 Guided 站点，不把整个 Topic 永久降为 novice。
 
@@ -142,7 +142,7 @@ Prototype 通过、诚实 blocked 或真实样例完成后，生成 3～6 个由
 
 ### 12. Recommended Default Path 与结束 UX
 
-novice / transfer 在 Survey 后生成或最小更新 `LEARNING_PATH.md`，给出一条明确默认路线。说明排序原因、真实前置、每课看哪个 Note / Prototype 位置、应该理解什么、暂时忽略什么与下一步；不复制教程正文或机器状态。
+novice / transfer 在 Survey 后生成或最小更新 `LEARNING_PATH.md`，给出一条明确默认路线。只说明排序原因、真实前置、每课看哪个 Note / Prototype 小范围、Core 目标、暂时忽略什么与下一步；不复制教程正文、Common / Advanced 细节或机器状态。
 
 结尾核心输出：已经跑通/阻塞到哪里、推荐顺序、第一课与：
 
