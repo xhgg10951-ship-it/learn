@@ -26,28 +26,42 @@ class SkillGroundingContractTests(unittest.TestCase):
         }
         self.assertEqual(actual, EXPECTED_SKILLS)
 
-    def test_every_skill_loads_shared_source_contracts(self) -> None:
+    def test_every_skill_loads_shared_source_and_guided_contracts(self) -> None:
         for name in EXPECTED_SKILLS:
             with self.subTest(skill=name):
                 text = skill_text(name)
-                self.assertIn("V0.6.3-alpha", text)
+                self.assertIn("V0.6.4-alpha", text)
+                self.assertIn("../../../shared/GUIDED_LEARNING.md", text)
                 self.assertIn("../../../shared/SOURCE_GROUNDING.md", text)
                 self.assertIn("../../../shared/SOURCE_SCHEMA.md", text)
 
     def test_start_registers_sources_before_persistent_survey_results(self) -> None:
         text = skill_text("learn-start")
-        self.assertLess(text.index("### 2. Source Verification"), text.index("### 3. Conceptual Preload"))
+        self.assertLess(
+            text.index("Prerequisite Assessment 与 Teaching Strategy"),
+            text.index("Prerequisite Primer"),
+        )
+        self.assertLess(text.index("Prerequisite Primer"), text.index("Conceptual Preload"))
+        self.assertLess(text.index("Conceptual Preload"), text.index("Runtime Verification"))
+        self.assertLess(
+            text.index("### 7. Runtime Verification"),
+            text.index("### 9. Guided Walkthrough"),
+        )
         self.assertIn("source_data.py register --checked", text)
+        self.assertIn("--role evidence [--role teaching]", text)
         self.assertIn("source_ids", text)
         self.assertIn("不是完整研究任务", text)
+        self.assertIn("只需要回复：继续", text)
 
     def test_explain_uses_targeted_retrieval_and_verifies_note(self) -> None:
         text = skill_text("learn-explain")
         self.assertIn(
-            "Position → Scope → Targeted Source Retrieval → Explain → Note → Verify",
+            "Assessment → Position → Scope → Targeted Source Retrieval → Explain → Tutorial Gate → Note → Verify",
             text,
         )
         self.assertIn("source_data.py verify", text)
+        self.assertIn("Tutorial Quality Gate", text)
+        self.assertIn("代码阅读顺序", text)
         self.assertIn("Source changed", text)
         self.assertIn("Outside verified sources", text)
 
@@ -55,6 +69,7 @@ class SkillGroundingContractTests(unittest.TestCase):
         text = skill_text("learn-practice")
         self.assertIn("不能证明用户实现已经通过", text)
         self.assertIn("运行直接相关命令/测试", text)
+        self.assertIn("runtime_verify.py", text)
         self.assertIn("不能把未核验知识自动标成 `verified`", text)
 
     def test_review_pauses_unverifiable_knowledge_without_rescheduling(self) -> None:
@@ -67,6 +82,8 @@ class SkillGroundingContractTests(unittest.TestCase):
     def test_hub_only_reports_lightweight_source_health(self) -> None:
         text = skill_text("learn-hub")
         self.assertIn("不要预读所有 Notes 或 Source 正文", text)
+        self.assertIn("learning_data.py continue", text)
+        self.assertIn("不重新给 A/B/C/D 菜单", text)
         self.assertIn("Needs Refresh", text)
         self.assertIn("不变成 Dashboard", text)
 
@@ -79,9 +96,11 @@ class SkillGroundingContractTests(unittest.TestCase):
         self.assertIn("Source Changed", note_schema)
         self.assertIn("source_data.py verify", note_schema)
 
-    def test_current_user_facing_documents_name_v063(self) -> None:
+    def test_current_user_facing_documents_name_v064(self) -> None:
         paths = [
             "README.md",
+            "docs/QUICKSTART.md",
+            "TEST_PROTOCOL_V0.6.4.md",
             "shared/PRINCIPLES.md",
             "shared/INDEX_SCHEMA.md",
             "shared/STATE_SCHEMA.md",
@@ -90,11 +109,22 @@ class SkillGroundingContractTests(unittest.TestCase):
             "shared/JOURNAL_SCHEMA.md",
             "shared/SOURCE_SCHEMA.md",
             "shared/SOURCE_GROUNDING.md",
+            "shared/GUIDED_LEARNING.md",
+            "shared/LEARNING_PATH_SCHEMA.md",
         ]
         for relative in paths:
             with self.subTest(path=relative):
                 first_line = (ROOT / relative).read_text(encoding="utf-8").splitlines()[0]
-                self.assertIn("V0.6.3", first_line)
+                self.assertIn("V0.6.4", first_line)
+
+    def test_v064_protocol_keeps_mechanical_and_human_evidence_separate(self) -> None:
+        protocol = (ROOT / "TEST_PROTOCOL_V0.6.4.md").read_text(encoding="utf-8")
+        for number in range(36, 51):
+            self.assertIn(f"## P{number} —", protocol)
+        self.assertIn("机械", protocol)
+        self.assertIn("人工", protocol)
+        self.assertIn("禁止用字符串 assertion", protocol)
+        self.assertIn("Git Learning Sync", protocol)
 
     def test_evolution_document_marks_history_evidence_boundary(self) -> None:
         evolution = (ROOT / "docs" / "PROJECT_EVOLUTION.md").read_text(
