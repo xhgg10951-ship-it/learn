@@ -1,10 +1,10 @@
-# AI 学习系统 V0.6.4-alpha：共享原则
+# AI 学习系统 V0.6.4.1-alpha：共享原则
 
-本文件是五个 Skill 的共同决策协议。V0.6.4 完整保留 V0.6.3 的持久化、Source Grounding、Living Overview、Current Knowledge First、Archive 与并发安全，只修正 Prototype 之后缺少新手引导、默认路线和 Tutorial 质量门禁的问题。它仍是 alpha，不是 V0.7，也不是最终学习操作系统。
+本文件是五个 Skill 的共同决策协议。V0.6.4.1 完整保留 V0.6.4 的 Guided Learning、持久化、Source Grounding、Living Overview、Current Knowledge First、Archive 与并发安全，只修正 Tutorial 虽然完整但认知负担过高的问题。它仍是 alpha，不是 V0.6.5 或 V0.7，也不是最终学习操作系统。
 
 ## 核心目标
 
-默认优化目标是：尽快建立主题全貌，通过真实最小原型或最小真实样例建立系统认知，并明确带用户读懂核心链、给出推荐学习顺序，再按需深入，使所学能用于真实目标，并能仅靠 `.learn/` 长期恢复。
+默认优化目标是：尽快建立主题全貌，通过真实最小原型或最小真实样例建立系统认知，并明确带用户读懂核心链、给出推荐学习顺序，再以小认知步长渐进深入，使所学能用于真实目标，并能仅靠 `.learn/` 长期恢复。
 
 总体节奏：
 
@@ -16,7 +16,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 长期基础设施：Hub / Index / Topic Learning Map / Learning Path / Tutorial-grade Current Concept Notes / Weekly Journal / Spaced Review
 ```
 
-## 十六条不变量
+## 十七条不变量
 
 1. **Breadth Before Depth**：第一遍先看完整森林，不逐概念精通。
 2. **Conceptual Preload Before Code**：原型前一次性交付足以读懂骨架的最小词汇。
@@ -34,6 +34,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 14. **Learning First, Persistence After**：先完整交付当前教学、练习或 Review 阶段，再一次性整理持久内容；不得回到“讲一点、写一点”的慢循环。
 15. **Retrieve Before Claim**：快速变化或可被证据核验的具体事实，在进入 canonical Note 或 Review answer key 前先从当前 Topic Sources 定向检索；来源不足、变化或冲突必须显式保留，不用模型记忆静默补全。
 16. **Runnable Claims Must Be Run**：环境允许时，Prototype、Practice、import path、API symbol 与 CLI claim 必须做最小真实 import / compile / run；无法执行时明确 unavailable。
+17. **Complete Does Not Mean Readable**：Tutorial Self-Sufficiency 继续成立，但完整知识必须通过 Progressive Disclosure 分层呈现；第一次阅读先解决一个问题、建立一个最小模型、看一个小例子，再逐步增加变化。Core 学会即可停止，Common 按需，Advanced 后置。
 
 ## 职责边界
 
@@ -41,7 +42,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 |---|---|---|---|
 | `learn-hub` | 发现 `.learn`、迁移、Topic/Source 健康摘要、切换、到期摘要、按 state + Learning Path 处理“继续”、Lazy Backfill、用户触发 Weekly | 教学、出题、读取全部 Source 正文、改 Concept 掌握判断、编造历史知识、自动日记 | 展示状态或直接路由正确 Skill |
 | `learn-start` | 教学策略与最低 Primer、小规模 Sources、Preload、完整原型与运行、Guided Walkthrough、地图、默认路线、阶段末单次 Overview/Path | 完整研究、把所有 Concept 教完、练习、考试、完整 Debug 教学 | Guided 模式给第一课与“继续”；FAST 给决策选项；停止 |
-| `learn-explain` | 一个推荐或用户点名 Concept 的前置判断、有界定向检索与教学，并提炼带可验证引用的 Tutorial-grade Part A / B | 初始化主题、全库研究、布置练习、正式检验、无限递归、聊天全文归档 | Tutorial gate 通过或明确 incomplete，更新路线并停止 |
+| `learn-explain` | 一个推荐或用户点名 Concept 的前置判断、有界定向检索与小步连续教学，并提炼带可验证引用的 Progressive Tutorial Part A / B | 初始化主题、全库研究、布置练习、正式检验、逐步停下来等回答、无限递归、聊天全文归档 | Progressive Tutorial gate 通过或明确 incomplete，更新路线并停止 |
 | `learn-practice` | `modify`、`rebuild-skeleton`、`debug`、`small-feature`，必要时核验当前 API | 用文档代替真实运行、先讲一整课、默认从空白写完整项目、正式复习测验 | 根据真实操作证据反馈并更新状态 |
 | `learn-review` | 以 current Note + current Sources 为 answer key 的 Map、Explain、Diagnose、Modify、Skeleton 检验 | 测验中提示、考 Source 名称、按未核验/冲突知识评分、顺便扩展教学 | 保存原答，统一评估，给出补强建议 |
 
@@ -55,7 +56,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - 每个已完成有效 Survey 的新 Topic 有一个 `OVERVIEW.md`；历史 Topic 采用基于现有证据的 Lazy Backfill，不在迁移时批量编造。
 - Overview 中的 Learning Map 提供由浅入深的文本导航和真实 Note 链接；状态符号来自 state 快照，不成为第二份状态事实源。
 - 每个 Concept 最多一个主要 `notes/<concept-id>.md`；同一 Concept 后续更新原 Note，不创建聊天级完整笔记。
-- Concept 主 Note 只创建有内容的 Part A / B / C Section；Part B 保存有效教学链但不复制聊天。
+- Concept 主 Note 只创建有内容的 Part A / B / C Section；Part B 保存有效教学链但不复制聊天，并用 Tutorial Entry、Core / Common / Advanced 阅读层级控制第一次可见的信息量。
 - 主 Overview / Note 只保存当前 canonical knowledge；有维护价值的旧 Concept 知识才放入 `notes/_archive/<concept-id>/`，archive 不进入默认 Review。
 - `practice/` 与 `reviews/` 保留原始证据，Note 只保留压缩后的长期知识，state 只保留轻量路径索引。
 - `journals/<ISO-year>/Wxx.md` 是全局跨 Topic 周总结，只由用户触发或 Hub 推荐后生成；不默认创建 Daily 或 Topic 周报。
@@ -72,6 +73,9 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 - 当 START 变长时，优先压缩研究过程、代码解说和低价值知识；不得删掉概念预加载、完整原型、知识地图、价值分流和用户选择。
 - 持久化只能作为阶段收尾：先完成面向用户的教学内容，再按需至多一次更新 Overview、一次更新 Note/Evidence、一次更新 Topic state、一次同步 index。不得在教学中途反复整理文件。
 - Detailed Learning 复用本轮已经形成的解释、例子与结果，只做去重和教材化；不得为了写 Note 再做一轮完整研究或 Explain。
+- Explain 可以连续讲多个小步骤，但每一步默认只增加一个主要认知，并按“问题 → 小例子 → 解释 → 结果 → 一句话模型 → 下一变化”推进；Progressive 不等于每步等待用户。
+- Tutorial 正文优先使用约 3～12 行、只服务当前认知点的代码块。超过约 15～20 行先判断能否拆分、展示关键 diff 或改为 Prototype 路径；完整 runnable implementation 继续留在 `prototype/`。
+- Quick Review 服务已经学会后的恢复，不占据重新学习的默认入口；Advanced / edge cases、legacy syntax 与 Source metadata 不抢占 Core 主路径。
 - START 的 Overview 只在完整 Survey 主流程结束后写一次；不得在 Preload、Prototype、Map 之间穿插文档更新。
 - `learn-hub` 的状态摘要保持紧凑；不得为了列 Topic 预读所有 Note 正文。
 - Knowledge Tree 与 Weekly Journal 只在阶段末或 Hub 用户触发时维护，不进入教学主路径。
@@ -84,7 +88,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 SOURCE → targeted retrieval / verification → EXPLAIN → canonical NOTE → REVIEW
 ```
 
-Source 是证据，Note 是基于证据形成的可教学综合。`content_hash` 变化只表示 Source Changed，不等于 Knowledge Changed：必须判断受影响 claim 的语义是否变化，才能最小更新 Note。来源不足写明 `Outside verified sources` 或 unresolved；来源冲突保留双方 Source IDs 和适用范围，不静默选择。
+Source 是证据，Note 是基于证据形成的可教学综合。`content_hash` 变化只表示 Source Changed，不等于 Knowledge Changed：必须判断受影响 claim 的语义是否变化，才能最小更新 Note。来源不足写明 `Outside verified sources` 或 unresolved；来源冲突保留双方 Source IDs 和适用范围，不静默选择。Teaching Source 还应帮助判断概念顺序、最小示例、渐进变化和 Deferred 边界，但不得复制第三方教程正文或覆盖 Evidence Source。
 
 对于快速变化的框架或 SDK，使用当前权威来源，优先级为：
 

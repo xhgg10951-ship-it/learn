@@ -1,6 +1,10 @@
-# V0.6.4-alpha Guided Learning Contract
+# V0.6.4.1-alpha Guided Learning Contract
 
-本协议只修正 V0.6.3 的教学可用性：完整 Prototype 仍然尽快一次性交付，但系统不再把“已经生成并运行”当作“用户已经会读”。
+本协议完整保留 V0.6.4 Guided Learning，只修正一个真实失败：Tutorial 技术上完整，却因为第一屏过密、代码墙和过早边界条件而难以阅读。完整 Prototype 仍然尽快一次性交付，Tutorial Self-Sufficiency 继续成立；新增原则是：
+
+> Self-Sufficient does not mean all information must appear at once.
+
+> Complete does not mean readable.
 
 ```text
 Prerequisite Assessment
@@ -75,7 +79,7 @@ Read / 看哪里
 → Ignore for now / 暂时不用理解什么
 ```
 
-每站可以给一个 mental check：`看完后你应该能回答……`。它只是导航；系统不等待、不评分、不更新 confidence、不切换到 Review，并直接继续下一站。用户主动说当前站不懂时才补讲。
+每站尽量短，只保留 `看哪里 → 一句理解 → 为什么 → 暂时忽略`。可以给一个 mental check：`看完后你应该能回答……`。它只是导航；系统不等待、不评分、不更新 confidence、不切换到 Review，并直接继续下一站。用户主动说当前站不懂时才补讲。需要详细教学时指向对应 Concept Tutorial；Walkthrough 不成为第二篇长教程。
 
 Guided Walkthrough 不是逐行注释。imports、空行、普通样板和不控制核心链的 API 调用应省略。`fast` 可以使用紧凑 Skeleton，但仍不得把未运行代码描述为可运行。
 
@@ -120,11 +124,68 @@ strong                  → 有稳定 Practice / Review 证据
 
 START 不得仅因 Preload、Prototype 或 Walkthrough 提升为 working / strong。
 
-## 7. Tutorial Quality Gate
+## 7. Progressive Tutorial Quality Gate
 
-Part B — Detailed Learning 的正式定义是 **Tutorial Artifact**。Explain 在把本轮 Scope 标为完整前必须检查：
+Part B — Detailed Learning 的正式定义是 **Progressive Tutorial Artifact**。Explain 在把本轮 Scope 标为完整前必须同时检查自足性和阅读性：
 
-> 如果用户两周后忘记聊天，只打开 Part B，能否从本轮实际前置水平重新建立理解？
+> 如果用户两周后忘记聊天，只打开这篇 Note，是否知道从哪里开始，并能从本轮实际前置水平重新建立理解？
+
+### First Screen Rule
+
+Concept Tutorial 的默认入口应让用户约 30 秒内知道：
+
+```text
+这个知识解决什么问题
+→ 今天只学哪 2～4 件事
+→ 学完能做什么
+→ 哪些内容暂时不用学
+```
+
+第一屏不放大代码块、大 API 列表、8～10 个“必须记住”或 Advanced edge cases。Quick Review 仍可保留为机器兼容的 Part A，但第一次重新学习的明确入口必须指向 Tutorial Entry / Core，而不是要求先读高压缩 Part A。
+
+### Reading Layers 与 Stop Point
+
+同一篇 Tutorial 用语义等价的三层控制阅读负担，不要求机械使用固定标题：
+
+```text
+Core（约 5～10 分钟）
+  为什么存在、最小模型、一个小例子、紧邻结果、如何选择
+  读完即可继续下一 Concept
+
+Common（按需）
+  日常高频变化和常用组合
+
+Advanced / Edge Cases（以后再看）
+  精确 contract、legacy、极端边界、内部实现、性能或面试深挖
+```
+
+层级是阅读顺序，不是 priority 标签堆叠。Core 末尾必须给 Stop Point，明确用户已经掌握什么就可以停止；Advanced 不得成为 Core 的强制前置。
+
+### Progressive Code 与认知节奏
+
+Core 的每个教学步骤默认采用自然的认知顺序：
+
+```text
+Problem
+→ 人话模型
+→ Minimal Example
+→ Explain
+→ Result
+→ Remember
+→ Next Idea
+```
+
+一个步骤只引入一个新的主要认知。应用型技术优先从场景和人的脑内模型开始，不以 interface / API 定义作为第一次理解。结果紧跟对应小片段，不把输出和解释推迟到几十行之后。
+
+教学代码块通常约 3～12 行，只服务当前认知点。超过约 15～20 行必须先判断能否拆成递进片段、只展示关键 diff，或改为完整 Prototype 路径。主 Tutorial 只展示当前推荐写法；等价语法、匿名类或 legacy 写法进入 Advanced / Alternative Syntax。完整 runnable implementation 默认留在 `prototype/`，Tutorial 在用户打开前先给阅读顺序和路径，而不是复制整个文件。只有用户明确要求完整代码进入 Note 时才大段嵌入。
+
+Progressive 不等于 Interactive micro-course。Explain 可以一次连续交付 Step 1 → Step 2 → Step 3，不在每个小代码块后等待用户回答；用户主动表示不懂时才调整当前 Scope。
+
+### Deferred Information
+
+在 Tutorial Entry 或关键 Level 边界，用一次清楚的“现在需要理解 / 暂时不用理解”管理注意力，不在每个小节重复模板。Advanced 知识仍保留在同一 Note，完整性来自分层、渐进和可继续查找，而不是删掉关键因果、示例、过程、结果、错误或前后关系。
+
+### Self-Sufficiency Content
 
 适用时，Part B 形成因果链 + 示例 + 过程 + 边界：
 
@@ -132,7 +193,7 @@ Part B — Detailed Learning 的正式定义是 **Tutorial Artifact**。Explain 
 必要前置
 → 原问题与没有它会怎样
 → 核心概念
-→ 最小完整例子
+→ 一个最小例子，并逐次增加一个变化
 → 一步一步发生什么
 → 真实运行结果为什么如此
 → 如何按顺序阅读代码
@@ -143,7 +204,7 @@ Part B — Detailed Learning 的正式定义是 **Tutorial Artifact**。Explain 
 
 不要求机械创建十个标题；但缺失前置、因果、示例、过程、结果解释或适用反例时，不能把 Tutorial 收尾为完整。补足缺口时复用本轮已核验内容，不重新启动完整 Source Research，不扩张 Scope。
 
-代码 Concept 必须明确阅读顺序。真实 Prototype 输出应进入 Tutorial 并解释产生过程。Note 只保存真正有效的教学路径，不复制“解释 A → 不懂 → 解释 B → 不懂”的聊天日志。
+代码 Concept 必须在要求打开 Prototype 之前明确阅读顺序。真实运行结果应紧跟相关小例子；完整输出很长时只保留与当前步骤有关的片段和解释。Note 只保存真正有效的教学路径，不复制“解释 A → 不懂 → 解释 B → 不懂”的聊天日志。
 
 ## 8. Evidence and Teaching Sources
 
@@ -154,19 +215,21 @@ Part B — Detailed Learning 的正式定义是 **Tutorial Artifact**。Explain 
 ```
 
 - `evidence`：约束 API、版本、参数与事实，优先官方 API / Reference / Release / Migration / GitHub；
-- `teaching`：帮助选择解释顺序、类比与教程结构，优先官方 Tutorial / Guide / How-to、维护者教程和少量高质量教学资料。
+- `teaching`：帮助判断哪个概念先讲、最小示例是什么、怎样逐步增加代码、哪些信息应后置，以及哪种解释对当前前置水平更自然；优先官方 Tutorial / Guide / How-to、维护者教程和少量高质量教学资料。
 
-Source 可同时承担两种角色。Teaching Source 不降低事实标准；与官方 evidence 冲突时按 Source Grounding Contract 处理。一个 Scope 通常只需 1～3 个高价值 Evidence Sources 与 0～2 个 Teaching Sources；官方 Tutorial 已足够时不为数量追加博客。
+Source 可同时承担两种角色。Teaching Source 不降低事实标准；与官方 evidence 冲突时按 Source Grounding Contract 处理。只学习其 pedagogy、ordering 与 example strategy，不复制第三方 Tutorial 正文、页面结构、特定措辞或示例。一个 Scope 通常只需 1～3 个高价值 Evidence Sources 与 0～2 个 Teaching Sources；官方 Tutorial 已足够时不为数量追加博客。
 
 ## 9. Speed and Boundaries
 
-Guided 表示 Detail With Direction，不表示 Maximum Detail。
+Guided 表示 Detail With Direction，不表示 Maximum Detail。Progressive 表示连续的小认知步长，不表示每步等待用户。
 
 - Primer 只补最低阅读基础；
 - Preload 只讲新技术核心词；
 - Prototype 一次完成；
 - Walkthrough 只走 5～10 个核心站点；
 - 完整 Tutorial 留给默认第一 Concept 的下一次 Explain；
+- Tutorial 的 Core 学会即可停止；Common 按需，Advanced 后置；
+- Tutorial 小代码帮助理解，完整 runnable code 留在 Prototype；
 - START 到 Path 后停止，用户说“继续”才进入第一课；
 - FAST 保留 Map、Triage 与 Decision-Ready Options；
 - 不新增 Skill、UI、数据库、向量数据库或 Git Learning Sync。
