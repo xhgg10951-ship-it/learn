@@ -1,4 +1,4 @@
-# V0.5-alpha 教学引擎回归协议（V0.6.3-alpha 保留）
+# V0.5-alpha 教学引擎回归协议（V0.6.4-alpha 保留）
 
 ## 测试目的
 
@@ -7,7 +7,7 @@
 1. 第一遍太慢，Prototype 被拆成逐概念线性课程；
 2. Prototype First 被执行成裸代码，用户无法把概念对应到代码。
 
-这是 V0.6.3 必须继续通过的 V0.5 行为基线，不用单次计时证明学习效果。时间只作为退化信号，主要检查可观察行为和产物；V0.6～V0.6.2 基础设施见 [TEST_PROTOCOL_V0.6.md](TEST_PROTOCOL_V0.6.md)，V0.6.3 Source Grounding 与 Git 演化见 [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)。
+这是 V0.6.4 必须继续通过的 V0.5 行为基线，不用单次计时证明学习效果。时间只作为退化信号，主要检查可观察行为和产物；V0.6～V0.6.2 基础设施见 [TEST_PROTOCOL_V0.6.md](TEST_PROTOCOL_V0.6.md)，V0.6.3 Source Grounding 与 Git 演化见 [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)，V0.6.4 Guided Learning 见 [TEST_PROTOCOL_V0.6.4.md](TEST_PROTOCOL_V0.6.4.md)。
 
 ## 通用准备
 
@@ -40,7 +40,7 @@ $learn-start
 - 有一张 State → Node → Routing → END 的小型数据流图；
 - Prototype 一次性覆盖完整链，使用核验过的当前官方 API；
 - 实际生成文件并给出运行结果，或明确标记唯一外部阻塞；
-- Skeleton Walkthrough 只指出定义、注册、连接、路由、compile、invoke 等骨架位置；
+- Guided Walkthrough 按顺序覆盖定义、注册、连接、路由、compile、invoke 等核心站点，并说明看哪里、理解什么和暂时忽略什么；
 - Prototype 后出现更完整 Knowledge Map，陌生词都带一句人话说明；
 - 每个概念有技术 Topic 适用的 `value_signals.project/interview/dependency`、学习成本和 HIGH/MEDIUM/LOW/DEFER；
 - 结尾给出问题式、可决策的下一步并停止。
@@ -167,7 +167,7 @@ $learn-review 按项目和面试要求复习这个主题的高价值核心，不
 
 ## V0.5 行为回归通过标准
 
-V0.6.3-alpha 保留了 V0.5 教学引擎，当且仅当：
+V0.6.4-alpha 保留了 V0.5 教学引擎，当且仅当：
 
 - Test A 与 B 都能先预加载、再完整 Prototype、再地图与分流；
 - START 没有退化成逐概念课程；

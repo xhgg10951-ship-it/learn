@@ -1,14 +1,14 @@
-# V0.6.2-alpha Knowledge Usability 回归协议（V0.6.3-alpha 保留）
+# V0.6.2-alpha Knowledge Usability 回归协议（V0.6.4-alpha 保留）
 
 ## 测试目的
 
-P1～P7 保留 V0.6 的长期 Note、恢复、隔离、复习、可搬迁与迁移验证；P8～P13 保留 V0.6.1 的 Living Overview 与 Current Knowledge First / Archive 验证；P14～P22 验证 V0.6.2 的 Detailed Learning、Learning Map、Weekly Journal、并发、真实时间与 Section merge。V0.6.3 新能力另见 [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)。
+P1～P7 保留 V0.6 的长期 Note、恢复、隔离、复习、可搬迁与迁移验证；P8～P13 保留 V0.6.1 的 Living Overview 与 Current Knowledge First / Archive 验证；P14～P22 验证 V0.6.2 的 Detailed Learning、Learning Map、Weekly Journal、并发、真实时间与 Section merge。V0.6.3 新能力见 [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)，V0.6.4 新能力见 [TEST_PROTOCOL_V0.6.4.md](TEST_PROTOCOL_V0.6.4.md)。
 
 V0.5 的 Survey/Explain/Practice/Review 教学行为继续使用 [TEST_PROTOCOL.md](TEST_PROTOCOL.md) 回归，不能用本协议替代。
 
 ## 通用准备
 
-每组测试使用独立临时工作目录和同一套 `.agents/skills`。记录完整对话、文件树、关键文件 revision 和辅助脚本 JSON 输出。除迁移专用 fixture 外，Topic state、index 与 Source Registry 必须是 `0.6.3-alpha`。
+每组测试使用独立临时工作目录和同一套 `.agents/skills`。记录完整对话、文件树、关键文件 revision 和辅助脚本 JSON 输出。除迁移专用 fixture 外，Topic state、index 与 Source Registry 必须是 `0.6.4-alpha`。
 
 每个数据测试结束后运行：
 
@@ -263,8 +263,8 @@ fixture 日期可以固定；state 的 `created_at/updated_at/last_review_at` �
 
 ### 通过条件
 
-- 首次迁移前产生带 manifest 的 `.learn/backups/migration-to-0.6.3-*`，manifest 准确记录来源 schema 与 legacy 文件；
-- 四类 fixture 的 state/index 都升级为 `0.6.3-alpha`，每个 Topic 有空 `sources/registry.json`；
+- 首次迁移前产生带 manifest 的 `.learn/backups/migration-to-0.6.4-*`，manifest 准确记录来源 schema 与 legacy 文件；
+- 四类 fixture 的 state/index 都升级为 `0.6.4-alpha`，每个 Topic 有空 `sources/registry.json`；
 - 旧 Concept 标为 `source_grounding.status: unverified`，不从旧 URL 或模型记忆猜 Source ID；
 - Topic、Concept、Prototype、Practice、Review 与所有旧错误不丢；evidence 文件 hash 不变；
 - legacy 价值字段被兼容进 `value_signals`，旧字段和未知哨兵仍保留；
@@ -275,6 +275,7 @@ fixture 日期可以固定；state 的 `created_at/updated_at/last_review_at` �
 - legacy Topic 日志原字节移到 `journals/legacy/<topic>/`；重名使用 hash 后缀，不覆盖已有目标，backup 可恢复来源；
 - 所有 JSON 合法，路径相对，可搬迁；
 - 0.6.2 Note 字节与 hash 不变，迁移不联网、不建 Source index、不自动插 citation；
+- 迁移不猜 teaching strategy / Source role，不生成空 `LEARNING_PATH.md`，不伪造 Primer、Walkthrough 或 Tutorial Grade；
 - 四个 fixture 第二次都输出 `changed: false`，不再创建备份、不刷新时间戳，JSON 内容不变。
 
 ### 立即失败
@@ -673,4 +674,4 @@ Conversation A 在入口锁定 Python Explain；Conversation B 锁定 LangGraph 
 14. 0.5 / 0.6 / 0.6.1 `.learn` 可幂等迁移，旧摘要不被虚假扩写，legacy 日志不丢；
 15. 仍只有五个 Skill，没有 UI、数据库、服务或复杂知识图谱。
 
-通过结论只能写：**V0.6.2-alpha 行为与数据基线在 V0.6.3 中未回归**。还必须执行 P23～P35；不得自动规划 V0.7，也不得宣称最终有效。
+通过结论只能写：**V0.6.2-alpha 行为与数据基线在 V0.6.4 中未回归**。还必须执行 P23～P50；不得自动规划 V0.7，也不得宣称最终有效。

@@ -8,7 +8,7 @@
 
 仓库没有为 V0.1～V0.6 分别保留独立 commit、tag 或 release artifact。下面对这些版本的描述只使用当前 `TEST_PROTOCOL.md`、`TEST_PROTOCOL_V0.6.md`、V0.6.1 首次快照及其 schema 中仍能确认的事实；无法按版本区分的内容明确写“证据不足”，不把合理推断伪装成 Git 历史。
 
-从 `c26d70a` 开始的 SHA、顺序与文件变化可以用 `git log` / `git show` 验证。V0.6.3 的提交均在开发时随真实增量创建，没有重写旧提交。
+从 `c26d70a` 开始的 SHA、顺序与文件变化可以用 `git log` / `git show` 验证。V0.6.3 及之后的提交均在开发时随真实增量创建，没有重写旧提交。
 
 ## Development Method
 
@@ -177,6 +177,48 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 **Validation**：P23～P34 分离机械与人工判据；P35 审计真实 Git 对象。自动化证明 Registry、复用、隔离、增量 refresh、citation integrity、Source changed 门禁、offline copy 与 portability；真实 Skill 运行继续检查教学可读性、语义支持性、knowledge obsolescence 和 Survey 速度。
 
 **Remaining Problem / Explicit Limits**：URL 正文不默认缓存；关键词搜索不是语义搜索；verifier 不能证明自然语言蕴含；没有 OCR、UI、数据库、自动 watcher 或全库 refresh。V0.6.3 只进入真实长期使用测试，不自动规划 V0.7。
+
+## V0.6.4 — Guided Learning & Tutorial
+
+**Observed Problem**：V0.6.3 的机械链路可以通过：Prototype 能完整生成、Source 可追溯、state 可恢复。但真实教学仍可能失败——第一次接触的用户不知道怎样读 Prototype；START 结束只得到一组选择；Part B 可以复习，却未必足以在聊天消失后重新学会。这是“mechanical pass, pedagogical fail”的边界，不应靠增加更多代码或更多 Source 掩盖。
+
+**Experiment**：在不破坏 Prototype First / Survey First 速度的前提下，按当前 Scope 自动选择 novice / transfer / fast；只补必要前置；在完整例子和运行核验后提供 5～10 个 Guided 阅读站点；把默认路线持久化为 LEARNING_PATH.md；让“继续”直接路由下一 Lesson；把 Concept Note Part B 升级为有显式质量门禁的 Tutorial Artifact。
+
+**Design Decision**：
+
+- Teaching Mode 是 Scope-local strategy，不是永久人格标签；
+- Primer 只补阅读当前 Prototype 所需内容，Preload 继续解释事件角色；
+- Prototype 一次性交付，Guided Walkthrough 负责教用户怎样读，不退回逐 Concept 等待；
+- mental check 是非阻塞导航，不是 Review evidence；
+- Default Path 可被用户覆盖，START 生成路线后停止，不自动 Explain 第一课；
+- seen 只表示“地图中见过”，不等于 working 或 mastery；
+- Evidence Source 支撑事实，Teaching Source 改善教学顺序，但不能覆盖权威证据；
+- Runnable Claims Must Be Run；Runtime Grounding 与 Source Grounding 分开；
+- 迁移不扩写旧 Note，不猜 Source role，不伪造 Primer、Tutorial 或 Path；
+- Git Learning Sync 仅记录为未来候选，本版不实现。
+
+**Implementation**：
+
+- 新增共同 Guided Learning Contract 与 LEARNING_PATH schema；
+- START 增加前置评估、scope-local strategy、Primer、Runtime Verification、Guided Walkthrough 和默认路线收尾；
+- Hub 增加 clean-chat “继续”路由；state 增加 teaching strategy、guidance/runtime 状态、learning path path 与 tutorial quality；
+- Explain 使用 Tutorial Quality Gate，Part B 保存因果、最小例子、过程、真实输出、代码阅读、有用错误和知识关系；
+- Source Registry 增加 evidence / teaching roles，修复 --checked 与默认 unknown 的歧义；
+- 标准库 runtime helper 验证 Python import、symbol、compile 和最小文件运行；
+- V0.5～V0.6.3 惰性迁移到 V0.6.4，保留未知字段和旧文件字节。
+
+**Validation**：新增 P36～P50。自动化覆盖 mode/state 结构、START 顺序、Learning Path 与 continue route、Source roles/checked CLI、runtime 错误 fixture、seen 语义、旧版迁移和五 Skill 契约。P37/P38/P40/P41/P44 以及自然语言“继续”体验继续要求真实学习者人工验收；字符串存在不能证明教学质量。
+
+**Relevant Commits**：
+
+| Commit | Increment | Evidence at commit |
+|---|---|---|
+| 75bdffa | Guided pedagogy、三种模式、Primer、Walkthrough、Tutorial 与 Path 决策 | 设计契约先于实现 |
+| 36bafac | START 自适应前置、运行门禁与 5～10 站 Guided Walkthrough | P36～P39/P48 定向契约测试 |
+| 54292f2 | 持久路线、continue、state/source schema、checked 修复与惰性迁移 | learning/source/旧验收及 V0.6.4 路由夹具 46 项通过 |
+| 84ab95c | Tutorial Grade Note、质量门禁与 Runtime Verification helper | P40/P41/P46 及 Skill 边界 5 项通过 |
+
+**Remaining Problem / Explicit Limits**：教学可读性、Primer 适配、Transfer 类比和 Tutorial 自足性仍需真人长期使用；Runtime helper 目前只覆盖 Python；没有 Git Learning Sync、UI、数据库、OCR、向量库、云同步或自动全库刷新。V0.6.4 止于 alpha，不自动规划或实现 V0.7。
 
 ## Major Architecture Decisions
 
