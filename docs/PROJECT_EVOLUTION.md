@@ -207,16 +207,18 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 - 标准库 runtime helper 验证 Python import、symbol、compile 和最小文件运行；
 - V0.5～V0.6.3 惰性迁移到 V0.6.4，保留未知字段和旧文件字节。
 
-**Validation**：新增 P36～P50。自动化覆盖 mode/state 结构、START 顺序、Learning Path 与 continue route、Source roles/checked CLI、runtime 错误 fixture、seen 语义、旧版迁移和五 Skill 契约。P37/P38/P40/P41/P44 以及自然语言“继续”体验继续要求真实学习者人工验收；字符串存在不能证明教学质量。
+**Validation**：新增 P36～P50。自动化覆盖 mode/state 结构、START 顺序、Learning Path 与 continue route、Source roles/checked CLI、runtime 错误 fixture、seen 语义、旧版迁移和五 Skill 契约；最终完整 suite 为 61/61 通过，五个 Skill 也分别通过 skill-creator `quick_validate.py`。P37/P38/P40/P41/P44 以及自然语言“继续”体验继续要求真实学习者人工验收；字符串存在不能证明教学质量。
 
 **Relevant Commits**：
 
 | Commit | Increment | Evidence at commit |
 |---|---|---|
-| 75bdffa | Guided pedagogy、三种模式、Primer、Walkthrough、Tutorial 与 Path 决策 | 设计契约先于实现 |
-| 36bafac | START 自适应前置、运行门禁与 5～10 站 Guided Walkthrough | P36～P39/P48 定向契约测试 |
-| 54292f2 | 持久路线、continue、state/source schema、checked 修复与惰性迁移 | learning/source/旧验收及 V0.6.4 路由夹具 46 项通过 |
-| 84ab95c | Tutorial Grade Note、质量门禁与 Runtime Verification helper | P40/P41/P46 及 Skill 边界 5 项通过 |
+| `75bdffa` | Guided pedagogy、三种模式、Primer、Walkthrough、Tutorial 与 Path 决策 | 设计契约先于实现 |
+| `36bafac` | START 自适应前置、运行门禁与 5～10 站 Guided Walkthrough | P36～P39/P48 定向契约测试 |
+| `54292f2` | 持久路线、continue、state/source schema、checked 修复与惰性迁移 | learning/source/旧验收及 V0.6.4 路由夹具 46 项通过 |
+| `84ab95c` | Tutorial Grade Note、质量门禁与 Runtime Verification helper | P40/P41/P46 及 Skill 边界 5 项通过 |
+| `498aff8` | README、学习者 QUICKSTART、P36～P50 与演进说明 | 完整 suite 61 项通过；五 Skill 结构校验通过 |
+| `2a4eca3` | V0.6.4 机械验收夹具与 protocol/Skill 契约断言 | 完整 suite 61 项通过 |
 
 **Remaining Problem / Explicit Limits**：教学可读性、Primer 适配、Transfer 类比和 Tutorial 自足性仍需真人长期使用；Runtime helper 目前只覆盖 Python；没有 Git Learning Sync、UI、数据库、OCR、向量库、云同步或自动全库刷新。V0.6.4 止于 alpha，不自动规划或实现 V0.7。
 
