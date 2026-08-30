@@ -261,6 +261,43 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 
 **Remaining Problem / Explicit Limits**：代码块长度、章节顺序和 prototype link 可以机械检查，但“有阅读动力”“更好懂”“5～10 分钟能学会”不能由自动测试最终证明。该补丁没有新增 Skill、UI、Git Learning Sync、数据库、向量数据库、Source Engine、Review Algorithm、并发系统或 daily log。版本止于 V0.6.4.1-alpha，不自动开发 V0.6.5。
 
+## V0.6.4.2 — Adaptive Teaching Artifact
+
+**Observed Problem**：V0.6.4.1 已能把 Tutorial 拆成较短的 Progressive Steps，但系统仍隐含采用“先生成完整 Prototype，再从成品中抽取教学片段”。这使单 API、局部机制和纯概念 Scope 承担无关代码、目录与跨文件导航。
+
+**Experiment**：在不改变五个 Skill、Survey First、Progressive Tutorial、Source Grounding 或 Runtime Verification 的前提下，把教学载体从固定 Prototype 改为 Scope-local selection：Micro Example、Incremental Example、Diagram / Table / Analogy、Mixed 或 Complete Prototype。Runnable Teaching Example 与 Durable Prototype 分离，只有 Integration、Practice 复用或明确长期价值才持久化。
+
+**Design Decision**：
+
+- Smallest Useful Learning Artifact First；
+- Artifact Before Architecture；
+- Runnable Does Not Mean Complete；
+- No Navigation Tax；
+- Complete Prototype Only When Integration Matters；
+- One Requirement → One New Idea；
+- `prototype_status: not_applicable` 是纯概念或 ephemeral example 的合法完成状态。
+
+**Validation**：P62～P77 的机械判据和固定 fixtures 通过；Comparable / Comparator Java harness 与 RAG integration fixture 均真实运行。P78 明确保留为真人门禁。版本开发历史只有一个 Git commit `ced22a7`，因此不能把它描述成细粒度增量历史。
+
+**Observed Real-Usage Result**：在一个全新的计算机网络 Topic 中，系统为网络分层选择 Diagram / Table / Analogy，为 TCP 三次握手选择 Diagram，为 TCP vs UDP 选择 Table，并且没有强制创建完整网络项目。真人反馈确认 Artifact layer 明显改善，No Navigation Tax 与非 Prototype-first 方向基本成立。
+
+**Observed Failure**：同一实验生成的 `network-layering.md`、`tcp-connection.md` 与 `tcp-vs-udp.md` 在聊天中勉强可跟随，但脱离聊天后仍不像一篇愿意继续阅读、能够独立重学的初学者教程。TCP Core 在一次 Lesson 中同时引入连接、ISN、SEQ、ACK、SYN 占序号、旧 SYN、half-open、全双工、TIME_WAIT、2MSL、CLOSE_WAIT 等多个独立模型；TCP vs UDP 又以完整差异表作为第一次入口。系统把章节数量误当成 Cognitive Scope，并把 AI 自检的 Tutorial 完成误当成人类可重学性。
+
+**Design Interpretation**：
+
+- Artifact size 不等于 cognitive scope；载体变小后，Lesson 仍可能一次倾倒太多认知变化；
+- 聊天分页暂时掩盖了静态 Note 的信息密度与阅读摩擦；
+- Comparison table 适合理解后的压缩，不适合默认承担首次建模；
+- `selected_depth: interview` 控制最终覆盖范围，不应控制 Core 第一屏密度；
+- Explain delivery、user understanding、practice、validation 是不同证据层；
+- AI 可以验证结构合规与 self-sufficiency candidate，不能自动证明 human relearn passed。
+
+**V0.6.4.3 Decision**：保持 V0.6.4.2 Artifact Selection 不变，只增加 Problem Before Taxonomy、One Cognitive Change、Cognitive Load Budget、Learning Bridge、Learner Surface、Summary After Understanding 与 Honest Tutorial Validation。Concept 仍是一份 Living Note；必要时在同一 Note 内分成 sub-lessons。旧 Note 只在真实 Explain / refresh 时 Lazy Upgrade，不批量重写，也不猜测旧 confidence、understanding 或 human validation。
+
+**Human Gate**：V0.6.4.3 将使用 clean conversation + `.learn` only 的 Human Relearn Gate。自动化只能证明候选结构，不能把该 Gate 标为 PASS。
+
+**Relevant Commit**：`ced22a7` (`feat: add v0.6.4.2 adaptive teaching artifacts`)。
+
 ## Major Architecture Decisions
 
 | Question | Decision | Evidence |
