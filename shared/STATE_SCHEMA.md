@@ -22,7 +22,7 @@
 
 ```json
 {
-  "schema_version": "0.6.4.2-alpha",
+  "schema_version": "0.6.4.3-alpha",
   "topic": "LangGraph",
   "slug": "langgraph",
   "category": "ai",

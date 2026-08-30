@@ -298,6 +298,35 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 
 **Relevant Commit**：`ced22a7` (`feat: add v0.6.4.2 adaptive teaching artifacts`)。
 
+## V0.6.4.3 — Lesson Narrative & Learner Surface
+
+**Root Cause**：V0.6.4.2 解决了“用什么载体教”，但没有约束“载体选定后按什么认知顺序教”。旧契约把 Part / Level / Core 章节当成了 Scope 代理，一个章节仍可同时倾倒多个独立模型；同时 `tutorial_quality.status: complete` 把机器可检查的交付完成与真人能否脱离聊天重学混在一起。
+
+**Implementation**：
+
+- 引入 One Cognitive Change 与 Cognitive Load Budget；beginner Core 的最小单位是“学前模型 → 学后模型”，不是固定章节数、字数或术语数。概念过大时在同一 Living Note 内分成 sub-lessons，不拆第二份 canonical Note。
+- Explain 改为 Assessment → Position → Cognitive Scope → Main Problem → Narrative Plan → 原 Artifact Selection → Model / Artifact / Result → Minimum Usable Mental Model → Natural Stop → Summary / Optional Layers。Comparison 先用两个场景推导 trade-off，表格后置；Interview 只扩展 Stop 后的深层。
+- learner-facing Note 使用自然标题，不再要求 Part A / B / C、Level 1 或 Tutorial Artifact 主导导航；无内容章节不显示。Quick Review、summary、大表、Sources 与 Change Log 均在理解及 Stop 之后。
+- Learning Bridge 只在 `.learn` 有真实 prior evidence 时使用并保存 evidence basis；Teaching Source 可帮助选择问题入口、认知负荷与 Deferred 边界，但不替代 Evidence Source。
+- state 分开 `teaching_delivery / understanding / practice / review`。medium / high confidence 需要 demonstrated understanding、verified practice 或 validated review；单纯 Explain delivery 不再自动提升掌握。
+- Tutorial 验证分为 `structural_status`、`self_sufficiency_status` 和 `human_validation`。AI 最多写 structural passed + self-sufficiency candidate + human not_tested。Review 中的教程缺口使用 append-only `tutorial_issues`，不自动变成 learner weak area。
+
+**Migration**：`0.6.4.2-alpha → 0.6.4.3-alpha` 只升级 schema 并保持安全结构；旧 Markdown、Prototype、Practice 与 Review 保持原字节，旧 `tutorial_quality.status` 原样保留为 legacy，不推断 `learning_evidence`、split quality 或 human passed。只有真实 Start / Explain / refresh 才对相关 Note 执行 Lazy Narrative Upgrade。
+
+**Validation**：P79～P97 新验收包含 19 项自动测试与三类 Gold：TCP 三次握手流程、TCP vs UDP 对比、Comparable / Comparator 编程。Java harness 真实编译运行，V0.6.4.2 RAG Integration Complete Prototype 真实运行。全量回归为 106/106 通过，五个 Skill 均通过 `skill-creator` 结构校验。机械验收不宣称人类有效；P97 Human Friction / Relearn Gate 明确保持 `NOT RUN`。
+
+**Relevant Commits**：
+
+| Commit | Increment |
+|---|---|
+| `47dfcf6` | 记录 V0.6.4.2 真人教程失败与证据边界 |
+| `2604646` | Cognitive Scope、One Cognitive Change、MUM 与 Narrative 共享原则 |
+| `dcd5e5f` | Problem-first Explain、Learner Surface、Learning Bridge 与相关 schema |
+| `36d6d2a` | delivery / mastery 分离、split Tutorial Validation 与无推断迁移 |
+| `26fb8e1` | P79～P97、三类 Gold、编程与 Integration regressions |
+
+**Remaining Limits / Human Gate**：当前结果是 **Mechanical Ready + Human Gate Pending**。P97 必须由真实学习者在原聊天不可用时，只使用 state、Concept Note、Learning Path 和 Sources metadata 执行；在此之前不得报 human passed。本版未新增 UI、数据库、向量库、Source Engine、Agent / Skill、Git Learning Sync、Review Algorithm 或自动全库改写，版本止于 V0.6.4.3-alpha。
+
 ## Major Architecture Decisions
 
 | Question | Decision | Evidence |
@@ -312,6 +341,8 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 | 为什么不用精确遗忘曲线？ | 没有可靠个人参数；离散阶梯可解释、可测试、不会伪精确 | `STATE_SCHEMA.md`、P5 |
 | 为什么 Source index 可重建？ | Cache 只优化检索，不能成为唯一证据；删除后由 Registry + local files 恢复 | `SOURCE_GROUNDING.md`、P26/P34 |
 | 为什么 Tutorial 要分阅读层？ | 自足不等于全部同时出现；Core 先建立模型，Common / Advanced 保存完整性而不争夺第一屏注意力 | `NOTE_SCHEMA.md`、P51～P61 |
+| 为什么用 Cognitive Change 而不是章节数限制 Scope？ | 一个章节可以隐藏多个独立模型；“学前 → 学后”能直接检查本课是否只建立一个主要变化 | `GUIDED_LEARNING.md`、P80～P81 |
+| 为什么 delivery 与 mastery 必须分开？ | AI 交付完教程只证明内容已出现；掌握必须来自学习者理解、实作或复习证据 | `STATE_SCHEMA.md`、P88～P90 |
 
 ## Reproducing the Audit
 

@@ -1,10 +1,10 @@
-# AI 学习系统 V0.6.4.2-alpha
+# AI 学习系统 V0.6.4.3-alpha
 
-这是一个 **adaptive、guided、source-grounded、persistent** 的文件系统学习系统。它先判断当前 Scope 最小需要哪种教学载体，再用小案例、渐进示例、图解或完整 Prototype 建立理解，并把下一条推荐路线保存在可搬迁的 `.learn/` 中。
+这是一个 **adaptive、guided、source-grounded、persistent** 的文件系统学习系统。它先判断当前 Scope 最小需要哪种教学载体，再从真实问题进入，每次只建立一个主要认知变化，把摘要、大表和面试层后置。下一条推荐路线与证据状态保存在可搬迁的 `.learn/` 中。
 
-V0.6.4.2 是 V0.6.4.1 的 **Adaptive Teaching Artifact Patch**。它不重新设计 Guided Learning，完整保留 Survey First、novice / transfer / fast、Primer、Preload、Progressive Tutorial、Core / Common / Advanced、Stop Point、Runtime Verification、Learning Path、“继续”路由、五个 Skill、Living Notes、Spaced Review、Source Grounding、无损迁移与并发安全。
+V0.6.4.3 是 V0.6.4.2 之上的 **Lesson Narrative & Learner Surface Patch**。V0.6.4.2 已通过的 Adaptive Teaching Artifact 选择完整保留：Micro Example、Incremental Example、Diagram / Table / Analogy、Mixed 和 Integration Complete Prototype 都仍然合法。Survey First、novice / transfer / fast、Primer、Runtime Verification、Learning Path、“继续”路由、五个 Skill、Living Notes、Spaced Review、Source Grounding、无损迁移与并发安全也不变。
 
-本补丁处理一个真实失败：V0.6.4.1 已把 Note 拆成可读的小步骤，但系统仍默认先生成 Complete Prototype，再从成品中抽取教学片段。对单个接口、API、语法点或机制，这会制造无关代码与文件跳转。V0.6.4.2 改为 **Smallest Useful Learning Artifact First**：先选载体，再教学；Complete Prototype 只在 Integration 本身重要时优先出现。
+本补丁处理一个真实人类教程失败：V0.6.4.2 已经选对载体，但 Lesson 仍可能从 taxonomy、定义、大表或系统模板开场，一次倾倒多个独立模型，并把“AI 已交付教程”误写成“学习者已掌握”。V0.6.4.3 因此增加 Problem Before Taxonomy、One Cognitive Change、Cognitive Load Budget、Learning Bridge、Minimum Usable Mental Model、Learner Surface 与诚实的 Tutorial Validation。
 
 系统仍然只有五个 Skill，没有 UI、数据库、服务、第六个 Skill、artifact dashboard、向量数据库、OCR、云同步或 Git Learning Sync；当前版本不是 V0.6.5 或 V0.7。
 
@@ -31,9 +31,12 @@ Target
   → 少量 current Sources
   → Artifact Selection
   → 必要时的 Primer / Conceptual Preview
+  → Main Question + Cognitive Scope
   → Micro / Incremental / Complete Prototype / Diagram / Mixed
   → Runnable 时做 Runtime Verification
-  → Artifact-adapted Walkthrough
+  → Problem → Model → Artifact → Result
+  → Minimum Usable Mental Model + Natural Stop
+  → Summary / Quick Review / Optional Layers
   → Knowledge Map + Triage
   → Default Learning Path
   → 用户回复“继续”进入下一 Lesson
@@ -55,34 +58,29 @@ Mode 不是人格标签。同一 Topic 的 Survey、某个 Explain 和一次 Pra
 
 | Skill | 主要职责 | 停止边界 |
 |---|---|---|
-| `learn-start` | 自适应前置 → 载体选择 → 最小学习表面 → 运行核验 → Map → Path | 不默认强制 Prototype，不逐 Concept 深入，不自动进入第一课 |
-| `learn-explain` | 为一个 Concept 选择最小载体，完成有界教学与 Tutorial Grade Living Note | Tutorial / Navigation Tax Gate 完成后停止，不自动出练习 |
+| `learn-start` | 自适应前置 → 载体选择 → Main Question → 最小学习表面 → 运行核验 → Map → Path | 不默认强制 Prototype，不逐 Concept 深入，不自动进入第一课 |
+| `learn-explain` | 为一个 Concept 选择最小载体，并按一个认知变化生成人类可读教程 | MUM / Learner Surface / Navigation Tax Gate 完成后停止，不自动出练习或宣告掌握 |
 | `learn-practice` | modify / rebuild-skeleton / debug / small-feature | `passed` 只来自真实运行证据 |
 | `learn-review` | 无提示题组、原答 evidence、统一评估与调度 | mental check 不算 Review，冲突知识不评分 |
 | `learn-hub` | 发现、迁移、摘要、切换、due、Weekly 与“继续”路由 | 不批量读取 Sources/Notes，不变成教学 Dashboard |
 
-## Progressive Tutorial Living Note
+## Narrative Living Note
 
 每个 Concept 仍只有一个 canonical Note：
 
 ```text
-Tutorial Entry — 第一次或重新学习从这里开始
-Part B — Progressive Tutorial Artifact（Core / Common / Advanced）
-Part A — Quick Review（已经学会后使用）
-Part C — Personal Evidence
+真实问题 / 选择场景
+→ 学前模型 → 学后模型
+→ 核心机制 + 最小证明载体 + 紧邻结果
+→ 何时有用 + 一个相邻概念区分
+→ 自然 Stop Point
+→ Summary / 后续路线 / Quick Review / 可选深层
+→ Sources / Change Log
 ```
 
-Part B 不保存聊天流水账，也不机械复制一次次失败解释。它提炼本轮真正有效的教学路径，并按阅读层级渐进呈现：
+不再要求把 `Part A / B / C`、`Level 1`、`Tutorial Artifact` 等系统语言当作学习者的主要导航；机器需要时可用隐藏 metadata comment。没有 Personal Evidence 或高级内容就不创建空章节。教学代码块只服务当前认知变化；非 Integration Core 局部自包含，完整代码只有具备长期复用或 Integration 价值时才作为 Optional Deep Context。
 
-```text
-Tutorial Entry：解决什么、只学什么、学完能做什么、暂时不学什么
-→ Core（约 5～10 分钟）：一个问题、一个小例子、紧邻结果、如何选择
-→ Stop Point：核心学会即可继续
-→ Common：日常高频变化，按需
-→ Advanced：边界、legacy、内部与深挖，以后再看
-```
-
-教学代码块通常只服务当前一个认知点。非 Integration Core 必须局部自包含，不能要求用户跳到 Prototype 才能理解；完整代码只有具备长期复用或 Integration 价值时才作为 Optional Deep Context。缺少当前 Scope 的关键环节或可读入口时，`tutorial_quality.status` 必须是 `incomplete`。旧 Note 不会在迁移时自动重排；新策略只在真实 Start / Explain / refresh 时生效。
+Tutorial 质量分为三层：`structural_status` 只表示结构合同是否通过，`self_sufficiency_status: candidate` 只表示独立重学候选，`human_validation.status` 默认为 `not_tested`。AI 写完 Note 不等于真人重学已通过。旧 Note 只在真实 Start / Explain / refresh 时 Lazy Upgrade。
 
 ## Source 与 Runtime Grounding
 
@@ -132,6 +130,8 @@ Runnable claim 还必须有独立的 Runtime Verification：真实检查当前�
 
 `seen` 只表示“在 Survey / 地图中见过，尚未正式学习”。只有真实 Explain、Practice 或 Review evidence 才能逐级提升，不能把地图曝光伪装成掌握。
 
+V0.6.4.3 额外分开 `teaching_delivery`、`understanding`、`practice` 和 `review`。用户只说“继续”并收到了教程，最多记为 `teaching_delivery: delivered`；没有自报、演示、实作或复习证据时，不得自动提高 confidence 或写 `strong`。Hub 会分开显示已交付与已验证；Review 发现教程缺口时记入 append-only `tutorial_issues`，不伪装成学习者知识失败。
+
 ## 常用数据命令
 
 ```text
@@ -151,12 +151,12 @@ Discovery 顺序是：用户显式路径 → 当前目录 `.learn/` → 最多 8
 ## 无损迁移
 
 ```text
-0.5-alpha / 0.6-alpha / 0.6.1-alpha / 0.6.2-alpha / 0.6.3-alpha / 0.6.4-alpha / 0.6.4.1-alpha
-                                                ↓
-                                           0.6.4.2-alpha
+0.5-alpha / 0.6-alpha / 0.6.1-alpha / 0.6.2-alpha / 0.6.3-alpha / 0.6.4-alpha / 0.6.4.1-alpha / 0.6.4.2-alpha
+                                                                  ↓
+                                                             0.6.4.3-alpha
 ```
 
-迁移先备份并做 revision 审计，再结构化升级且可重复执行。它不改写旧 Note、Overview、Prototype、Practice 或 Review，不联网，不猜 Source role 或 Artifact Strategy，不删除旧 Prototype，也不创建空 `LEARNING_PATH.md`。历史 Markdown 与 durable artifact 保持原字节。
+迁移先备份并做 revision 审计，再结构化升级且可重复执行。它不改写旧 Note、Overview、Prototype、Practice 或 Review，不联网，不猜 Source role、Artifact Strategy、understanding 或 human validation，不删除旧 Prototype，也不创建空 `LEARNING_PATH.md`。历史 Markdown 与 durable artifact 保持原字节。
 
 ## 测试
 
@@ -170,8 +170,9 @@ python -B -m unittest discover -s tests -v
 - [TEST_PROTOCOL_V0.6.4.md](TEST_PROTOCOL_V0.6.4.md)：P36～P50 自适应教学、Tutorial、路线、“继续”与 Runtime。
 - [TEST_PROTOCOL_V0.6.4.1.md](TEST_PROTOCOL_V0.6.4.1.md)：P51～P61 First Screen、Progressive Code、Reading Layers、Lazy Upgrade 与 Comparable/Comparator regression。
 - [TEST_PROTOCOL_V0.6.4.2.md](TEST_PROTOCOL_V0.6.4.2.md)：P62～P78 Artifact Selection、MVP Optional、No Navigation Tax、Ephemeral Runtime 与 Gold regressions。
+- [TEST_PROTOCOL_V0.6.4.3.md](TEST_PROTOCOL_V0.6.4.3.md)：P79～P97 Problem-first Narrative、Cognitive Scope、Learner Surface、诚实状态、三类 Gold 与 Human Relearn Gate。
 
-自动化只能证明 schema、迁移、路径、Source status/roles、runtime fixture、代码分离与 Skill 契约等机械事实。教学是否好懂、是否有阅读动力、Core 是否能在约 5～10 分钟建立模型，以及用户是否愿意继续，必须人工验收。
+自动化只能证明 schema、迁移、路径、Source status/roles、runtime fixture、代码分离与 Skill 契约等机械事实。教学是否好懂、是否有阅读动力、能否仅从 Note 重学，以及用户是否愿意继续，必须由 P97 真人验收。P97 默认且当前保持 `NOT RUN`；机械测试通过只表示可以开始真人 alpha。
 
 ## 设计资料
 
@@ -191,6 +192,6 @@ python -B -m unittest discover -s tests -v
 - PDF/document 可读性取决于环境，没有 OCR；
 - Runtime helper 当前只提供 Python import、compile 和最小文件运行；其他语言的 ephemeral example 依赖本机工具链，外部服务、凭据与网络仍可能阻塞；
 - 没有 UI、数据库、向量库、watcher、自动全库 refresh、云同步或 Git Learning Sync；
-- Artifact 是否选对、示例是否真的最小、Lesson Narrative 与阅读摩擦仍需真人判断；自动测试不能证明 P62/P70/P78 的教学质量。
+- Artifact 是否选对、示例是否真的最小、Lesson Narrative 与阅读摩擦仍需真人判断；自动测试不能证明 P78 / P97 的人类有效性。
 
-当前版本止于 **V0.6.4.2-alpha**，不自动开发 V0.6.5。
+当前版本止于 **V0.6.4.3-alpha**，不自动开发 V0.6.5。

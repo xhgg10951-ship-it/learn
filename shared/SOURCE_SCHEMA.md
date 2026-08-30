@@ -25,7 +25,7 @@ sources/
 
 ```json
 {
-  "schema_version": "0.6.4.2-alpha",
+  "schema_version": "0.6.4.3-alpha",
   "topic_id": "langgraph",
   "created_at": "2026-08-26T16:00:00+08:00",
   "updated_at": "2026-08-26T16:00:00+08:00",
@@ -225,7 +225,7 @@ python shared/scripts/source_data.py validate ...
 
 ```json
 {
-  "schema_version": "0.6.4.2-alpha",
+  "schema_version": "0.6.4.3-alpha",
   "index_version": 1,
   "topic_id": "python",
   "created_at": "<helper time>",
