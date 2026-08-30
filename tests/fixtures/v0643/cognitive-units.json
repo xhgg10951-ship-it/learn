@@ -1,0 +1,32 @@
+{
+  "concept_id": "tcp-handshake",
+  "main_question": "为什么两次消息还不能让双方都确认连接信息已经到达？",
+  "core_units": [
+    {
+      "id": "CU1",
+      "before": "TCP 建连接就是客户端通知服务器",
+      "after": "双方分别需要对方收到自己连接信息的证据"
+    },
+    {
+      "id": "CU2",
+      "before": "知道双方需要确认，但不知道三条消息各自补什么",
+      "after": "能沿 SYN、SYN-ACK、ACK 说明每一步让谁多知道了什么"
+    },
+    {
+      "id": "CU3",
+      "before": "认为第三次只是额外保险",
+      "after": "知道第三次给服务器提供客户端已收到回复的证据"
+    }
+  ],
+  "deferred_units": [
+    "ISN selection",
+    "exact SEQ and ACK arithmetic",
+    "SYN consumes sequence space",
+    "half-open edge cases",
+    "TIME_WAIT and 2MSL",
+    "CLOSE_WAIT",
+    "tcp_tw_reuse",
+    "SO_LINGER"
+  ],
+  "note_policy": "one concept, one living note; deferred units become later sub-lessons or optional layers"
+}

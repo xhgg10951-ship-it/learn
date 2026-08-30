@@ -1,0 +1,111 @@
+{
+  "schema_version": "0.6.4.3-alpha",
+  "topic": "计算机网络",
+  "slug": "computer-networking",
+  "category": "computer-science",
+  "target": {
+    "outcome": "理解应用请求下方的网络核心机制",
+    "context": "工程排障与基础面试",
+    "constraints": []
+  },
+  "created_at": "2026-08-20T10:00:00+08:00",
+  "updated_at": "2026-08-20T10:00:00+08:00",
+  "current_mode": "select",
+  "teaching_strategy": {
+    "mode": "transfer",
+    "scope": {"kind": "concept", "concept_id": "tcp-handshake"},
+    "prerequisite_distance": "medium",
+    "basis": ["http-api has validated review evidence"],
+    "transfer_from": ["http-api"],
+    "assessed_at": "2026-08-20T10:00:00+08:00"
+  },
+  "survey": {
+    "prototype_status": "not_applicable",
+    "prototype_path": null,
+    "conceptual_preload_status": "done",
+    "knowledge_map_status": "ready"
+  },
+  "overview_path": null,
+  "learning_path_path": "topics/computer-networking/LEARNING_PATH.md",
+  "concepts": [
+    {
+      "id": "http-api",
+      "name": "HTTP API",
+      "area": "application-layer",
+      "exposure": "seen",
+      "priority": "high",
+      "learning_status": "strong",
+      "confidence": "high",
+      "selected_depth": "interview",
+      "important_errors": [],
+      "value_signals": {"dependency": "high"},
+      "note_path": null,
+      "source_grounding": {
+        "status": "unverified",
+        "source_ids": [],
+        "last_verified_at": null
+      },
+      "learning_evidence": {
+        "teaching_delivery": "delivered",
+        "understanding": "demonstrated",
+        "practice": "verified",
+        "review": "validated",
+        "updated_at": "2026-08-20T10:00:00+08:00"
+      },
+      "tutorial_issues": [],
+      "review_schedule": null
+    },
+    {
+      "id": "tcp-handshake",
+      "name": "TCP 三次握手",
+      "area": "transport-layer",
+      "exposure": "seen",
+      "priority": "high",
+      "learning_status": "working",
+      "confidence": "unknown",
+      "selected_depth": "interview",
+      "important_errors": [],
+      "value_signals": {"dependency": "high", "interview": "high"},
+      "note_path": "topics/computer-networking/notes/tcp-handshake.md",
+      "source_grounding": {
+        "status": "verified",
+        "source_ids": ["S001", "S002"],
+        "last_verified_at": "2026-08-20T10:00:00+08:00"
+      },
+      "learning_evidence": {
+        "teaching_delivery": "delivered",
+        "understanding": "unverified",
+        "practice": "none",
+        "review": "none",
+        "updated_at": "2026-08-20T10:00:00+08:00"
+      },
+      "tutorial_quality": {
+        "structural_status": "passed",
+        "self_sufficiency_status": "candidate",
+        "human_validation": {
+          "status": "not_tested",
+          "method": null,
+          "validated_at": null,
+          "evidence_path": null
+        },
+        "scope": "三次握手目的、过程与为什么两次不足",
+        "checked_at": "2026-08-20T10:00:00+08:00",
+        "missing": []
+      },
+      "tutorial_issues": [],
+      "review_schedule": null
+    }
+  ],
+  "deferred_topics": [],
+  "completed_deep_dives": [],
+  "weak_areas": [],
+  "practice_records": [],
+  "review_records": [],
+  "pending_review": null,
+  "next_action": {
+    "skill": "learn-review",
+    "concept_id": "tcp-handshake",
+    "request": "只读 Note 后用自己的话说明三次握手核心模型",
+    "reason": "教学已交付，但理解仍未验证"
+  }
+}
