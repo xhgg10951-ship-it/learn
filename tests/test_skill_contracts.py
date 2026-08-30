@@ -30,7 +30,7 @@ class SkillGroundingContractTests(unittest.TestCase):
         for name in EXPECTED_SKILLS:
             with self.subTest(skill=name):
                 text = skill_text(name)
-                self.assertIn("V0.6.4.1-alpha", text)
+                self.assertIn("V0.6.4.2-alpha", text)
                 self.assertIn("../../../shared/GUIDED_LEARNING.md", text)
                 self.assertIn("../../../shared/SOURCE_GROUNDING.md", text)
                 self.assertIn("../../../shared/SOURCE_SCHEMA.md", text)
@@ -39,13 +39,14 @@ class SkillGroundingContractTests(unittest.TestCase):
         text = skill_text("learn-start")
         self.assertLess(
             text.index("Prerequisite Assessment 与 Teaching Strategy"),
-            text.index("Prerequisite Primer"),
+            text.index("Artifact Selection"),
         )
+        self.assertLess(text.index("Artifact Selection"), text.index("Prerequisite Primer"))
         self.assertLess(text.index("Prerequisite Primer"), text.index("Conceptual Preload"))
-        self.assertLess(text.index("Conceptual Preload"), text.index("Runtime Verification"))
+        self.assertLess(text.index("Conceptual Preload"), text.index("Minimal Learning Surface"))
         self.assertLess(
-            text.index("### 7. Runtime Verification"),
-            text.index("### 9. Guided Walkthrough"),
+            text.index("### 8. Runtime Verification"),
+            text.index("### 10. Artifact-adapted Walkthrough"),
         )
         self.assertIn("source_data.py register --checked", text)
         self.assertIn("--role evidence [--role teaching]", text)

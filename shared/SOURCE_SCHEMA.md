@@ -1,4 +1,4 @@
-# V0.6.4.1-alpha Topic Source Registry 协议
+# V0.6.4.2-alpha Topic Source Registry 协议
 
 ## 角色与位置
 
@@ -25,7 +25,7 @@ sources/
 
 ```json
 {
-  "schema_version": "0.6.4.1-alpha",
+  "schema_version": "0.6.4.2-alpha",
   "topic_id": "langgraph",
   "created_at": "2026-08-26T16:00:00+08:00",
   "updated_at": "2026-08-26T16:00:00+08:00",
@@ -71,7 +71,7 @@ sources/
 
 ```text
 evidence  → 约束 API、版本、参数与事实正确性
-teaching  → 帮助选择教程顺序、类比与讲法
+teaching  → 帮助选择 Micro / Incremental / Complete / Diagram / Mixed 载体、问题驱动顺序、example size、类比、Stop Point 与讲法
 ```
 
 一个 Source 可以同时拥有两种 role。未带 roles 的 V0.6.3 Source 继续按原 Evidence 语义使用；迁移不猜测或批量补角色。新注册未显式给 role 时默认 `evidence`。
@@ -225,7 +225,7 @@ python shared/scripts/source_data.py validate ...
 
 ```json
 {
-  "schema_version": "0.6.4.1-alpha",
+  "schema_version": "0.6.4.2-alpha",
   "index_version": 1,
   "topic_id": "python",
   "created_at": "<helper time>",

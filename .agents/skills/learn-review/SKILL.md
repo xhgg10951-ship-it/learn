@@ -1,6 +1,6 @@
 ---
 name: learn-review
-description: Run manual, Topic, interview, or due Review against grounded V0.6.4.1-alpha current Notes and real evidence, preserving raw responses and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
+description: Run manual, Topic, interview, or due Review against grounded V0.6.4.2-alpha current Notes and real evidence, preserving raw responses and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
 ---
 
 # Learn Review
@@ -17,7 +17,7 @@ description: Run manual, Topic, interview, or due Review against grounded V0.6.4
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`V0.6.4-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`～`V0.6.4.1-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 范围与稳定目标
 

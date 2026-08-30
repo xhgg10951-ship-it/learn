@@ -1,6 +1,6 @@
 ---
 name: learn-explain
-description: Teach one named or persistently recommended Concept from an existing V0.6.4.1-alpha Topic through adaptive prerequisites, targeted evidence/teaching Sources, and progressive small cognitive steps, then preserve a cited Quick Review and layered Tutorial artifact. Use for understanding, continuing the default lesson, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
+description: Teach one named or persistently recommended Concept from an existing V0.6.4.2-alpha Topic through adaptive prerequisites, targeted evidence/teaching Sources, internal Artifact Selection, and progressive small cognitive steps, then preserve a cited Quick Review and layered Tutorial artifact. Use for understanding, continuing the default lesson, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
 ---
 
 # Learn Explain
@@ -18,7 +18,7 @@ description: Teach one named or persistently recommended Concept from an existin
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
+只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4.1-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -68,7 +68,17 @@ Assessment → Position → Scope → Targeted Source Retrieval → Explain → 
 
 若 Source status 为 `changed`，先判断支撑当前 claim 的语义是否变化：知识未变只刷新 registry 状态/时间，不改 Note；知识变化才最小更新相关 canonical Section；无法判断则保持 Note 原样并标 `needs_refresh`。Sources 冲突时写清版本、范围与 IDs；无法解决则标 `conflicted`，暂停受影响确定性结论。Sources 未支持的内容只可在对话中明确标为 `Outside verified sources`，默认不写入 Part A/B。
 
-解释优先锚定已存在的 Prototype / Authentic Example，但不先倾倒完整代码。先用一个实际问题和人话模型建立入口，再连续交付 2～5 个小步骤：
+### Artifact Selection（内部判断，不是用户菜单）
+
+在进入代码或 Prototype 前，按当前 Concept 的 Scope、需求和真实复用价值自动判断：**Micro Example、Incremental Example、Complete Prototype、Diagram / Table / Analogy 或 Mixed**。不把选择做成用户菜单，也不因为 `depth = interview` 自动扩大载体或 Core。
+
+- 单 API、接口、语法点或局部机制优先 Micro；需要行为逐步长出时用 Incremental；
+- Framework / System / Integration 只有集成本身重要时才 Complete Prototype；纯机制可 Diagram / Table / Analogy；混合目标先 Preview 再增长。
+- Teaching Example 可在系统临时目录 ephemeral compile / run / execute；只有 Practice 复用、多个 Concept 依赖、Integration、用户明确要求或未来重学价值明显时才 `ephemeral → durable`。临时路径不写 `.learn/` 或 state。
+
+把 Artifact Selection 写入本轮教学叙事的内部理由，并让 Core 局部自足。**No Navigation Tax**：非 Integration Concept 的 Core 不得要求打开 Prototype、找行号或过滤无关代码；存在的 Prototype 只能是 Stop Point 后的 Optional Deep Context。
+
+解释优先使用实际选定的 Teaching Example 或 Durable Prototype 作上下文，但不先倾倒完整代码。先用一个实际问题和人话模型建立入口，再连续交付 2～5 个小步骤：
 
 ```text
 Problem
@@ -82,9 +92,9 @@ Problem
 
 一个 Step 默认只引入一个新的主要认知。不要在第一次示例同时引入多个 API、等价语法、边界条件和组合规则；主线只展示当前推荐写法。可以一次连续讲完 Step 1 → Step 2 → Step 3，**不得**在每个 Step 停下来等用户回答。用户主动说不懂时，才在当前 Scope 调整模型或例子。
 
-代码块通常约 3～12 行，只解释当前一个点。超过约 15～20 行先拆成递进片段、只展示关键 diff，或给出完整 Prototype 路径；不要在聊天里先给完整大代码，再期待 Note 自动变得好读。每个小片段后立即给相关运行结果和解释，避免让用户在几十行后再寻找输出。
+代码块通常约 3～12 行，只解释当前一个点。超过约 15～20 行先拆成递进片段、只展示关键 diff，或在 Integration 例外下给出完整 Prototype 路径；不要在聊天里先给完整大代码，再期待 Note 自动变得好读。每个小片段后立即给相关运行结果和解释，避免让用户在几十行后再寻找输出。
 
-先给准确的人话模型，再给机制；例子必须服务 Scope。对比相似技术时写清适用条件与容易误迁移的旧模型。需要打开 Prototype 时，必须在打开前给真实阅读顺序，例如 `先看定义 → 再看输入输出 → 再看连接/调用 → 最后看结果`，以及小范围路径/行号。完整代码不在 Tutorial 主线重复。Explain 不插入正式测验、强制复述或编码任务。
+先给准确的人话模型，再给机制；例子必须服务 Scope。对比相似技术时写清适用条件与容易误迁移的旧模型。需要打开 Prototype 时，必须在打开前给真实代码阅读顺序，例如 `先看定义 → 再看输入输出 → 再看连接/调用 → 最后看结果`，以及小范围路径/行号。完整代码不在 Tutorial 主线重复。Explain 不插入正式测验、强制复述或编码任务。
 
 默认阅读层级是：
 
@@ -95,6 +105,8 @@ Core（约 5～10 分钟，学会即可继续）
 ```
 
 Core 只保留为什么存在、最小模型、小例子、紧邻结果与如何选择。精确 contract、legacy / alternative syntax、极端边界、内部实现、性能细节和面试深挖默认后置，除非它们是理解 Core 的真实前置。不要为了简洁删除因果、示例、过程、结果、错误和前后关系；只控制它们出现的层级与时机。
+
+遵循 **One Requirement → One New Idea**：每个新 API 或机制出现前先写出新需求、当前问题或旧方案不足；不要因为“还有一个常见 API”就顺便扩张 Core。Core 结束后可以给 **Follow-up Cards**（例如“想倒序 → `reversed`”“想多字段 → `thenComparing`”），把 interview / edge cases 放入 Common 或 Advanced，不阻塞最低可用模型。
 
 用户在本轮表示没懂时，在 Scope 内换模型、类比或例子继续。记住哪些解释真正建立了理解；不要把每轮失败解释都当长期知识。
 
@@ -109,7 +121,7 @@ Core 结束时给出明确 Stop Point：用户已经理解哪些最小能力就�
 完整读取现有 `notes/<concept-id>.md`，再调用 `inspect-markdown` 获取 Section hash，并用 `merge-markdown` 更新精确 heading path：
 
 - **Part A — 快速复习**：服务已经学会后的恢复；只保留一句话、核心区别、怎么选、最常用 API 与 1～3 个高频坑，不作为第一次重新学习入口。
-- **Part B — 详细学习**：作为 Progressive Tutorial Artifact，先写 Tutorial Entry，再按 Core / Common / Advanced 或语义等价层级保存本轮 Scope。Core 使用小片段与紧邻结果，末尾给 Stop Point；完整 runnable code 链接到 Prototype。
+- **Part B — 详细学习**：作为 Progressive Tutorial Artifact，先写 Tutorial Entry，再按 Core / Common / Advanced 或语义等价层级保存本轮 Scope。Core 使用小片段与紧邻结果，末尾给 Stop Point；完整 runnable code 只在确有 Durable / Integration 价值时链接到 Prototype。
 - **Part C — 我的学习证据**：只有本轮真实出现的个人误解、踩坑、Practice 错误或对该用户有效的纠正模型才写；不保存“用户要求学习 X / 本次介绍 Y”一类 Session Summary。
 
 Part A / B 的可核验 claim 使用当前 Topic `[Sxxx]` 引用；唯一 `## Sources` 只列真正支撑本 Concept 的 ID、supports、registry 派生的 verified time、location 和可选 evidence anchor。不把“读过一批链接”当作支持关系。
@@ -120,7 +132,7 @@ Part A / B 的可核验 claim 使用当前 Topic `[Sxxx]` 引用；唯一 `## So
 
 > 两周后忘记聊天，只靠这篇 Note，用户是否知道从哪里开始，能否先读 Core 从本轮实际前置水平重新学懂 Scope，并知道何时可以停止？Part A 是否仍可约 3 分钟扫完？
 
-先检查 First Screen 是否能回答“解决什么 / 只学什么 / 学完能做什么 / 暂时不学什么”，再检查 Core 是否具有：原问题、人话模型、因果、最小例子、一个新 idea per step、紧邻运行结果、必要代码阅读顺序、如何选择与 Stop Point。Common / Advanced 应后置但不丢失仍 current 的关键知识。缺失会破坏独立重学或阅读顺序时，先复用本轮内容补足；不重新启动完整 Source Research，不扩张 Scope。明显不满足时把 Tutorial 标为 incomplete，next action 保持当前 Concept 的补足动作；不能写“完整 Tutorial”或追加 completed deep dive。
+先检查 First Screen 是否能回答“解决什么 / 只学什么 / 学完能做什么 / 暂时不学什么”，再检查 Core 是否具有：原问题、人话模型、因果、Minimum Usable Mental Model、最小例子、一个新 idea per step、紧邻运行结果、如何选择与 Stop Point。Core 还必须通过 **Navigation Tax Gate**：非 Integration Concept 只读 Core 就能理解，不依赖另一文件或行号。Common / Advanced 应后置但不丢失仍 current 的关键知识；Interview 深度不得污染 Core。缺失会破坏独立重学或阅读顺序时，先复用本轮内容补足；不重新启动完整 Source Research，不扩张 Scope。明显不满足时把 Tutorial 标为 incomplete，next action 保持当前 Concept 的补足动作；不能写“完整 Tutorial”或追加 completed deep dive。
 
 同一 Concept 永远更新同一主 Note。V0.6.4 及更早旧 Note 只在本次真实 Explain、重新学习或用户明确 refresh 后做 Lazy Tutorial Readability Upgrade；迁移不触发。显式 refresh 是 content-preserving rewrite：完整读取旧 Note，保留仍 current 的知识、Sources、用户章节和真实 Personal Evidence；不增加旧 Note 没有证据支持的新知识；把大代码替换为 Prototype reference，把 Advanced 后置并去除 Part C Session Summary。用户手写与未知章节不丢；目标 Section 已并发变化时停止并报告冲突，不整文件覆盖。
 
@@ -134,7 +146,7 @@ Part A / B 的可核验 claim 使用当前 Topic `[Sxxx]` 引用；唯一 `## So
 
 ### 3. 最小更新 Learning Path
 
-Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链接，保留 Prototype 阅读位置，并把默认“完成后”推进到下一真实 lesson。只更新受影响 Stage；不复制 Part B，不写机器状态。Tutorial incomplete 时保持当前 lesson 为 next action。使用 Section merge，整轮最多更新一次。
+Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链接；只有实际存在且对 Integration / Practice 有价值时才保留 Prototype 阅读位置，并把默认“完成后”推进到下一真实 lesson。只更新受影响 Stage；不复制 Part B，不写机器状态。Tutorial incomplete 时保持当前 lesson 为 next action。使用 Section merge，整轮最多更新一次。
 
 ### 4. 乐观并发提交 state
 

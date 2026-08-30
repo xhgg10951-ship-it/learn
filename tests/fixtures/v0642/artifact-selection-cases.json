@@ -1,0 +1,41 @@
+{
+  "purpose": "Acceptance scenarios for human and contract validation; not a production selector or state truth source.",
+  "cases": [
+    {
+      "id": "comparable-comparator",
+      "request": "教我 Comparable 和 Comparator 两个接口的使用。",
+      "scope_signal": "two related interfaces whose difference is learned through one requirement change",
+      "selected_artifact": "incremental_example",
+      "progression": ["micro_comparable", "micro_comparator"],
+      "durability": "ephemeral",
+      "why": "Default versus temporary ordering can be learned from two locally runnable examples without a complete demo."
+    },
+    {
+      "id": "langgraph-overview",
+      "request": "第一次接触 LangGraph，想理解 State、Node、Edge 和 invoke 怎样连接。",
+      "scope_signal": "framework integration and control flow are the learning target",
+      "selected_artifact": "incremental_to_complete_prototype",
+      "progression": ["state", "node", "edge", "invoke", "complete_graph"],
+      "durability": "durable",
+      "why": "Each framework role needs a small entry, but the final value is seeing a runnable graph connect them."
+    },
+    {
+      "id": "jvm-memory",
+      "request": "解释 JVM Stack 和 Heap。",
+      "scope_signal": "a spatial and lifetime model is primary; code is incidental",
+      "selected_artifact": "diagram_table_then_tiny_example",
+      "progression": ["diagram", "comparison_table", "tiny_example_if_useful"],
+      "durability": "none",
+      "why": "A memory model and contrast table establish the concept with less noise than a Java project."
+    },
+    {
+      "id": "rag-minimal-demo",
+      "request": "跑通一个最小 RAG，理解各组件怎样连接。",
+      "scope_signal": "the end-to-end integration chain is the learning target",
+      "selected_artifact": "complete_prototype",
+      "progression": ["loader", "splitter", "embedding", "store", "retriever", "prompt", "answer"],
+      "durability": "durable",
+      "why": "The useful mental model depends on observing the complete retrieval-to-answer flow."
+    }
+  ]
+}

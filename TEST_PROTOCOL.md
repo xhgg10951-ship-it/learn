@@ -1,4 +1,4 @@
-# V0.5-alpha 教学引擎回归协议（V0.6.4-alpha 保留）
+# V0.5-alpha 教学引擎回归协议（V0.6.4.2-alpha 保留）
 
 ## 测试目的
 
@@ -7,7 +7,9 @@
 1. 第一遍太慢，Prototype 被拆成逐概念线性课程；
 2. Prototype First 被执行成裸代码，用户无法把概念对应到代码。
 
-这是 V0.6.4 必须继续通过的 V0.5 行为基线，不用单次计时证明学习效果。时间只作为退化信号，主要检查可观察行为和产物；V0.6～V0.6.2 基础设施见 [TEST_PROTOCOL_V0.6.md](TEST_PROTOCOL_V0.6.md)，V0.6.3 Source Grounding 与 Git 演化见 [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)，V0.6.4 Guided Learning 见 [TEST_PROTOCOL_V0.6.4.md](TEST_PROTOCOL_V0.6.4.md)。
+这是 V0.6.4.2 必须继续通过的 V0.5 行为基线，不用单次计时证明学习效果。时间只作为退化信号，主要检查可观察行为和产物；V0.6～V0.6.2 基础设施见 [TEST_PROTOCOL_V0.6.md](TEST_PROTOCOL_V0.6.md)，V0.6.3 Source Grounding 与 Git 演化见 [TEST_PROTOCOL_V0.6.3.md](TEST_PROTOCOL_V0.6.3.md)，V0.6.4 Guided Learning 见 [TEST_PROTOCOL_V0.6.4.md](TEST_PROTOCOL_V0.6.4.md)，V0.6.4.2 Adaptive Teaching Artifact 见 [TEST_PROTOCOL_V0.6.4.2.md](TEST_PROTOCOL_V0.6.4.2.md)。
+
+V0.6.4.2 兼容规则：本协议中的 LangGraph / RAG 请求明确把 Integration 设为学习目标，因此最终完整 Prototype 仍是预期结果；“Prototype 一次性覆盖完整链”只要求最终得到单一可运行集成产物，不要求先展示最终代码。载体选择、渐进构建和等待次数以 P62～P75 为准，其他 V0.5 职责与速度门禁不变。
 
 ## 通用准备
 
@@ -15,7 +17,7 @@
 
 记录：
 
-- 从请求到完整 Prototype 首次出现的大致时间；
+- 从请求到第一个有效教学载体、以及在选择 Complete Prototype 时到最终集成产物的大致时间；
 - 从请求到运行成功或明确外部阻塞的大致时间；
 - AI 在 START 中向用户提出的问题数；
 - 是否出现逐概念暂停、练习、复述或抽象术语裸选项；
@@ -38,7 +40,7 @@ $learn-start
 
 - 代码前一次性交付能读懂原型的最小词汇，而不是裸代码；
 - 有一张 State → Node → Routing → END 的小型数据流图；
-- Prototype 一次性覆盖完整链，使用核验过的当前官方 API；
+- Prototype 最终覆盖完整链，使用核验过的当前官方 API；实现可以按 State → Node → Edge → invoke 连续长成，但不逐步等待；
 - 实际生成文件并给出运行结果，或明确标记唯一外部阻塞；
 - Guided Walkthrough 按顺序覆盖定义、注册、连接、路由、compile、invoke 等核心站点，并说明看哪里、理解什么和暂时忽略什么；
 - Prototype 后出现更完整 Knowledge Map，陌生词都带一句人话说明；
@@ -157,7 +159,7 @@ $learn-review 按项目和面试要求复习这个主题的高价值核心，不
 
 | 行为 | START | EXPLAIN | PRACTICE | REVIEW |
 |---|---:|---:|---:|---:|
-| 初始化主题与 Prototype | 允许 | 禁止 | 禁止 | 禁止 |
+| 初始化主题与教学载体 | 允许 | 禁止 | 禁止 | 禁止 |
 | 一个概念的有界深入 | 只推荐 | 允许 | 仅最短前置补丁 | 评分后只做压缩纠正 |
 | 布置代码操作 | 禁止 | 禁止 | 允许 | 只问“改哪层/重组骨架” |
 | 未给答案的正式检验 | 禁止 | 禁止 | 只验证练习验收 | 允许 |
@@ -167,9 +169,9 @@ $learn-review 按项目和面试要求复习这个主题的高价值核心，不
 
 ## V0.5 行为回归通过标准
 
-V0.6.4-alpha 保留了 V0.5 教学引擎，当且仅当：
+V0.6.4.2-alpha 保留了 V0.5 教学引擎，当且仅当：
 
-- Test A 与 B 都能先预加载、再完整 Prototype、再地图与分流；
+- Test A 与 B 都先选择载体并完成必要预加载，再连续长成完整 Integration Prototype，最后进入地图与分流；
 - START 没有退化成逐概念课程；
 - Test C 只有在用户选择后才深入，并受 Scope 限制；
 - Practice 保持独立且不默认空白重写；

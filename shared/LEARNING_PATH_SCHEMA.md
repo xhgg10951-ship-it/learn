@@ -1,4 +1,4 @@
-# V0.6.4.1-alpha Topic Learning Path 协议
+# V0.6.4.2-alpha Topic Learning Path 协议
 
 ## 角色与位置
 
@@ -8,7 +8,7 @@
 <learn-root>/topics/<topic-id>/LEARNING_PATH.md
 ```
 
-它回答“我应该先学什么、当前看什么、去哪个 Note、同时看 Prototype 哪里、必须理解什么、暂时忽略什么、下一步是什么”。它不是课程正文，也不是第二份 state。
+它回答“我应该先学什么、当前看什么、当前会用什么教学载体、去哪个 Note、必要时看哪个 durable artifact、必须理解什么、暂时忽略什么、下一步是什么”。它不是课程正文，也不是第二份 state。
 
 ```text
 OVERVIEW.md       → 领域地图与核心链
@@ -37,7 +37,10 @@ state.json        → 权威 next action、学习状态与调度
 教程：
 [<Concept>](notes/<concept-id>.md)
 
-同时查看：
+教学载体：
+Micro Example
+
+可选深层上下文（仅实际存在且 Integration 有价值时）：
 prototype/<file>:<start>-<end>
 
 本课 Core 目标：
@@ -50,15 +53,17 @@ prototype/<file>:<start>-<end>
 → <Next Concept>
 ```
 
-Note 尚未实际生成时不创建空 Note，也不写死链；写成“Tutorial 尚未生成；回复‘继续’进入本课”。Prototype 定位必须指向实际文件，并尽量使用稳定的小范围行号或结构名。Learning Path 不承载 Common / Advanced 教学细节；它只告诉用户下一课、Core 目标、看哪个 Note、Prototype 先看哪里、暂时忽略什么和 Stop Point。
+Note 尚未实际生成时不创建空 Note，也不写死链；写成“Tutorial 尚未生成；回复‘继续’进入本课”。`教学载体` 是面向人的轻量 hint，可写 `Micro Example`、`Incremental Example`、`Complete Prototype`、`Diagram / Table / Analogy` 或 `Mixed`，也可表达真实序列，例如 `Incremental Example → Complete Prototype`。它不是新的机器 Truth Source，不写入 state；下一轮可以按当前 Scope 重新判断。
+
+Example / Prototype 定位是可选项，且必须指向实际存在的 durable 文件；ephemeral Example 不写路径。定位尽量使用稳定的组件 / Section 名或小范围行号。对于单 Concept，Note Core 必须局部自足，Prototype 只能列为 `Optional Deep Context`；Learning Path 不得把跨文件导航写成理解前置。它也不承载 Common / Advanced 教学细节，只告诉用户下一课、Core 目标、当前载体、必要导航、暂时忽略什么和 Stop Point。
 
 ## 路线选择
 
-- novice：从读懂 Prototype 所需的最小基础 Concept 开始；
+- novice：从读懂当前最小教学载体所需的基础 Concept 开始；
 - transfer：利用已有相近技术，跳过已被 evidence 覆盖的通识，但保留差异与误迁移 lesson；
 - fast：通常以 state next action + Decision-Ready Options 为主；若路线确有价值可以生成紧凑 Path，但不强制长教程。
 
-路线顺序来自当前 Target、真实前置、Knowledge Map、Triage 与已有 learning evidence。不得根据标题猜测完整课程，也不得把 LOW / DEFER 塞进默认主线。用户明确跳课、先 Practice 或只准备面试时，最小更新受影响顺序即可。
+路线顺序来自当前 Target、真实前置、Knowledge Map、Triage、当前 Artifact Strategy 与已有 learning evidence。不得根据标题猜测完整课程，也不得把 LOW / DEFER 塞进默认主线。`selected_depth: interview / deep` 不得自动扩大 Core 或把全部扩展塞进默认主线。用户明确跳课、先 Practice 或只准备面试时，最小更新受影响顺序即可。
 
 ## 与 state 的边界
 
@@ -71,11 +76,11 @@ Learning Path 可以显示从本轮最新 state 派生的轻量标记，但不�
 - `已有 Practice 证据`：有真实 practice record；
 - `有稳定证据`：Practice / Review 支持 strong。
 
-state 改变时不是每次都重写 Path。只有顺序、真实前置、Note/Prototype 定位、Deferred/跳过或阶段入口发生实质变化时，才更新受影响 Stage。
+state 改变时不是每次都重写 Path。只有顺序、真实前置、Note / durable artifact 定位、Artifact hint、Deferred / 跳过或阶段入口发生实质变化时，才更新受影响 Stage。
 
 ## Living Update 与并发
 
-Start 创建默认路线；Explain 完成一个 Tutorial 后，把对应 lesson 的 Note 变为真实链接，并在必要时推进受影响的“完成后”指向；Practice 只有形成明确 gate 或暴露普遍前置缺口时才最小更新；Hub 只在实际恢复缺失 Path 时 Lazy Build。
+Start 创建默认路线并写本轮实际 Artifact hint；Explain 完成一个 Tutorial 后，把对应 lesson 的 Note 变为真实链接，并在必要时推进受影响的“完成后”指向；Practice 只有形成明确 gate 或暴露普遍前置缺口时才最小更新；Hub 只在实际恢复缺失 Path 时 Lazy Build。Hub 不根据 hint 反推机器策略，也不新增 artifact dashboard。
 
 修改前完整读取并使用 `inspect-markdown` / `merge-markdown` 的完整 heading path 与 Section hash。未知/用户章节、不相关 Stage 原样保留；目标 Section 并发变化时停止，不整文件覆盖。始终更新同一 `LEARNING_PATH.md`，不创建时间戳或 Session 副本。
 
@@ -95,4 +100,4 @@ Path 不能反向覆盖 state。二者暂时不一致时以 state 的机器 next
 
 ## Lazy Migration
 
-0.5～0.6.3 迁移只增加 `learning_path_path: null`（字段缺失时），不生成文件，不扩写旧 Note，也不从旧 state 猜整套 Tutorial。用户下一次实际进入 Topic 时，才基于当前 state、Overview、真实 Notes、Prototype 与 Sources 创建最小路线。
+0.5～0.6.4.1 的迁移不生成或改写 `LEARNING_PATH.md`，不扩写旧 Note，不删除旧 Prototype，也不从旧 state 猜 Artifact Strategy。用户下一次实际进入 Topic 时，才基于当前 state、Overview、真实 Notes、现有 durable artifacts 与 Sources 创建 / 最小更新路线；旧 Prototype 可以保留为 Optional Deep Context，而不再成为新教学的强前置。

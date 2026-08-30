@@ -1,5 +1,7 @@
 # V0.6.3-alpha Source Grounding 与 Git 演化验收协议
 
+> V0.6.4.2 兼容规则：本协议中以 LangGraph / RAG 为代表的 Prototype 断言只适用于 Integration 场景；Source Verification 的先后与真实性门禁不变，载体选择和渐进构建由 P62～P75 细化。
+
 ## 目的与边界
 
 P23～P35 验证 Source Grounding 是否在不破坏 V0.6.2 教学节奏的前提下，让长期知识可定位、可重新检索、可验证，并让本次升级拥有真实可审计的 Git 演化记录。

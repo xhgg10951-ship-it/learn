@@ -1,5 +1,7 @@
 # V0.6.4.1-alpha Progressive Tutorial Readability 验收协议
 
+> V0.6.4.2 兼容规则：P51～P61 的 First Screen、分层、Stop Point 和知识完整性继续保留；“完整 runnable code 默认在 Prototype”仅适用于已选择 durable / integration artifact 的场景。非 Integration Core 必须满足 P65 / P73，不再依赖 Prototype navigation。
+
 ## 目的与证据边界
 
 本协议在 P1～P50 后新增 P51～P61，不替代或删除任何旧测试。它验证 V0.6.4.1 是否在完整保留 Guided Learning、Source Grounding、Tutorial Self-Sufficiency、Practice / Review、Spaced Review 与 Git Evolution 的同时，把“知识完整但不想读”的 Note 变成渐进教程。

@@ -1,4 +1,4 @@
-# V0.6.4.1-alpha Topic Living Overview 协议
+# V0.6.4.2-alpha Topic Living Overview 协议
 
 ## 角色与位置
 
@@ -40,7 +40,7 @@ OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`
 
 ## 核心链路
 
-## 当前最小 Prototype / Authentic Example
+## 当前最小教学载体 / Durable Prototype（如有）
 
 ## 知识树 / Learning Map
 
@@ -60,7 +60,7 @@ OVERVIEW 不得维护权威的 `learning_status`、`confidence`、`current_mode`
 ```
 
 - **核心链路**：紧凑说明主要数据流或因果链。
-- **Prototype / Authentic Example**：只写用途、相对路径与真实验证范围，不复制完整代码。
+- **教学载体 / Durable Prototype**：写本次 Survey 建立全貌所用的 Micro / Incremental / Diagram / Mixed / Complete 载体及真实验证范围；只有 durable artifact 才写相对路径。Ephemeral Example 只总结关键行为与验证结果，不保存或链接临时路径，也不把本节变成新的机器策略事实源。
 - **知识树 / Learning Map**：由浅入深的概念结构、前置关系、Note 链接和轻量状态。
 - **高价值知识**：当前最值得掌握的少量 Concept 及原因，不复制全部 Triage 字段。
 - **已深入内容**：实际存在的主 Note 链接；不复制 Note 正文。
@@ -121,7 +121,7 @@ Overview 不反向覆盖 state。普通 confidence、单次 Review 结果或小�
 
 ## 创建与 Living Update
 
-有效 Survey 至少完成 Conceptual Preload、Prototype / Authentic Example、Knowledge Map 与 Value Triage；Prototype 可以是 `passed`、有明确外部阻塞的 `blocked`，或合理的 `not_applicable`。
+有效 Survey 至少完成必要的 Conceptual Preload、Artifact Selection、Smallest Useful Learning Artifact、Knowledge Map 与 Value Triage。有 runnable claim 时继续完成或如实记录 Runtime Verification。Durable Prototype 可以是 `passed`、有明确外部阻塞的 `blocked`，或因当前载体为 Micro / Incremental / Diagram 而合理地 `not_applicable`；`not_applicable` 不妨碍 Survey 完成。
 
 `learn-start` 必须先一次性交付完整面向用户流程，再在阶段收尾：
 
@@ -137,7 +137,8 @@ Overview 不反向覆盖 state。普通 confidence、单次 Review 结果或小�
 - 新的高价值核心 Concept 或真实前置关系出现；
 - 新 Living Note 已创建，需要把节点从纯文本变为链接；
 - Concept 达到显著 weak / strong 里程碑，且刷新该分支有导航价值；
-- 核心链、官方推荐入口或 Prototype 经权威证据发生变化。
+- 核心链、官方推荐入口或 Durable Prototype 经权威证据发生变化；
+- 本次真实学习使 Survey 载体从 ephemeral 升级为有长期导航价值的 durable artifact。
 
 普通 Practice、小措辞、一次 Review 或单纯访问不触发全文重写。只更新受影响 Section 或树分支，不复制 Note 正文。
 
@@ -149,7 +150,7 @@ Backfill 只能使用：
 
 - state 中的 Target、Survey、Concept 名称、`area`、人话说明与 Triage；
 - Topic Source Registry 中仍可用的 metadata 与 Source IDs；
-- 真实 Prototype / Authentic Example 路径与验证范围；
+- 真实存在的 Durable Prototype / Example 路径与验证范围，或 Note / state 中已有的 ephemeral runtime 结果摘要；不得恢复已经清理的临时路径；
 - 实际存在的主 Note 路径；
 - 当前仍可核验的相关来源。
 

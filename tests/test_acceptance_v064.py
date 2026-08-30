@@ -158,11 +158,13 @@ class V064AcceptanceTests(unittest.TestCase):
         start = (ROOT / ".agents" / "skills" / "learn-start" / "SKILL.md").read_text(
             encoding="utf-8"
         )
+        self.assertLess(start.index("Prerequisite Assessment"), start.index("Artifact Selection"))
+        self.assertLess(start.index("Artifact Selection"), start.index("Prerequisite Primer"))
         self.assertLess(start.index("Prerequisite Primer"), start.index("Conceptual Preload"))
-        self.assertLess(start.index("Conceptual Preload"), start.index("Minimal Complete Prototype"))
+        self.assertLess(start.index("Conceptual Preload"), start.index("Minimal Learning Surface"))
         self.assertLess(
-            start.index("### 7. Runtime Verification"),
-            start.index("### 9. Guided Walkthrough"),
+            start.index("### 8. Runtime Verification"),
+            start.index("### 10. Artifact-adapted Walkthrough"),
         )
         for required in (
             "Read / 看哪里",

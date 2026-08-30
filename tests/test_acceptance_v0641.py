@@ -164,7 +164,7 @@ class V0641AcceptanceTests(unittest.TestCase):
                 self.assertEqual(ld.command_migrate(args), 0)
             self.assertEqual(old_note.read_bytes(), old_bytes)
             migrated = ld.load_json(state_path)
-            self.assertEqual(migrated["schema_version"], "0.6.4.1-alpha")
+            self.assertEqual(migrated["schema_version"], "0.6.4.2-alpha")
             self.assertNotIn("tutorial_quality", migrated["concepts"][0])
 
     def test_p60_progressive_explain_does_not_wait_after_each_step(self) -> None:

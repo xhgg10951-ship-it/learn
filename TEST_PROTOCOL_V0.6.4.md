@@ -1,5 +1,7 @@
 # V0.6.4-alpha Guided Learning & Tutorial 验收协议
 
+> V0.6.4.2 兼容规则：P36～P50 的 mode、Primer、Walkthrough、Path、Runtime 与速度目标继续保留；其中无条件 `Complete Prototype` 已细化为“选定的最小教学载体”，只有 Integration Matters 时才必须长成完整 Prototype。详见 P62～P75。
+
 ## 目的与证据边界
 
 本协议在 P1～P35 之后新增 P36～P50，不替代任何旧协议。它验证 V0.6.4 是否在保留 Survey 速度、Source Grounding、持久化与五 Skill 边界的同时，让新手能读懂完整 Prototype、沿默认路线继续，并仅靠 Tutorial Grade Note 重新学习。

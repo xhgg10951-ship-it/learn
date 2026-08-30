@@ -1,4 +1,4 @@
-# V0.6.4.1-alpha Weekly Learning Journal 协议
+# V0.6.4.2-alpha Weekly Learning Journal 协议
 
 ## 角色与位置
 
@@ -31,7 +31,7 @@ Weekly 只由 `learn-hub` 聚合，触发方式：
 1. 用户明确请求“总结本周”“生成/更新学习周报”；或
 2. Hub 发现当前周已经有多个 Topic 或多个实质 evidence，可简洁推荐一次，等待用户决定。
 
-不得在每次 Explain / Practice / Review 结束后自动重写周报。Hub 在同一次展示中最多推荐一次；用户未同意时不写文件。
+不得在每次 Explain / Practice / Review 结束后自动重写周报。一次 ephemeral Teaching Example 的临时路径也不构成新的 Journal 记录类型；只有已经进入 Note / Practice / Review 的真实学习证据才按原规则聚合。Hub 在同一次展示中最多推荐一次；用户未同意时不写文件。
 
 ## 推荐结构
 
