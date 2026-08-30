@@ -75,9 +75,10 @@ Learning Path 可以显示从本轮最新 state 派生的轻量标记，但不�
 用户可读状态必须使用：
 
 - `仅在 Survey 中见过`：只有 mapped / seen；
-- `正在学习 / 基本理解`：有有效 Explain；
+- `已教学，理解未验证`：只有 Explain delivery；
+- `有可观察理解证据`：用户主动准确解释或 lightweight evidence；
 - `已有 Practice 证据`：有真实 practice record；
-- `有稳定证据`：Practice / Review 支持 strong。
+- `已验证掌握`：Practice / Review evidence 支持 strong。
 
 state 改变时不是每次都重写 Path。只有顺序、真实前置、Note / durable artifact 定位、Artifact hint、Deferred / 跳过或阶段入口发生实质变化时，才更新受影响 Stage。
 

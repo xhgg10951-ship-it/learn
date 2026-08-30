@@ -1,6 +1,6 @@
 ---
 name: learn-hub
-description: Discover and safely migrate a portable V0.6.4.2-alpha .learn package, show compact Topic and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
+description: Discover and safely migrate a portable V0.6.4.3-alpha .learn package, show compact evidence-honest Topic and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
 ---
 
 # Learn Hub
@@ -17,7 +17,7 @@ description: Discover and safely migrate a portable V0.6.4.2-alpha .learn packag
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有检测到 `V0.6.4.1-alpha` 或更早旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
+只有检测到 `V0.6.4.2-alpha` 或更早旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
 
 ## 发现、迁移与完整性门禁
 
@@ -31,8 +31,8 @@ python shared/scripts/learning_data.py discover
 
 发现后：
 
-- 任一 state/index 为 `0.5-alpha`～`0.6.4.1-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
-- 已是 `0.6.4.2-alpha`：不重复迁移或刷新时间。
+- 任一 state/index 为 `0.5-alpha`～`0.6.4.2-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
+- 已是 `0.6.4.3-alpha`：不重复迁移或刷新时间。
 - index 缺真实 state 条目：调用乐观并发 `sync-index`，保留未知字段。
 - JSON 损坏、未来 schema 或 merge conflict：停止写入并精确报告，不猜测修复。
 
@@ -46,6 +46,7 @@ Last Position: <current_mode + 一句进度>
 Next Action: <skill + 可直接调用的 request>
 Today Due: <总数>（默认下一批最多 5）
 Sources: <当前 Topic registry 数量>；Needs Refresh: <unverified/needs_refresh/conflicted Concept 数量>
+Evidence: 已教学 <delivery count>；已验证掌握 <demonstrated/practice/review count>；旧状态未分层 <legacy count>
 
 学习导航：
 继续学习
@@ -55,16 +56,18 @@ Sources: <当前 Topic registry 数量>；Needs Refresh: <unverified/needs_refre
 → $learn-review due
 
 忘记某个概念 / 重新学习
-→ 打开对应 Concept Note：从 Tutorial Entry / Core 开始，读到 Stop Point 即可继续
+→ 打开对应 Concept Note：从第一个 learner-facing 问题开始，读到“到这里先停”即可继续
 
 已经学会后快速复习
-→ 打开对应 Concept Note 的 Part A — Quick Review
+→ 打开对应 Concept Note 的“复习时看这里”
 
 查看近期学习总结
 → journals/<current ISO year>/W<week>.md（存在时）
 ```
 
 Source health 只是轻量计数与路由：按 registry status 和 state `source_grounding` 汇总，不尝试语义判断，不变成 Dashboard。离线时仍展示持久数据，并明确 `freshness not verified`；只有用户进入相关 Start/Explain/Practice/Review 时才做 targeted retrieval。
+
+学习状态同样只做轻量 evidence 计数：`teaching_delivery: delivered` 计为“已教学”；只有 demonstrated understanding、verified Practice 或 validated Review 才计为“已验证掌握”。`learning_status: working` 但缺 `learning_evidence` 的迁移旧数据单列“旧状态未分层”，不得归入 mastered。用户连续说“继续”不会改变这条展示规则。
 
 Topic 列表按 active、最近访问、最近更新展示 `name/category/status/updated_at/last_accessed_at`；Topic 很多时只展示少量与总数。Hub 不复述知识正文。
 

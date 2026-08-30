@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic helpers for the V0.6.4.2-alpha portable .learn data package.
+"""Deterministic helpers for the V0.6.4.3-alpha portable .learn data package.
 
 The script handles discovery, safe migration, optimistic JSON commits,
 section-aware Markdown merges, Topic index synchronization, real-time values,
@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = "0.6.4.2-alpha"
+SCHEMA_VERSION = "0.6.4.3-alpha"
 LEGACY_VERSION = "0.5-alpha"
 PREVIOUS_VERSION = "0.6-alpha"
 PATCH_PREVIOUS_VERSION = "0.6.1-alpha"
@@ -33,6 +33,7 @@ SOURCE_PREVIOUS_VERSION = "0.6.2-alpha"
 GUIDANCE_PREVIOUS_VERSION = "0.6.3-alpha"
 TUTORIAL_PREVIOUS_VERSION = "0.6.4-alpha"
 READABILITY_PREVIOUS_VERSION = "0.6.4.1-alpha"
+ARTIFACT_PREVIOUS_VERSION = "0.6.4.2-alpha"
 MIGRATABLE_VERSIONS = {
     LEGACY_VERSION,
     PREVIOUS_VERSION,
@@ -41,6 +42,7 @@ MIGRATABLE_VERSIONS = {
     GUIDANCE_PREVIOUS_VERSION,
     TUTORIAL_PREVIOUS_VERSION,
     READABILITY_PREVIOUS_VERSION,
+    ARTIFACT_PREVIOUS_VERSION,
 }
 SOURCE_GROUNDING_STATUSES = {"verified", "unverified", "needs_refresh", "conflicted"}
 SOURCE_FRESHNESS_STATUSES = {"verified", "not_verified", "not_applicable"}
@@ -56,6 +58,19 @@ RUNTIME_VERIFICATION_STATUSES = {
     "not_applicable",
 }
 TUTORIAL_QUALITY_STATUSES = {"incomplete", "complete"}
+TUTORIAL_STRUCTURAL_STATUSES = {"incomplete", "passed"}
+TUTORIAL_SELF_SUFFICIENCY_STATUSES = {"not_ready", "candidate"}
+HUMAN_VALIDATION_STATUSES = {"not_tested", "partial", "passed", "failed"}
+HUMAN_VALIDATION_METHODS = {
+    "user_confirmation",
+    "note_only_relearn",
+    "clean_session_relearn",
+    "human_experiment",
+}
+TEACHING_DELIVERY_STATUSES = {"not_recorded", "delivered"}
+UNDERSTANDING_EVIDENCE_STATUSES = {"unverified", "self_reported", "demonstrated"}
+PRACTICE_EVIDENCE_STATUSES = {"none", "attempted", "verified"}
+REVIEW_EVIDENCE_STATUSES = {"none", "attempted", "validated"}
 INTERVALS = (1, 3, 7, 14, 30, 60)
 MAX_DUE_BATCH = 7
 MAX_OPTIMISTIC_RETRIES = 5
@@ -71,6 +86,7 @@ LEGACY_VALUE_FIELDS = {
 APPEND_ONLY_ARRAYS = {
     "important_errors",
     "completed_deep_dives",
+    "tutorial_issues",
 }
 KEYED_ARRAYS = {
     "topics": "id",
@@ -1293,7 +1309,7 @@ def finalize_index_timestamp(
 
 
 def unique_backup_dir(learn_root: Path, moment: datetime) -> Path:
-    stem = f"migration-to-0.6.4.2-{moment.strftime('%Y%m%d-%H%M%S%z')}"
+    stem = f"migration-to-0.6.4.3-{moment.strftime('%Y%m%d-%H%M%S%z')}"
     candidate = learn_root / "backups" / stem
     counter = 2
     while candidate.exists():
@@ -2207,16 +2223,166 @@ def validate_state(
                     f"{concept_label}: source_grounding.last_verified_at must be null or an "
                     "ISO timestamp with timezone"
                 )
+        learning_evidence = raw_concept.get("learning_evidence")
+        if learning_evidence is not None:
+            if not isinstance(learning_evidence, dict):
+                errors.append(f"{concept_label}: learning_evidence must be an object")
+            else:
+                teaching_delivery = learning_evidence.get("teaching_delivery")
+                understanding = learning_evidence.get("understanding")
+                practice_evidence = learning_evidence.get("practice")
+                review_evidence = learning_evidence.get("review")
+                if teaching_delivery not in TEACHING_DELIVERY_STATUSES:
+                    errors.append(
+                        f"{concept_label}: learning_evidence.teaching_delivery must use "
+                        f"{sorted(TEACHING_DELIVERY_STATUSES)}"
+                    )
+                if understanding not in UNDERSTANDING_EVIDENCE_STATUSES:
+                    errors.append(
+                        f"{concept_label}: learning_evidence.understanding must use "
+                        f"{sorted(UNDERSTANDING_EVIDENCE_STATUSES)}"
+                    )
+                if practice_evidence not in PRACTICE_EVIDENCE_STATUSES:
+                    errors.append(
+                        f"{concept_label}: learning_evidence.practice must use "
+                        f"{sorted(PRACTICE_EVIDENCE_STATUSES)}"
+                    )
+                if review_evidence not in REVIEW_EVIDENCE_STATUSES:
+                    errors.append(
+                        f"{concept_label}: learning_evidence.review must use "
+                        f"{sorted(REVIEW_EVIDENCE_STATUSES)}"
+                    )
+                evidence_updated_at = learning_evidence.get("updated_at")
+                if parse_timestamp(evidence_updated_at) is None:
+                    errors.append(
+                        f"{concept_label}: learning_evidence.updated_at must be an ISO "
+                        "timestamp with timezone"
+                    )
+                confidence = raw_concept.get("confidence")
+                has_demonstrated_evidence = (
+                    understanding == "demonstrated"
+                    or practice_evidence == "verified"
+                    or review_evidence == "validated"
+                )
+                if confidence in {"medium", "high"} and not has_demonstrated_evidence:
+                    errors.append(
+                        f"{concept_label}: confidence {confidence} needs demonstrated "
+                        "understanding, verified practice, or validated review evidence"
+                    )
+        tutorial_issues = raw_concept.get("tutorial_issues")
+        if tutorial_issues is not None:
+            if not isinstance(tutorial_issues, list):
+                errors.append(f"{concept_label}: tutorial_issues must be an array")
+            else:
+                for issue_position, issue in enumerate(tutorial_issues):
+                    issue_label = f"{concept_label}:tutorial_issues[{issue_position}]"
+                    if not isinstance(issue, dict):
+                        errors.append(f"{issue_label}: must be an object")
+                        continue
+                    if issue.get("kind") != "tutorial_gap":
+                        errors.append(f"{issue_label}: kind must be tutorial_gap")
+                    if not isinstance(issue.get("summary"), str) or not issue.get("summary", "").strip():
+                        errors.append(f"{issue_label}: summary must be a non-empty string")
+                    if parse_timestamp(issue.get("recorded_at")) is None:
+                        errors.append(
+                            f"{issue_label}: recorded_at must be an ISO timestamp with timezone"
+                        )
         tutorial_quality = raw_concept.get("tutorial_quality")
         if tutorial_quality is not None:
             if not isinstance(tutorial_quality, dict):
                 errors.append(f"{concept_label}: tutorial_quality must be an object")
             else:
                 tutorial_status = tutorial_quality.get("status")
-                if tutorial_status not in TUTORIAL_QUALITY_STATUSES:
+                uses_split_quality = any(
+                    field in tutorial_quality
+                    for field in (
+                        "structural_status",
+                        "self_sufficiency_status",
+                        "human_validation",
+                    )
+                )
+                if tutorial_status is not None and uses_split_quality:
                     errors.append(
-                        f"{concept_label}: tutorial_quality.status must use "
-                        f"{sorted(TUTORIAL_QUALITY_STATUSES)}"
+                        f"{concept_label}: tutorial_quality cannot mix legacy status with "
+                        "split validation fields"
+                    )
+                elif tutorial_status is not None:
+                    if tutorial_status not in TUTORIAL_QUALITY_STATUSES:
+                        errors.append(
+                            f"{concept_label}: legacy tutorial_quality.status must use "
+                            f"{sorted(TUTORIAL_QUALITY_STATUSES)}"
+                        )
+                    else:
+                        warnings.append(
+                            f"{concept_label}: legacy tutorial_quality.status is preserved; "
+                            "split validation is pending lazy tutorial refresh"
+                        )
+                elif uses_split_quality:
+                    structural_status = tutorial_quality.get("structural_status")
+                    self_sufficiency_status = tutorial_quality.get(
+                        "self_sufficiency_status"
+                    )
+                    if structural_status not in TUTORIAL_STRUCTURAL_STATUSES:
+                        errors.append(
+                            f"{concept_label}: tutorial_quality.structural_status must use "
+                            f"{sorted(TUTORIAL_STRUCTURAL_STATUSES)}"
+                        )
+                    if self_sufficiency_status not in TUTORIAL_SELF_SUFFICIENCY_STATUSES:
+                        errors.append(
+                            f"{concept_label}: tutorial_quality.self_sufficiency_status must use "
+                            f"{sorted(TUTORIAL_SELF_SUFFICIENCY_STATUSES)}"
+                        )
+                    if (
+                        self_sufficiency_status == "candidate"
+                        and structural_status != "passed"
+                    ):
+                        errors.append(
+                            f"{concept_label}: self-sufficiency candidate requires structural passed"
+                        )
+                    human_validation = tutorial_quality.get("human_validation")
+                    if not isinstance(human_validation, dict):
+                        errors.append(
+                            f"{concept_label}: tutorial_quality.human_validation must be an object"
+                        )
+                    else:
+                        human_status = human_validation.get("status")
+                        method = human_validation.get("method")
+                        validated_at = human_validation.get("validated_at")
+                        evidence_path = human_validation.get("evidence_path")
+                        if human_status not in HUMAN_VALIDATION_STATUSES:
+                            errors.append(
+                                f"{concept_label}: human_validation.status must use "
+                                f"{sorted(HUMAN_VALIDATION_STATUSES)}"
+                            )
+                        elif human_status == "not_tested":
+                            if any(
+                                value is not None
+                                for value in (method, validated_at, evidence_path)
+                            ):
+                                errors.append(
+                                    f"{concept_label}: not_tested human validation cannot "
+                                    "claim method, time, or evidence"
+                                )
+                        else:
+                            if method not in HUMAN_VALIDATION_METHODS:
+                                errors.append(
+                                    f"{concept_label}: tested human validation needs method from "
+                                    f"{sorted(HUMAN_VALIDATION_METHODS)}"
+                                )
+                            if parse_timestamp(validated_at) is None:
+                                errors.append(
+                                    f"{concept_label}: tested human validation needs validated_at"
+                                )
+                            if evidence_path is not None and not is_relative_safe_path(
+                                learn_root, evidence_path
+                            ):
+                                errors.append(
+                                    f"{concept_label}: unsafe human validation evidence_path"
+                                )
+                else:
+                    errors.append(
+                        f"{concept_label}: tutorial_quality must use legacy status or split "
+                        "validation fields"
                     )
                 tutorial_checked_at = tutorial_quality.get("checked_at")
                 if parse_timestamp(tutorial_checked_at) is None:

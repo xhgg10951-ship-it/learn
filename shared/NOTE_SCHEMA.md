@@ -39,6 +39,8 @@ Entry Hook / Main Question
 
 已有 Note 可以继续保留 Part A → Part B → Part C 的物理顺序；迁移不为此改写旧文件。只有真实 Explain / refresh 才把受影响部分 Lazy Upgrade 为 learner-first 顺序。Learner-facing 导航不得由 `Part B`、`Level 1`、`Tutorial Artifact`、`Core Stop Point`、`Evidence Level` 等系统语言主导。
 
+旧格式仍可保留一行“如何阅读”的兼容导航，并明确“重新学习者从 Core 开始”；新格式则直接从第一个自然问题开始，不再让读者先解析系统层级。
+
 ## 推荐结构
 
 只创建有真实内容的章节，不要求每篇 Note 填满模板。下面是 learner-facing 示例，不是必须逐项照抄的 heading 清单：

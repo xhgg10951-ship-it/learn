@@ -337,6 +337,99 @@ class AtomicRevisionTests(unittest.TestCase):
             self.assertEqual(ld.load_json(path), {"value": 2})
 
 
+class LearningEvidenceValidationTests(unittest.TestCase):
+    def make_state(self, root: Path) -> tuple[Path, Path, dict[str, object]]:
+        learn_root = root / ".learn"
+        state_path = learn_root / "topics" / "python" / "state.json"
+        state_path.parent.mkdir(parents=True)
+        ld.write_json_atomic(
+            state_path.parent / "sources" / "registry.json",
+            {
+                "schema_version": ld.SCHEMA_VERSION,
+                "topic_id": "python",
+                "created_at": REAL_OLD_TIME,
+                "updated_at": REAL_OLD_TIME,
+                "sources": [],
+            },
+        )
+        state: dict[str, object] = {
+            "schema_version": ld.SCHEMA_VERSION,
+            "topic": "Python",
+            "slug": "python",
+            "category": "programming",
+            "created_at": REAL_OLD_TIME,
+            "updated_at": REAL_OLD_TIME,
+            "overview_path": None,
+            "learning_path_path": None,
+            "concepts": [
+                {
+                    "id": "types",
+                    "learning_status": "working",
+                    "confidence": "unknown",
+                    "important_errors": [],
+                    "value_signals": {},
+                    "source_grounding": {
+                        "status": "unverified",
+                        "source_ids": [],
+                        "last_verified_at": None,
+                    },
+                    "learning_evidence": {
+                        "teaching_delivery": "delivered",
+                        "understanding": "unverified",
+                        "practice": "none",
+                        "review": "none",
+                        "updated_at": REAL_OLD_TIME,
+                    },
+                    "tutorial_quality": {
+                        "structural_status": "passed",
+                        "self_sufficiency_status": "candidate",
+                        "human_validation": {
+                            "status": "not_tested",
+                            "method": None,
+                            "validated_at": None,
+                            "evidence_path": None,
+                        },
+                        "scope": "Types basics",
+                        "checked_at": REAL_OLD_TIME,
+                        "missing": [],
+                    },
+                    "tutorial_issues": [],
+                    "review_schedule": None,
+                }
+            ],
+            "deferred_topics": [],
+            "completed_deep_dives": [],
+            "weak_areas": [],
+            "practice_records": [],
+            "review_records": [],
+            "pending_review": None,
+            "next_action": None,
+        }
+        return learn_root, state_path, state
+
+    def test_delivery_only_state_cannot_claim_medium_confidence(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root, state_path, state = self.make_state(Path(raw))
+            errors, _ = ld.validate_state(learn_root, state_path, state)
+            self.assertEqual(errors, [])
+            state["concepts"][0]["confidence"] = "medium"  # type: ignore[index]
+            errors, _ = ld.validate_state(learn_root, state_path, state)
+            self.assertTrue(any("confidence medium needs demonstrated" in error for error in errors))
+
+    def test_human_validation_requires_real_method_and_time(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root, state_path, state = self.make_state(Path(raw))
+            validation = state["concepts"][0]["tutorial_quality"]["human_validation"]  # type: ignore[index]
+            validation["status"] = "passed"
+            errors, _ = ld.validate_state(learn_root, state_path, state)
+            self.assertTrue(any("tested human validation needs method" in error for error in errors))
+            self.assertTrue(any("tested human validation needs validated_at" in error for error in errors))
+            validation["method"] = "clean_session_relearn"
+            validation["validated_at"] = REAL_OLD_TIME
+            errors, _ = ld.validate_state(learn_root, state_path, state)
+            self.assertEqual(errors, [])
+
+
 class MigrationTests(unittest.TestCase):
     def make_current_package(self, root: Path) -> Path:
         learn_root = root / ".learn"
@@ -406,6 +499,53 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(migrated["unknown"], "keep")
             self.assertIsNone(migrated["overview_path"])
             self.assertFalse((state_path.parent / "notes").exists())
+
+    def test_0642_state_migration_does_not_invent_learning_or_human_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            state_path = Path(raw) / ".learn" / "topics" / "python" / "state.json"
+            state_path.parent.mkdir(parents=True)
+            state = {
+                "schema_version": "0.6.4.2-alpha",
+                "topic": "Python",
+                "slug": "python",
+                "category": "programming",
+                "created_at": REAL_OLD_TIME,
+                "updated_at": REAL_OLD_TIME,
+                "overview_path": None,
+                "learning_path_path": None,
+                "teaching_strategy": None,
+                "concepts": [
+                    {
+                        "id": "types",
+                        "learning_status": "working",
+                        "confidence": "medium",
+                        "important_errors": [],
+                        "value_signals": {},
+                        "source_grounding": {
+                            "status": "unverified",
+                            "source_ids": [],
+                            "last_verified_at": None,
+                        },
+                        "tutorial_quality": {
+                            "status": "complete",
+                            "scope": "legacy scope",
+                            "checked_at": REAL_OLD_TIME,
+                            "missing": [],
+                        },
+                        "review_schedule": None,
+                    }
+                ],
+            }
+            migrated, changed = ld.migrate_state(state, state_path, ld.real_now())
+            concept = migrated["concepts"][0]
+            self.assertTrue(changed)
+            self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
+            self.assertEqual(concept["learning_status"], "working")
+            self.assertEqual(concept["confidence"], "medium")
+            self.assertNotIn("learning_evidence", concept)
+            self.assertNotIn("tutorial_issues", concept)
+            self.assertEqual(concept["tutorial_quality"]["status"], "complete")
+            self.assertNotIn("human_validation", concept["tutorial_quality"])
 
     def test_05_state_preserves_errors_unknown_fields_and_value_signals(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -494,7 +634,7 @@ class MigrationTests(unittest.TestCase):
             moved = learn_root / "journals" / "legacy" / "python" / "STUDY-LOG.md"
             self.assertFalse(legacy.exists())
             self.assertEqual(moved.read_text(encoding="utf-8"), "legacy body\n")
-            backups = list((learn_root / "backups").glob("migration-to-0.6.4.2-*"))
+            backups = list((learn_root / "backups").glob("migration-to-0.6.4.3-*"))
             self.assertEqual(len(backups), 1)
             self.assertTrue((backups[0] / "topics" / "python" / "STUDY-LOG.md").is_file())
 
@@ -502,7 +642,7 @@ class MigrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(ld.command_migrate(args), 0)
             self.assertFalse(json.loads(output.getvalue())["changed"])
-            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.4.2-*"))), 1)
+            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.4.3-*"))), 1)
 
     def test_full_migration_is_valid_and_idempotent_for_all_supported_versions(self) -> None:
         for version in (
@@ -512,6 +652,7 @@ class MigrationTests(unittest.TestCase):
             "0.6.2-alpha",
             "0.6.4-alpha",
             "0.6.4.1-alpha",
+            "0.6.4.2-alpha",
         ):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as raw:
                 learn_root = Path(raw) / ".learn"

@@ -237,22 +237,23 @@ Learning Path 是 Living Navigation。Artifact hint 只用于人类导航，不�
 
 用户说“继续”时，Hub 读取入口时锁定的 Topic、`state.next_action` 与 `LEARNING_PATH.md`：有推荐 lesson 时直接路由 `learn-explain`；Practice gate 可直接路由 Practice；due Review 可以提示但不强行覆盖“继续学习”。只有存在真实有价值的分叉才重新询问选择。用户始终可以覆盖默认路线。
 
-## 8. Survey Exposure Is Not Mastery
+## 8. Delivery Is Not Mastery
 
-机器字段可以继续使用 `exposure: seen` 与 `learning_status: seen`，但所有用户可读输出必须显示为“仅在 Survey / 地图中见过，尚未正式学习”。
+机器兼容字段继续使用 `exposure / learning_status`，但所有用户可读输出必须按 evidence 分层：
 
 ```text
-seen in survey / mapped → 只见过地图
-working                 → 完成一次有效 Explain，基本理解
-practice evidence       → 已有真实 Practice 证据
-strong                  → 有稳定 Practice / Review 证据
+seen in survey / mapped              → 只见过地图
+teaching_delivery: delivered         → 已教学，理解未验证
+understanding: demonstrated          → 有可观察理解证据
+practice: verified / review validated → 已验证掌握
+legacy working without evidence      → 旧状态未分层，不声称掌握
 ```
 
-START 不得仅因 Preload、Example、Prototype 或 Walkthrough 提升为 working / strong。
+START 不得仅因 Preload、Example、Prototype 或 Walkthrough 提升为 working / strong。Explain delivery 不能提升 confidence 到 medium/high，也不能生成 human validation；用户只说“继续”不构成理解证据。
 
 ## 9. Adaptive Progressive Tutorial Quality Gate
 
-Part B — Detailed Learning 的正式定义是 **Adaptive Progressive Tutorial Artifact**。Explain 在把本轮 Scope 标为完整前必须同时检查自足性、载体最小性和阅读性：
+Part B responsibility 的正式定义是 **Learner-First Narrative Tutorial**。Explain 在把本轮结构标为 passed 前必须同时检查自足性候选、载体最小性、认知负荷和 learner surface；AI 不能把该检查写成 human validation：
 
 > 如果用户两周后忘记聊天，只打开这篇 Note，是否知道从哪里开始，并能从本轮实际前置水平重新建立理解？
 

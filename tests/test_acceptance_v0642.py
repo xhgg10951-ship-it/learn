@@ -280,10 +280,10 @@ class V0642AcceptanceTests(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(ld.command_migrate(args), 0)
             migrated = ld.load_json(topic_root / "state.json")
-            self.assertEqual(migrated["schema_version"], "0.6.4.2-alpha")
+            self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
             self.assertNotIn("teaching_artifact", migrated)
             self.assertEqual((note.read_bytes(), prototype.read_bytes()), before)
-            backups = list((learn_root / "backups").glob("migration-to-0.6.4.2-*"))
+            backups = list((learn_root / "backups").glob("migration-to-0.6.4.3-*"))
             self.assertEqual(len(backups), 1)
 
     @unittest.skipUnless(java_tools_available(), "JDK is required for the Java gold fixture")

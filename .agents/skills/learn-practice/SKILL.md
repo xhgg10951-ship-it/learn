@@ -1,6 +1,6 @@
 ---
 name: learn-practice
-description: Create and verify an opt-in hands-on exercise against one stable V0.6.4.2-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
+description: Create and verify an opt-in hands-on exercise against one stable V0.6.4.3-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
 ---
 
 # Learn Practice
@@ -16,7 +16,7 @@ description: Create and verify an opt-in hands-on exercise against one stable V0
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`V0.6.4.1-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树/路线链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md) 与 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)。
+检测到 `0.5-alpha`～`V0.6.4.2-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树/路线链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md) 与 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -102,6 +102,7 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 
 - `current_mode: select`；
 - `last_practice`、`practice_outcome` 使用 helper 时间和真实结果；
+- 合并 `learning_evidence.practice`：准备 / 尝试但未真实通过为 `attempted`，读取实际文件并运行通过后才是 `verified`；若表现同时证明用户能解释 / 修改核心机制，可把 understanding 记为 `demonstrated`；
 - 依据证据设置 `working / weak / strong` 与离散 confidence；
 - 对已有 keyed practice record 更新 result，不丢并发新记录；
 - 读取旧 `important_errors`，完全去重后追加错误、纠正、证据路径与 `$learn_time`；候选遗漏旧项会被 helper 拒绝；

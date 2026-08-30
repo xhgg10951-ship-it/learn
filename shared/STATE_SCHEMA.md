@@ -1,4 +1,4 @@
-# V0.6.4.2-alpha Topic 状态协议
+# V0.6.4.3-alpha Topic 状态协议
 
 ## 位置与职责
 
@@ -88,6 +88,13 @@
       "selected_depth": "interview",
       "learning_status": "working",
       "confidence": "unknown",
+      "learning_evidence": {
+        "teaching_delivery": "delivered",
+        "understanding": "unverified",
+        "practice": "none",
+        "review": "none",
+        "updated_at": "2026-08-25T11:19:00+08:00"
+      },
       "note_path": "topics/langgraph/notes/state.md",
       "source_grounding": {
         "status": "verified",
@@ -95,11 +102,19 @@
         "last_verified_at": "2026-08-25T11:18:00+08:00"
       },
       "tutorial_quality": {
-        "status": "complete",
+        "structural_status": "passed",
+        "self_sufficiency_status": "candidate",
+        "human_validation": {
+          "status": "not_tested",
+          "method": null,
+          "validated_at": null,
+          "evidence_path": null
+        },
         "scope": "State 的职责、更新过程与代码阅读顺序",
         "checked_at": "2026-08-25T11:19:00+08:00",
         "missing": []
       },
+      "tutorial_issues": [],
       "last_practice": null,
       "practice_outcome": null,
       "last_review": null,
@@ -175,7 +190,13 @@
 | `source_verification.status` | `not_started`, `done`, `blocked`, `not_applicable` |
 | `source_verification.freshness` | `verified`, `not_verified`, `not_applicable` |
 | `source_grounding.status` | `verified`, `unverified`, `needs_refresh`, `conflicted` |
-| `tutorial_quality.status` | `incomplete`, `complete`（字段可缺失，表示尚未真实评估） |
+| `tutorial_quality.structural_status` | `incomplete`, `passed` |
+| `tutorial_quality.self_sufficiency_status` | `not_ready`, `candidate` |
+| `tutorial_quality.human_validation.status` | `not_tested`, `partial`, `passed`, `failed` |
+| `learning_evidence.teaching_delivery` | `not_recorded`, `delivered` |
+| `learning_evidence.understanding` | `unverified`, `self_reported`, `demonstrated` |
+| `learning_evidence.practice` | `none`, `attempted`, `verified` |
+| `learning_evidence.review` | `none`, `attempted`, `validated` |
 | `conceptual_preload_status` | `not_started`, `done` |
 | prerequisite / primer / walkthrough status | `not_started`, `done`, `not_applicable`, `blocked` |
 | `runtime_verification.status` | `not_started`, `passed`, `failed`, `unavailable`, `not_applicable` |
@@ -221,6 +242,29 @@ Teaching Artifact Selection 是 `learn-start` / `learn-explain` 的 Scope-local 
 
 `prototype_status: not_applicable` 表示“本 Scope 不需要 Durable Prototype”，不是 Survey 失败或没有教学载体。Runtime Verification 与持久化相互独立：ephemeral example 可以 `passed`，但不记录临时路径；其系统临时目录、临时文件名和已清理路径绝不写入 state。只有真实存在、通过安全相对路径校验且有长期价值的 Durable Prototype 才能使用非空 `prototype_path`；ephemeral → durable 只在 Practice 复用、多个 Concept 依赖、Integration、用户明确要求或未来重学价值明确出现后发生。
 
+## Delivery Is Not Mastery
+
+`learning_status` 继续保留为兼容调度字段，但 V0.6.4.3 新写入使用可选 `learning_evidence` 拆开四层事实：
+
+```json
+{
+  "teaching_delivery": "delivered",
+  "understanding": "unverified",
+  "practice": "none",
+  "review": "none",
+  "updated_at": "<helper time>"
+}
+```
+
+- `teaching_delivery: delivered` 只表示系统完成了本次 Explain；
+- `understanding: self_reported / demonstrated` 需要用户明确表达或可观察的解释 / lightweight check evidence；
+- `practice: verified` 只能来自可访问文件与真实运行；
+- `review: validated` 只能来自完成的 Review evidence；
+- 用户只说“继续”时，Explain 最多写 `delivered + unverified + none + none`，confidence 保持 `unknown / low`，不得自动 medium/high；
+- 已有真实 Practice / Review confidence 在 refresh Explain 时保留，不因本轮 delivery 降级或覆盖。
+
+`learning_evidence` 对旧迁移数据可缺失，表示旧 schema 没有分层记录；migration 不得把旧 `working` 猜成 taught / understood。字段存在时，`confidence: medium / high` 必须有 `understanding: demonstrated`、`practice: verified` 或 `review: validated` 之一。
+
 ## 用户可读学习状态
 
 机器兼容字段继续使用 `exposure: seen`，但所有 Skill、Overview 与 Learning Path 必须区分：
@@ -228,11 +272,14 @@ Teaching Artifact Selection 是 `learn-start` / `learn-explain` 的 Scope-local 
 | state / evidence | 用户可读表达 |
 |---|---|
 | `exposure: seen` + `learning_status: seen/unseen` | 仅在 Survey / 地图中见过，尚未正式学习 |
-| `learning_status: working` | 完成一次有效 Explain，基本理解 |
+| `learning_status: working` + delivery only | 已教学，理解尚未验证 |
+| `understanding: self_reported` | 用户表示理解，尚未形成能力验证 |
+| `understanding: demonstrated` | 已有可观察的理解证据 |
 | `practice_outcome: passed/partial` | 已有对应真实 Practice 证据 |
-| `learning_status: strong` | 有稳定 Practice / Review 证据 |
+| `learning_status: strong` + practice/review evidence | 已验证掌握 |
+| 旧 `working` 且缺 `learning_evidence` | 旧状态，理解证据未分层；不得显示为已掌握 |
 
-Primer、Preload、Teaching Example、Prototype 和 Walkthrough 都不能单独把 Concept 标成 `working` 或 `strong`。
+Primer、Preload、Teaching Example、Prototype 和 Walkthrough 都不能单独把 Concept 标成 `working` 或 `strong`。Hub / Overview / Learning Path 必须分别展示“已教学”和“已验证掌握”，不能把 taught 数量写成 mastered 数量。
 
 ## Topic 与 Value Triage
 
@@ -258,7 +305,8 @@ Primer、Preload、Teaching Example、Prototype 和 Walkthrough 都不能单独�
 - `note_path` 仅在对应 Note 已成功创建后写入，否则为 `null`。
 - `note_path` 永远指向 `notes/<concept-id>.md` 的 canonical current Note，不得指向 `notes/_archive/`；默认 Review 不读取 archive。
 - `source_grounding` 是 Concept 级轻量门禁，不复制 Source metadata。`source_ids` 只能引用本 Topic `sources/registry.json`；`verified` 必须来自成功的 Source/Note 校验，`needs_refresh` 表示 Source changed/unavailable 或 freshness 无法确认，`conflicted` 表示支撑当前 claim 的 Sources 尚未解决冲突。旧 Topic 迁移后一律从 `unverified` 开始，由实际学习 Lazy Grounding。
-- `tutorial_quality` 只在一次真实 Explain 执行 Progressive Tutorial、Tutorial Gate 与 Navigation Tax Gate 后写入。`complete` 表示 Note 在本轮 Scope 和实际前置水平下既可独立重学，也有明确 Tutorial Entry、Minimum Usable Mental Model、Core Stop Point、需求驱动的渐进顺序，并且非 Integration Concept 不依赖 Prototype navigation；`incomplete` 必须列少量缺失项并把 next action 留在当前 lesson。机械 marker 不能证明可读性或载体选择正确，迁移不得为旧 Note 自动添加该字段或伪造 complete。
+- `tutorial_quality` 只在一次真实 Explain 执行 Narrative Contract、Cognitive Load、Minimum Usable Mental Model、Tutorial / Navigation Tax / Learner Surface gates 后写入 split 结构。`structural_status: passed` 只表示 AI / tests 可检查的结构合同成立；`self_sufficiency_status: candidate` 只表示从文档设计上具备独立重学候选条件；`human_validation.status` 默认且只能是 `not_tested`，直到用户确认、note-only relearn、clean-session relearn 或真人实验产生真实证据。AI 写完 Note、migration、Hub 或普通 Source refresh 都不得自动写 human passed。`structural incomplete / self-sufficiency not_ready` 必须列少量缺失项并把 next action 留在当前 lesson。旧 `status: complete / incomplete` 可以由 migration 原样保留为 legacy 字段，但不得解释为 human validation；下次真实 refresh 才替换成 split 结构。
+- `tutorial_issues` 是 append-only 的 Tutorial Artifact 问题，不是用户知识错误。Review 中出现“Note 突然引入 seq、我无法从文档理解”时记录 `kind: tutorial_gap`、摘要与真实 helper 时间；除非另有知识失败证据，不因此自动降低 confidence、写 weak area 或改变 Review schedule。
 - `practice_records` 只保留日期、相对路径、concept ID、练习类型和粗粒度结果。
 - `review_records` 只保留日期、相对路径、covered concept IDs、模式和粗粒度结果。
 - `important_errors` 是重要误解或真实 Bug 的压缩对象数组。更新时先读旧数组，去除同一错误的完全重复项后追加；不得覆盖已有内容。`commit-json` 将它视为 append-only，候选数组遗漏旧项会直接报冲突。
@@ -370,7 +418,7 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 ## 更新责任
 
 - `learn-start`：初始化 Topic、Scope-local teaching strategy、在 Prototype generation 前选择最小教学载体、Survey、Runtime evidence、Knowledge Map、Triage、Overview、Learning Path、category 和 next action；只有 Durable Prototype 才记录路径；注册少量核心 Sources 并同步 Topic index。
-- `learn-explain`：更新 selected depth、deep-dive 记录、Note path、Concept source grounding、必要的首次复习调度和 next action；有实质变化时最小更新 Overview。
+- `learn-explain`：更新 selected depth、delivery-only `learning_evidence`、split tutorial quality、Note path、Concept source grounding、必要的首次复习调度和 next action；只有用户产生额外理解 evidence 才更新 understanding，不能因 Explain 完成提升 confidence；有实质变化时最小更新 Overview。
 - `learn-practice`：根据真实文件/运行证据更新 practice evidence、状态、重要错误、Note 和 next action；API 事实变化时更新受影响 Source grounding，仅在 Prototype 或核心链实质变化时更新 Overview。
 - `learn-review`：管理 pending evidence、保存原答、统一评估、更新 schedule/weak areas/Review index，并压缩重要误解到当前主 Note；archive 不参与默认 Review，未通过 grounding 门禁的 Concept 不评分、不改 schedule。
 - `learn-hub`：管理 Topic index、激活与恢复；只读汇总 Source 数量和需要刷新的 Concept 数量；可做证据化 Overview Lazy Backfill，并在用户触发时生成全局 Weekly，不改 Concept 学习判断。Journal 路径不写入 Topic state。
@@ -383,9 +431,10 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 4. `weak_areas`、`completed_deep_dives[].concept_id`、`next_action.concept_id` 和 evidence covered IDs 若非空，只引用存在的 concept ID。
 5. `overview_path`、`learning_path_path`、`note_path`、非空 Durable Prototype、Practice、Review 路径必须是 `.learn/` 内的安全相对路径；记录为非空时目标应存在。Overview / Learning Path 固定指向本 Topic 的对应文件，`note_path` 不得指向 `_archive/`；ephemeral Example path 不得记录。
 6. eligible schedule 的 `interval_days` 只能是 `1/3/7/14/30/60`，`next_review_on` 必须是合法日期。
-7. 不使用精确数值 confidence；被动阅读不能自动标记 `strong`。
+7. 不使用精确数值 confidence；被动阅读不能自动标记 `strong`，字段存在时 medium/high confidence 必须有 demonstrated understanding、verified practice 或 validated review evidence。
 8. 更新后运行标准 JSON 解析；需要完整审计时运行 `learning_data.py validate`。
-9. V0.6.4.2 Topic 必须有 `sources/registry.json`；每个 Concept 必须有合法 `source_grounding`。其中的 Source IDs 必须属于当前 Topic；`last_verified_at` 非空时必须是含时区 ISO 8601。
+9. V0.6.4.3 Topic 必须有 `sources/registry.json`；每个 Concept 必须有合法 `source_grounding`。其中的 Source IDs 必须属于当前 Topic；`last_verified_at` 非空时必须是含时区 ISO 8601。
 10. `teaching_strategy` 非空时 mode、distance、scope 合法，`assessed_at` 使用真实带时区时间；concept scope 只能引用当前 Topic Concept。
 11. Runtime status 为 `passed/failed/unavailable` 时必须有真实 `checked_at`；`passed` 只能来自本轮实际 import / compile / run evidence。
 12. `prototype_status: not_applicable` 时 `prototype_path` 必须为空 / 缺失；它允许与 ephemeral Example 的 `runtime_verification.status: passed` 同时存在。state 不接受 `teaching_artifact` 或任何临时目录路径。
+13. split `tutorial_quality` 的 candidate 必须建立在 structural passed 上；human validation 为 `not_tested` 时不得带 method/time/evidence，非 `not_tested` 必须带真实方法与 helper 时间。migration 允许保留 legacy status，但不能补造 split 字段。

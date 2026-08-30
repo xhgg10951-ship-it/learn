@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Source Registry helpers for V0.6.4.2-alpha .learn topics."""
+"""Deterministic Source Registry helpers for V0.6.4.3-alpha .learn topics."""
 
 from __future__ import annotations
 

@@ -128,7 +128,7 @@ Entry Hook
 → Next Necessary Change（只有当前 Minimum Usable Mental Model 仍缺一环时）
 ```
 
-一个 Step 只引入一个新的主要认知。不要在第一次示例同时引入多个 API、等价语法、边界条件和组合规则；主线只展示当前推荐写法。可以一次连续讲完必要的 Unit 1 → Unit 2 → Unit 3，**不得**在每个 Step 停下来等用户回答。用户主动说不懂时，才在当前 Scope 调整模型或例子。用户只说“继续”表示允许交付下一段，不是理解 evidence。
+一个 Step 只引入一个新的主要认知。不要在第一次示例同时引入多个 API、等价语法、边界条件和组合规则；主线只展示当前推荐写法。可以一次连续讲完必要的 Unit 1 → Unit 2 → Unit 3（旧表述为 Step 1 → Step 2 → Step 3），**不得**在每个 Step 停下来等用户回答。用户主动说不懂时，才在当前 Scope 调整模型或例子。用户只说“继续”表示允许交付下一段，不是理解 evidence。
 
 代码块通常约 3～12 行，只解释当前一个点。超过约 15～20 行先拆成递进片段、只展示关键 diff，或在 Integration 例外下给出完整 Prototype 路径；不要在聊天里先给完整大代码，再期待 Note 自动变得好读。每个小片段后立即给相关运行结果和解释，避免让用户在几十行后再寻找输出。
 
@@ -172,7 +172,7 @@ Core 结束前逐项检查 Minimum Usable Mental Model：真实问题、人话�
 
 > 两周后忘记聊天，只靠这篇 Note，用户是否知道从哪里开始，能否先读 Core 从本轮实际前置水平重新学懂 Scope，并知道何时可以停止？Part A 是否仍可约 3 分钟扫完？
 
-先检查 First Screen 是否以问题和旧模型断点进入，再检查 Core 是否具有完整 MUM 六项、一个 major change per unit、紧邻结果与自然 Stop Point。随后执行 Navigation Tax Gate、Cognitive Load check 和 Learner Surface Gate：自然标题替换系统标签后语义仍应成立；对比表、Quick Review、Interview 与 Source metadata 不得抢占入口；空 Common / Advanced / Personal Evidence 不创建。Common / Advanced 后置但不丢失仍 current 的关键知识。缺失会破坏独立重学或阅读顺序时，先复用本轮内容补足；不重新启动完整 Source Research，不扩张 Scope。明显不满足时 structural status 为 incomplete，next action 保持当前 Concept 的补足动作；不能追加 completed deep dive。
+先检查 First Screen 是否以问题和旧模型断点进入，再检查 Core 是否具有完整 MUM 六项、一个 major change per unit、紧邻结果与自然 Stop Point。随后执行 Navigation Tax Gate、Cognitive Load check 和 Learner Surface Gate：自然标题替换系统标签后语义仍应成立；对比表、Quick Review、Interview 与 Source metadata 不得抢占入口；空 Common / Advanced / Personal Evidence 不创建。Common / Advanced 后置但不丢失仍 current 的关键知识。缺失会破坏独立重学或阅读顺序时，先复用本轮内容补足；不重新启动完整 Source Research，不扩张 Scope。明显不满足时 structural status 为 incomplete，next action 保持当前 Concept 的补足动作；不能写“完整 Tutorial”，也不能追加 completed deep dive。
 
 同一 Concept 永远更新同一主 Note。V0.6.4.2 及更早旧 Note 只在本次真实 Explain、重新学习或用户明确 refresh 后做 Lazy Narrative Upgrade；迁移不触发。显式 refresh 是 content-preserving rewrite：完整读取旧 Note，保留仍 current 的知识、Sources、用户章节和真实 Personal Evidence；不增加旧 Note 没有证据支持的新知识；只重排本轮受影响部分，把大代码替换为 Prototype reference，Summary / Interview / Advanced / Quick Review 后置，去除空系统章节与 Part C Session Summary。用户手写与未知章节不丢；目标 Section 已并发变化时停止并报告冲突，不整文件覆盖。
 
@@ -193,14 +193,16 @@ Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链
 使用入口时读取的完整 state 作为 base，在副本中只修改本 Concept：
 
 - `current_mode: select`、`selected_depth`、`exposure: seen`；
-- `learning_status` 通常为 `working`，被动阅读不标 `strong`；
+- 为兼容调度，首次有效 Explain 可把 `learning_status` 设为 `working`，但用户可读含义只能是“已教学，理解未验证”；仅 refresh 时保留既有状态，不降级真实 Practice / Review 结果；
+- 写入 / 合并 `learning_evidence`：`teaching_delivery: delivered`；只有本轮出现用户主动准确解释或 lightweight evidence 时才更新 `understanding`，否则为 / 保持 `unverified`；既有 `practice / review` evidence 原样保留；只说“继续”绝不是 understanding evidence；
+- delivery only 时 confidence 保持既有 `unknown / low`，不得新升为 `medium / high`；已有 demonstrated / Practice / Review confidence 不因 refresh Explain 被覆盖；
 - 主 `note_path`；
 - `source_grounding.status / source_ids / last_verified_at`：verify 成功为 `verified`；Source changed/freshness 不明为 `needs_refresh`；证据冲突为 `conflicted`；未形成可验证引用为 `unverified`；
 - 向 `completed_deep_dives` 去重追加 Concept、depth、Scope 和 `{"$learn_time": "iso"}`；
 - HIGH/MEDIUM 且值得长期记忆、尚无 schedule 时，以真实日期 token 初始化 1 天；不推进 Review 阶梯；
 - 一个具体 next action。
 - 最近一次 `teaching_strategy` 使用 concept scope、mode、distance、真实依据与 helper assessment time；
-- 可选 `tutorial_quality` 只在真实 gate 后写 `complete / incomplete`、本轮 Scope 与真实 checked time；旧 Note 不因迁移得到 complete。
+- `tutorial_quality` 在真实 gate 后写 split 结构：`structural_status: passed / incomplete`、`self_sufficiency_status: candidate / not_ready`、本轮 Scope、missing 与真实 checked time；Explain 始终写 `human_validation: {status: not_tested, method: null, validated_at: null, evidence_path: null}`，绝不把 AI 自检写成人类通过；旧 Note 不因迁移得到 split quality。
 
 通过 `learning_data.py commit-json` 三方合并并原子写入。另一会话更新不同 Concept 时保留双方；同一字段冲突时明确停止。所有系统时间使用 helper token，拒绝用户或提示词指定的假时间。写后运行 `sync-index`（不带 `--activate`）、`learning_data.py validate` 与 `source_data.py validate`。
 
@@ -209,4 +211,4 @@ Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链
 - Core Scope 完成且 Stop Point 达到即可停；相邻主题和非必要 Advanced 进入 Deferred。
 - Scope 内追问继续本轮；用户选择新 Concept 时开始下一次独立 Explain。
 - 不创建 Session 教材或聊天存档；长期正文只进入唯一 living Note。
-- Foundational Guidance 默认；更深层底层分支继续 opt-in。Tutorial complete 后停止，等待用户下次说“继续”。
+- Foundational Guidance 默认；更深层底层分支继续 opt-in。Tutorial structural gate 结束后停止，等待用户下次说“继续”；human relearn validation 仍独立 pending。

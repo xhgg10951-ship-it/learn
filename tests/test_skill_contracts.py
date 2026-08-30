@@ -30,7 +30,7 @@ class SkillGroundingContractTests(unittest.TestCase):
         for name in EXPECTED_SKILLS:
             with self.subTest(skill=name):
                 text = skill_text(name)
-                self.assertIn("V0.6.4.2-alpha", text)
+                self.assertIn("V0.6.4.3-alpha", text)
                 self.assertIn("../../../shared/GUIDED_LEARNING.md", text)
                 self.assertIn("../../../shared/SOURCE_GROUNDING.md", text)
                 self.assertIn("../../../shared/SOURCE_SCHEMA.md", text)
