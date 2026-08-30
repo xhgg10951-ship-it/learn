@@ -1,6 +1,6 @@
 ---
 name: learn-start
-description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, a grounded Source set, the smallest useful runtime-checked learning artifact, a matching walkthrough, and a default V0.6.4.2-alpha route. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
+description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, a grounded Source set, the preserved smallest useful runtime-checked learning artifact, a matching walkthrough, and a question-led V0.6.4.3-alpha route. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
 ---
 
 # Learn Start
@@ -18,7 +18,7 @@ description: Guide the first survey of a new or unfamiliar Topic through adaptiv
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`V0.6.4.1-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.4.2-alpha` 是当前 schema，不重复迁移。
+检测到 `0.5-alpha`～`V0.6.4.2-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.4.3-alpha` 是当前 schema，不重复迁移。
 
 ## 数据发现、创建与稳定 Topic
 
@@ -61,7 +61,7 @@ Mode 只属于当前 Scope。记录选择依据和相近技术，但不把它描
 
 先锁定 Survey 核心链的窄 Scope，再检查当前 Topic Registry。复用 current Source；必要时只获取少量来源：通常 1～3 个 Evidence Sources；官方 Tutorial / Guide 确实能改善教学顺序时再加 0～2 个 Teaching Sources。
 
-Evidence 约束 API、版本和行为；Teaching 只帮助讲法。两者冲突时以 Grounding Contract 为准。START 不是完整研究任务，不能为了“全面”扫描整套文档。
+Evidence 约束 API、版本和行为；Teaching 帮助判断常见问题入口、初学者的第一个模型、认知负荷断点、最小例子、Deferred 边界与讲法。两者冲突时以 Grounding Contract 为准。START 不是完整研究任务，不能为了“全面”扫描整套文档，也不复制第三方教程结构。
 
 实际读取过 Source 才以 `source_data.py register --checked --role evidence [--role teaching]` 登记真实 helper 时间；`--checked` 未显式指定 status 时必须得到 `current`。URL 与 local relative path 由 helper 规范化。Local Source 按需运行 `index` / `search`，URL Source 默认只保存 metadata，不声称离线已有全文。对用户只给一行结论、Source IDs、角色和关键定位。
 
@@ -164,7 +164,7 @@ fast 可用紧凑 Skeleton 定位核心链；如果 evidence 显示某个局部�
 
 ### 13. Recommended Default Path 与结束 UX
 
-novice / transfer 在 Survey 后生成或最小更新 `LEARNING_PATH.md`，给出一条明确默认路线。只说明排序原因、真实前置、每课看哪个 Note、实际教学载体 hint、Core 目标、暂时忽略什么与下一步；不复制教程正文、Common / Advanced 细节或机器状态。没有 Durable Prototype 时不生成假链接或行号。
+novice / transfer 在 Survey 后生成或最小更新 `LEARNING_PATH.md`，给出一条明确默认路线。除 Concept、教学载体 hint、Core 目标、暂时忽略什么与下一步外，每课尽可能提供一个 **Main Question**，让路线像课程问题链而不是 Concept registry。例如 TCP 三次握手可写“为什么客户端和服务端不能只互相说一次‘我能通信’就开始传数据？”。Main Question 不复制 Note 正文，也不提前给答案。没有 Durable Prototype 时不生成假链接或行号。
 
 结尾核心输出：已经跑通/阻塞到哪里、推荐顺序、第一课与：
 
@@ -188,7 +188,7 @@ Assessment → Artifact Selection → Primer / Preload → Smallest Useful Learn
 
 ### Learning Path
 
-novice / transfer 完整 Survey 后创建或最小更新唯一 `topics/<slug>/LEARNING_PATH.md`。它只做路线导航；已有 Note 才链接。尚未 Explain 的第一课可以写稳定预期路径，但必须明确“Tutorial 尚未生成”；教学载体 hint 与 Prototype 定位必须来自真实文件，临时 Example 不写路径。整轮最多写一次 Path，成功后才登记 `learning_path_path`。
+novice / transfer 完整 Survey 后创建或最小更新唯一 `topics/<slug>/LEARNING_PATH.md`。它只做路线导航；已有 Note 才链接。每课尽可能写 Main Question、Core 目标与真实认知前置，尚未 Explain 的第一课可以写稳定预期路径，但必须明确“Tutorial 尚未生成”；教学载体 hint 与 Prototype 定位必须来自真实文件，临时 Example 不写路径。整轮最多写一次 Path，成功后才登记 `learning_path_path`。
 
 ### State 与 index
 

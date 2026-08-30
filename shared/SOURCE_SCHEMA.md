@@ -1,4 +1,4 @@
-# V0.6.4.2-alpha Topic Source Registry 协议
+# V0.6.4.3-alpha Topic Source Registry 协议
 
 ## 角色与位置
 
@@ -71,7 +71,7 @@ sources/
 
 ```text
 evidence  → 约束 API、版本、参数与事实正确性
-teaching  → 帮助选择 Micro / Incremental / Complete / Diagram / Mixed 载体、问题驱动顺序、example size、类比、Stop Point 与讲法
+teaching  → 帮助选择 Micro / Incremental / Complete / Diagram / Mixed 载体、问题入口、认知顺序、example size、类比、负荷断点、Stop Point 与 Deferred 边界
 ```
 
 一个 Source 可以同时拥有两种 role。未带 roles 的 V0.6.3 Source 继续按原 Evidence 语义使用；迁移不猜测或批量补角色。新注册未显式给 role 时默认 `evidence`。
@@ -177,13 +177,13 @@ document 可以注册 metadata，但 status 必须是 `unknown` / `unavailable`�
 
 ## Note 引用边界
 
-Note 只引用本 Topic Registry 的 Source ID。建议 Section 级正文写：
+Note 只引用本 Topic Registry 的 Source ID。建议在自然段或完整推导句末引用：
 
 ```markdown
 Sources: [S001][S002]
 ```
 
-并在唯一 `## Sources` 章节记录少量真正支撑该 Concept 的来源：
+并在 learner narrative 结束后的唯一 `## Sources` 章节记录少量真正支撑该 Concept 的来源：
 
 ```markdown
 - [S001] LangGraph — Persistence

@@ -1,4 +1,4 @@
-# V0.6.4.2-alpha Source Grounding Contract
+# V0.6.4.3-alpha Source Grounding Contract
 
 本协议定义五个学习 Skill 共用的证据边界。它只增加 Source Grounding，
 不改变 Survey First、Explain / Practice opt-in、Review 独立和
@@ -34,7 +34,7 @@ Sources 与 Notes 是两个生命周期不同的数据层：
 - Source index 是可删除重建的检索缓存，不是事实源；registry 和 Note 才是
   durable data。
 
-V0.6.4 在同一个 Registry 中增加可选 Source 用途：Evidence Source 约束事实，Teaching Source 帮助组织讲法。V0.6.4.2 要求 Teaching Source 真正帮助判断当前 Scope 更适合 **Micro Example、Incremental Example、Complete Prototype、Diagram / Table / Analogy 或 Mixed**，以及概念先后、example size、需求驱动的渐进变化、Stop Point 和 Deferred 边界，而不只是登记 role；只吸收 pedagogy / ordering / problem-driven progression，不复制第三方教程正文、结构、措辞或示例。Teaching Source 不得覆盖 Evidence Source 的 API / 版本事实；冲突继续按本 Contract 处理。一个 Scope 通常使用 1～3 个 Evidence Sources 与 0～2 个 Teaching Sources，不为“更 Guided”批量搜索博客。
+V0.6.4 在同一个 Registry 中增加可选 Source 用途：Evidence Source 约束事实，Teaching Source 帮助组织讲法。V0.6.4.2 已要求 Teaching Source 帮助选择 **Micro Example、Incremental Example、Complete Prototype、Diagram / Table / Analogy 或 Mixed**。V0.6.4.3 进一步要求它帮助判断当前 Concept 应从什么真实问题进入、初学者最先需要哪个模型、旧模型在哪里失效、哪些术语会突然增加认知负荷、最小例子怎样证明机制、summary / interview / edge cases 应在何时后置，而不只是登记 role；只吸收 pedagogy / ordering / problem-driven progression，不复制第三方教程正文、标题结构、措辞或示例。Teaching Source 不得覆盖 Evidence Source 的 API / 版本事实；冲突继续按本 Contract 处理。一个 Scope 通常使用 1～3 个 Evidence Sources 与 0～2 个 Teaching Sources，不为“更 Guided”批量搜索博客。
 
 Teaching Artifact 变小不降低真实性：Evidence Source 继续约束事实，Teaching Source 只帮助选择载体与顺序，Runtime Verification 继续验证当前环境中的 runnable claim。真实运行 Micro Example 不意味着必须持久化其临时源文件；Source Registry 也不得被用来保存 ephemeral runtime path。
 
@@ -49,8 +49,9 @@ Teaching Artifact 变小不降低真实性：Evidence Source 继续约束事实�
 ## Rule 2 — Source Before Note
 
 Detailed Learning 的核心事实必须能追踪到当前 Topic 的稳定 Source ID。
-引用以 Section 或关键 claim 为粒度，优先保持教材可读性；不要求每句话一个
-citation，也不能只在文末堆一批与正文没有明确关系的链接。
+引用以 Section 或关键 claim 为粒度，优先放在自然段或完整推导句末，保持教材
+可读性；不要求每句话一个 citation，也不能只在文末堆一批与正文没有明确关系的
+链接。Source metadata 与完整 Sources 列表放在 learner narrative 之后。
 
 ## Rule 3 — No Silent Filling
 
