@@ -1,10 +1,10 @@
-# AI 学习系统 V0.6.4.2-alpha：共享原则
+# AI 学习系统 V0.6.4.3-alpha：共享原则
 
-本文件是五个 Skill 的共同决策协议。V0.6.4.2 完整保留 V0.6.4.1 的 Progressive Tutorial，以及 Guided Learning、持久化、Source Grounding、Living Overview、Current Knowledge First、Archive 与并发安全；本版只修正“先造完整 Prototype，再从中抽取教学”的隐含默认。它仍是 alpha，不是 V0.6.5 或 V0.7，也不是最终学习操作系统。
+本文件是五个 Skill 的共同决策协议。V0.6.4.3 完整保留 V0.6.4.2 已通过真人测试的 Adaptive Teaching Artifact，以及 Guided Learning、Progressive Tutorial、持久化、Source Grounding、Living Overview、Current Knowledge First、Archive 与并发安全；本版只修正“载体选对以后，Lesson 仍不按人的认知顺序展开”的失败。它仍是 alpha，不是 V0.6.5 或 V0.7，也不是最终学习操作系统。
 
 ## 核心目标
 
-默认优化目标是：尽快建立主题全貌，先选择当前 Scope 的 **Smallest Useful Learning Artifact**，再用最小阅读成本建立可用心智模型；只有 Integration 本身值得学习时才让教学过程长成完整 Prototype。随后给出适配该载体的引导和推荐顺序，再以小认知步长渐进深入，使所学能用于真实目标，并能仅靠 `.learn/` 长期恢复。
+默认优化目标是：尽快建立主题全貌，保留当前 Scope 的 **Smallest Useful Learning Artifact**，再把它组织成 **Smallest Useful Cognitive Step**；只有 Integration 本身值得学习时才让教学过程长成完整 Prototype。Concept Tutorial 从真实问题或已有模型进入，一次只建立一个主要认知变化，达到 Minimum Usable Mental Model 后允许停止，使所学能用于真实目标，并能仅靠 `.learn/` 长期恢复。
 
 总体节奏：
 
@@ -16,7 +16,7 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 长期基础设施：Hub / Index / Topic Learning Map / Learning Path / Tutorial-grade Current Concept Notes / Weekly Journal / Spaced Review
 ```
 
-## 二十五条不变量
+## 三十三条不变量
 
 1. **Breadth Before Depth**：第一遍先看完整森林，不逐概念精通。
 2. **Conceptual Preload Before the Learning Artifact**：进入当前载体前一次性交付足以读懂它的最小词汇；纯概念载体不为满足形式强造代码。
@@ -43,6 +43,14 @@ PASS 3 — MASTER：按需 Explain / Practice → 独立 Review
 23. **Complete Prototype Only When Integration Matters**：完整 Prototype 的职责是展示多个组件如何真实连接；只有 Integration 本身是核心学习目标（包括用户明确要做完整 Demo）时优先创建。单个 Example 的长期复用价值可以使它 durable，但不自动使它变成 Complete Prototype。
 24. **One Requirement → One New Idea**：每个新 API / 机制出现前必须有新需求、已出现的问题或旧方案不足作为真实理由；不得因为“还常见”就顺便扩张 Core。
 25. **Teach Before Integrate**：默认先建立 Concept 的 Minimum Usable Mental Model，再按真实需求增加变化；只有集成带来学习价值时才进入完整 Prototype。
+26. **One Cognitive Change at a Time**：One Step 不是 One Topic，而是一个“学前模型 → 学后模型”的主要变化；同一步不得无理由加入多个独立术语、机制或边界。
+27. **Problem Before Taxonomy**：第一次学习优先从真实问题、旧模型不足和新机制的必要性进入；定义、特征列表和完整对比表默认只在理解以后用于压缩。
+28. **Summary After Understanding**：大表格、API 清单、面试模板、口诀、Reference、Source metadata 和 edge cases 不抢占首次主路径；默认顺序是 Why → Problem → Model → Example → Result → Next。
+29. **Minimum Usable Mental Model Gate**：Core 只有在读者知道真实问题、有准确人话模型、理解核心机制、看过证明机制的最小载体、知道何时使用，并能区分一个最易混淆的相邻概念时才允许 Stop；不要求同时掌握 Interview Deep Dive。
+30. **Depth Controls Coverage, Not First-Screen Density**：`interview / deep` 决定整个 Tutorial 最终可覆盖到哪里，不决定 Core 第一屏要塞多少；Interview、Common 与 Advanced 在最低可用模型之后出现。
+31. **Learning Bridge Uses Evidence**：存在真实 previous evidence、用户明确表达或已验证相近 Concept 时，用 1～3 段完成 Known Model → Bridge → New Model；没有真实迁移基础时省略，不虚构用户知识。
+32. **Narrative Over Template**：Tutorial Narrative Contract 是因果逻辑，不是 Markdown 填空表；自然标题和连续正文已经完成 Problem / Model / Result 的作用时，不重复暴露系统标签。
+33. **Delivery Is Not Mastery**：系统完成 Explain 只证明 teaching delivered；understood、practiced、validated 与 confidence 提升都需要独立 evidence。用户只说“继续”不得自动得到 medium/high confidence、human validation 或“已掌握”的用户可读状态。
 
 ## 职责边界
 

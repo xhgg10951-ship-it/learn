@@ -1,6 +1,6 @@
-# V0.6.4.2-alpha Guided Learning Contract
+# V0.6.4.3-alpha Guided Learning Contract
 
-本协议完整保留 V0.6.4 Guided Learning 与 V0.6.4.1 Progressive Tutorial，只修正一个真实失败：系统虽已把 Note 拆小，教学原料仍默认来自先行生成的 Complete Prototype，导致小 Concept 承担无关代码与文件导航成本。Tutorial Self-Sufficiency 继续成立；新增原则是：
+本协议完整保留 V0.6.4.2 Adaptive Teaching Artifact 与此前的 Guided Learning / Progressive Tutorial，只修正一个真实失败：载体已经变小，Lesson Scope 与 learner-facing Note 仍可能一次引入十几个独立模型，并以 taxonomy、summary 或系统 schema 作为第一次入口。Artifact Selection 视为已通过基线，不在本版重做。Tutorial Self-Sufficiency 继续成立；新增原则是：
 
 > Self-Sufficient does not mean all information must appear at once.
 
@@ -10,9 +10,14 @@
 
 > Grow, don't dump.
 
+> Artifact size does not define cognitive scope.
+
+> Teach the learner, not the schema.
+
 ```text
 Prerequisite Assessment
 → Teaching Strategy
+→ Cognitive Scope Budget
 → Teaching Artifact Selection
 → Prerequisite Primer
 → Conceptual Preload
@@ -59,7 +64,56 @@ Preload: State / Node / Edge / Routing
 
 Primer 不能提前讲当前核心链不需要的底层实现、性能细节或高级语法。
 
-## 3. Adaptive Teaching Artifact
+## 3. Cognitive Scope and Lesson Narrative
+
+正式 Core 前，Start 的路线设计与 Explain 的当前 Lesson 都要内部列出 **New Cognitive Units**。每个 Unit 用一句“学前模型 → 学后模型”描述，不以标题数、字数或术语数代替判断。例如：
+
+```text
+CU1: TCP 会建立连接
+  → 双方必须分别确认两个方向都能通信
+
+CU2: 知道要双向确认
+  → 三次消息恰好补齐双方缺少的确认
+
+CU3: 知道三次过程
+  → 能解释为什么两次仍少一个方向的确认
+```
+
+Core 默认只承载少量互相依赖的主要 Cognitive Units。数量不是固定上限；但 beginner / transfer Scope 若同时出现多个可独立后置的模型，必须拆成同一 Living Note 内的 sub-lessons，或把它们放入 Common / Interview / Advanced。不得为此创建 `concept-1.md`、`concept-2.md`。One Concept → One Living Note 保持不变。
+
+第一次学习使用 **Problem Before Taxonomy** 与 **Summary After Understanding**：
+
+```text
+真实问题 / 场景
+→ 当前已有模型
+→ 它在哪里不够用
+→ 一个主要认知变化
+→ Smallest Useful Learning Artifact
+→ Result
+→ Remember
+→ Next Necessary Change（只有确有必要时重复）
+→ Minimum Usable Mental Model
+→ Stop
+→ Summary / Comparison
+→ Optional Common / Interview / Advanced
+```
+
+这是一条 Tutorial Narrative Contract，不是固定 heading 模板。自然标题如“为什么第一次回复还不够？”已经同时承担 Problem、Why 与 New Idea 时，不再机械添加 `Problem:`、`Model:`、`Result:`。Teaching Source 应帮助判断常见入口、旧模型断点、最小例子与应该后置的负担，而不是提供可复制的第三方目录。
+
+存在真实 transfer evidence 时，Concept 开头优先用 1～3 段建立 **Learning Bridge**：Known Model → Bridge → New Model。Bridge 只能来自 `.learn` evidence、用户明确表达或已验证相近 Concept；无 evidence 时直接从当前问题开始，不强造类比。实际教学中证明有效的 Bridge 可以提炼进 canonical Tutorial。
+
+Minimum Usable Mental Model 的 Stop Gate 必须同时回答：
+
+1. 它解决什么真实问题；
+2. 一句准确但简单的人话模型；
+3. 最核心机制怎样工作；
+4. 哪个最小案例、图或场景证明了机制；
+5. 什么时候会使用；
+6. 与一个最容易混淆的相邻概念怎样区分。
+
+`selected_depth: interview / deep` 只扩大 Stop 之后的可选覆盖层，不自动增加 Core Cognitive Units。Interview depth 不等于 Interview dump。
+
+## 4. Adaptive Teaching Artifact
 
 ### Artifact Before Architecture
 
@@ -117,7 +171,7 @@ Comparable / Comparator 的 Core Gold Flow 是：
 
 `reversed`、`thenComparing`、null handling、TreeSet / TreeMap、一致性、anonymous form 与 overflow 默认进入 Common / Advanced / Follow-up，不因 `selected_depth: interview` 进入第一次认知主线。
 
-## 4. Runnable Does Not Mean Complete
+## 5. Runnable Does Not Mean Complete
 
 Artifact 创建不等于教学；可运行也不等于必须成为 Complete Prototype。交付任何 runnable claim 前，在环境允许时必须执行最小 runtime verification：import、compile、运行最小核心路径或直接相关测试。Micro / Incremental Example 与 Complete Prototype 使用相同的真实性门槛，但不同的持久化门槛。
 
@@ -130,7 +184,7 @@ Runtime Verification = 当前安装版本与真实环境能否这样运行
 
 Runtime Verification 记录“运行了什么、结果是什么、何时核验”；它不自动产生 durable source path。临时 Example 的源码可以在验证后清理，只把长期有教学价值的片段与结果写入 Note。若 Integration Artifact 被保存，才记录真实存在的 `prototype_path`。
 
-## 5. Artifact-adapted Walkthrough
+## 6. Artifact-adapted Walkthrough
 
 `novice` / `transfer` 的载体准备并按需运行后，Walkthrough 必须服从所选 Artifact：
 
@@ -155,7 +209,7 @@ Read / 看哪里
 
 Walkthrough 不是逐行注释。imports、空行、普通样板和不控制核心链的 API 调用应省略。`fast` 可以使用紧凑 Skeleton / Example walkthrough，但仍不得把未运行代码描述为可运行。
 
-## 6. Foundational Guidance Is Default
+## 7. Foundational Guidance Is Default
 
 Deep Dive 继续 opt-in；Foundational Guidance 默认提供。novice / transfer 完成 Survey 后必须给 Recommended Default Path：
 
@@ -183,7 +237,7 @@ Learning Path 是 Living Navigation。Artifact hint 只用于人类导航，不�
 
 用户说“继续”时，Hub 读取入口时锁定的 Topic、`state.next_action` 与 `LEARNING_PATH.md`：有推荐 lesson 时直接路由 `learn-explain`；Practice gate 可直接路由 Practice；due Review 可以提示但不强行覆盖“继续学习”。只有存在真实有价值的分叉才重新询问选择。用户始终可以覆盖默认路线。
 
-## 7. Survey Exposure Is Not Mastery
+## 8. Survey Exposure Is Not Mastery
 
 机器字段可以继续使用 `exposure: seen` 与 `learning_status: seen`，但所有用户可读输出必须显示为“仅在 Survey / 地图中见过，尚未正式学习”。
 
@@ -196,7 +250,7 @@ strong                  → 有稳定 Practice / Review 证据
 
 START 不得仅因 Preload、Example、Prototype 或 Walkthrough 提升为 working / strong。
 
-## 8. Adaptive Progressive Tutorial Quality Gate
+## 9. Adaptive Progressive Tutorial Quality Gate
 
 Part B — Detailed Learning 的正式定义是 **Adaptive Progressive Tutorial Artifact**。Explain 在把本轮 Scope 标为完整前必须同时检查自足性、载体最小性和阅读性：
 
@@ -293,7 +347,7 @@ Explain 把 Scope 标为完整前，除既有自足性与阅读性检查外，�
 
 若第 2 项为“是”，且不满足以下任一例外，**Navigation Tax Gate FAIL**：Integration 本身是学习目标；当前 Concept 的意义依赖真实系统上下文；用户明确要求结合项目；Practice / Debug 需要真实代码。失败时应把必要小片段、模型和结果移入 Core；Prototype 仅作为 Optional Deep Context。即使有 Prototype，Core 也不得只写“打开某文件第几行”。
 
-## 9. Evidence and Teaching Sources
+## 10. Evidence and Teaching Sources
 
 仍使用同一个 Topic Source Registry。可选 `roles` 只表达 Source 在当前学习系统中的用途：
 
@@ -306,7 +360,7 @@ Explain 把 Scope 标为完整前，除既有自足性与阅读性检查外，�
 
 Source 可同时承担两种角色。Teaching Source 不降低事实标准；与官方 evidence 冲突时按 Source Grounding Contract 处理。只学习其 pedagogy、ordering 与 example strategy，不复制第三方 Tutorial 正文、页面结构、特定措辞或示例。一个 Scope 通常只需 1～3 个高价值 Evidence Sources 与 0～2 个 Teaching Sources；官方 Tutorial 已足够时不为数量追加博客。
 
-## 10. Speed and Boundaries
+## 11. Speed and Boundaries
 
 Guided 表示 Detail With Direction，不表示 Maximum Detail。Progressive 表示连续的小认知步长，不表示每步等待用户。
 
