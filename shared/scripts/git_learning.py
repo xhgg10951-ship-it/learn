@@ -1053,8 +1053,15 @@ def resolve_structured_conflicts(
     if not remaining:
         errors, warnings = validate_learning_repository(learn_root)
         validation = {"valid": not errors, "errors": errors, "warnings": warnings}
+    validation_failed = validation is not None and not validation["valid"]
     return {
-        "status": "resolved" if resolved and not remaining else "blocked" if remaining else "clean",
+        "status": (
+            "blocked"
+            if remaining or validation_failed
+            else "resolved"
+            if resolved
+            else "clean"
+        ),
         "resolved": resolved,
         "blocked": blocked,
         "remaining": remaining,
