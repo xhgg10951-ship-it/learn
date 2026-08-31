@@ -345,6 +345,30 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 
 **Human evidence boundary**：本节只记录已经发生的跨模型恢复与教学偏薄观察。Dialogue First-Learn、Note Relearn、Cross-Model Pedagogy 和 Resource Guided 效果仍需新的真人实验；机械实现与自动测试不得将它们写为 PASS。
 
+**Implementation**：`learn-explain` 的主链改为 Main Problem → Teaching Surface Selection → Targeted Sources → user-visible Dialogue Teaching → MUM → Natural Stop → Conversation Sufficiency → Cognitive Parity → Persistence Fidelity → Note。内部 CU trace 只存在于当前 Explain 生命周期，要求 `Note Core CU ⊆ Dialogue Delivered CU`；不写入聊天 ID、transcript、prompt 或 provenance database。持久化只能综合、组织、压缩、澄清措辞和引用；新 Major CU 必须 Deferred，或最多回到可见 Dialogue 补教一次。
+
+**Resource orchestration**：Start / Explain 可以选择 AI-native、Official-doc Guided、Article-guided、Video-guided、Interactive / Runnable 或 Mixed。简单 Java API Gold 保持 AI-native Micro；TLS fixture 允许 visual guidance，但 Note 仍保存 certificate authentication、key agreement、symmetric transport；RAG / LangGraph Integration 继续允许 Complete Prototype。普通 Explain 默认 0～1 个主教学资源；Guided Resource 需要 Before / Scope / Focus / Ignore / Carry Questions / After，用户拒绝时切回 AI-native。
+
+**Review / Hub**：Review 区分 `user_knowledge_gap`、`dialogue_teaching_gap`、`note_relearning_gap` 与 `resource_selection_gap`，后三类不改变 learner confidence / schedule。Hub 继续只从 `.learn` 恢复，并分开显示 teaching delivered、Note available 与 human relearn validation；不读取原聊天。
+
+**Migration**：`0.6.4.3-alpha → 0.6.4.4-alpha` 仅升级 state、index、Source Registry / Index 的 schema。Markdown、Prototype、Practice、Review 与 Source materials 保持原字节；不回溯聊天、不伪造 `dialogue_delivered`、不增加 teaching-surface state、不批量注册资源或缩短旧 Note。新 Explain / refresh 才启用本版合同。
+
+**Mechanical validation**：P98～P115 增加 20 项 V0.6.4.4 自动测试，覆盖显式 CU subset、Dialogue richer、No New Core、Note failure、AI-native / Official / Article / Video / Integration surface cases、No Link Dump、用户拒绝、Evidence / Teaching 分离、两模型真人模板、chat-agnostic migration 与 P97 / P115 保留；另有 video metadata round-trip。全量回归为 **131/131 passed**；五个现有 Skill 均通过 `skill-creator` 的 `quick_validate.py`（Windows 使用 Python UTF-8 mode 读取中文文件）。自动结果不宣称真人教学有效。
+
+| Commit | Decision |
+|---|---|
+| `20b5bc6` | 记录跨模型恢复成功与 Dialogue 偏薄的真实失败，不做模型绝对排名 |
+| `f42c829` | Conversation primary、Sufficiency / Parity / Fidelity gates |
+| `f377ca7` | Teaching Surface Selection、Guided Resource 与 video metadata |
+| `d471bab` | Review 四类 gap、Hub chat-agnostic 边界、Practice 不扩张 |
+| `a6a4dc8` | 0.6.4.3 → 0.6.4.4 Lazy Migration |
+| `3e9d2ab` | P98～P115 fixtures、协议与真人模板 |
+| `6798753` | README / QUICKSTART 新定位与 Skill contract regressions |
+
+**Human Gates**：Dialogue First-Learn **NOT RUN**；Note Relearn **NOT RUN**；Cross Model **NOT RUN**；Resource Guided **NOT RUN**。机械实现已经可以开始 human alpha，但不能报告这些 Gate PASS。
+
+**Known Limits**：AI 无法机械证明“教会”；Dialogue / Note 语义包含不能靠字符串测试；外部博客 / 视频质量、Resource ROI 与跨模型稳定性仍需真人实验；资源可能失效；不保存完整第三方资源；不保证 AI 教程替代专业课程；本版仍不是最终学习系统。
+
 ## Major Architecture Decisions
 
 | Question | Decision | Evidence |

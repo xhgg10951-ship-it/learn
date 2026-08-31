@@ -66,6 +66,35 @@ def add_local_source(
 
 class SourceRegistryTests(unittest.TestCase):
 
+    def test_video_teaching_metadata_round_trips_without_media_content(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "tls")
+            result = sd.register_source(
+                learn_root,
+                "tls",
+                title="TLS handshake animation",
+                source_type="video",
+                authority="authoritative",
+                url="https://example.com/tls-animation",
+                checked=True,
+                roles=["teaching"],
+                creator="Example creator",
+                selected_scope="ClientHello through traffic keys",
+                recommended_segment=None,
+                reason="The animation makes message order visible",
+            )
+            source = result["source"]
+            self.assertEqual(source["type"], "video")
+            self.assertEqual(source["roles"], ["teaching"])
+            self.assertEqual(source["creator"], "Example creator")
+            self.assertEqual(
+                source["selected_scope"], "ClientHello through traffic keys"
+            )
+            self.assertIsNone(source["recommended_segment"])
+            self.assertNotIn("content", source)
+            self.assertNotIn("transcript", source)
+
+
     def test_register_cli_checked_defaults_to_current(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             learn_root = make_package(Path(raw), "python")
