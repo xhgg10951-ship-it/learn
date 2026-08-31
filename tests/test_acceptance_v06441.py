@@ -133,7 +133,7 @@ class LessonCohesionAcceptanceTests(unittest.TestCase):
             }
             migrated, changed = ld.migrate_state(state, state_path, ld.real_now())
             self.assertTrue(changed)
-            self.assertEqual(migrated["schema_version"], "0.6.4.4.1-alpha")
+            self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
             self.assertEqual(migrated["next_action"], state["next_action"])
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), before)
             self.assertEqual(path.read_text(encoding="utf-8"), old_body)

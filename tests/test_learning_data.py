@@ -687,7 +687,7 @@ class MigrationTests(unittest.TestCase):
             moved = learn_root / "journals" / "legacy" / "python" / "STUDY-LOG.md"
             self.assertFalse(legacy.exists())
             self.assertEqual(moved.read_text(encoding="utf-8"), "legacy body\n")
-            backups = list((learn_root / "backups").glob("migration-to-0.6.4.4.1-*"))
+            backups = list((learn_root / "backups").glob("migration-to-0.6.5-*"))
             self.assertEqual(len(backups), 1)
             self.assertTrue((backups[0] / "topics" / "python" / "STUDY-LOG.md").is_file())
 
@@ -695,7 +695,7 @@ class MigrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(ld.command_migrate(args), 0)
             self.assertFalse(json.loads(output.getvalue())["changed"])
-            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.4.4.1-*"))), 1)
+            self.assertEqual(len(list((learn_root / "backups").glob("migration-to-0.6.5-*"))), 1)
 
     def test_full_migration_is_valid_and_idempotent_for_all_supported_versions(self) -> None:
         for version in (

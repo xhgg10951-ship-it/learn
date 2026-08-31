@@ -145,6 +145,7 @@ class V0644AcceptanceTests(unittest.TestCase):
                 "content_hash": None,
                 "revision": None,
                 "status": "current",
+                "sync_policy": "metadata_only",
                 "version": None,
                 "language": "en",
                 "tags": ["tls"],
@@ -216,7 +217,7 @@ class V0644AcceptanceTests(unittest.TestCase):
             ld.real_now(),
         )
         self.assertTrue(changed)
-        self.assertEqual(migrated["schema_version"], "0.6.4.4.1-alpha")
+        self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
         self.assertEqual(migrated["unknown_v0643_field"], {"preserve": True})
         self.assertNotIn("dialogue_delivered", migrated)
         self.assertNotIn("last_teaching_surface", migrated)

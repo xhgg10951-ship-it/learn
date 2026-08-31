@@ -134,11 +134,10 @@ class SkillGroundingContractTests(unittest.TestCase):
         self.assertIn("Source Changed", note_schema)
         self.assertIn("source_data.py verify", note_schema)
 
-    def test_current_user_facing_documents_name_v064(self) -> None:
+    def test_current_user_facing_documents_name_current_version(self) -> None:
         paths = [
             "README.md",
             "docs/QUICKSTART.md",
-            "TEST_PROTOCOL_V0.6.4.md",
             "shared/PRINCIPLES.md",
             "shared/INDEX_SCHEMA.md",
             "shared/STATE_SCHEMA.md",
@@ -153,7 +152,7 @@ class SkillGroundingContractTests(unittest.TestCase):
         for relative in paths:
             with self.subTest(path=relative):
                 first_line = (ROOT / relative).read_text(encoding="utf-8").splitlines()[0]
-                self.assertIn("V0.6.4", first_line)
+                self.assertIn("V0.6.5", first_line)
 
     def test_v064_protocol_keeps_mechanical_and_human_evidence_separate(self) -> None:
         protocol = (ROOT / "TEST_PROTOCOL_V0.6.4.md").read_text(encoding="utf-8")
