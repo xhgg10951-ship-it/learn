@@ -1,4 +1,4 @@
-# V0.6.4.3-alpha Topic Learning Path 协议
+# V0.6.4.4-alpha Topic Learning Path 协议
 
 ## 角色与位置
 
@@ -8,7 +8,7 @@
 <learn-root>/topics/<topic-id>/LEARNING_PATH.md
 ```
 
-它回答“我应该先解决什么问题、为什么按这个顺序学、当前会用什么教学载体、去哪个 Note、必要时看哪个 durable artifact、必须形成哪个主要认知变化、暂时忽略什么、下一步是什么”。它不是课程正文，也不是第二份 state。
+它回答“我应该先解决什么问题、为什么按这个顺序学、当前推荐什么 Teaching Surface 和教学载体、去哪个 Note、必要时看哪个 durable artifact、必须形成哪个主要认知变化、暂时忽略什么、下一步是什么”。它不是课程正文，也不是第二份 state。
 
 ```text
 OVERVIEW.md       → 领域地图与核心链
@@ -40,6 +40,9 @@ state.json        → 权威 next action、学习状态与调度
 教学载体：
 Micro Example
 
+Recommended surface：
+AI-native / Guided visual resource + AI explanation
+
 Main Question：
 为什么当前模型不足以解决这一课的问题？
 
@@ -56,7 +59,7 @@ prototype/<file>:<start>-<end>
 → <Next Concept>
 ```
 
-Note 尚未实际生成时不创建空 Note，也不写死链；写成“Tutorial 尚未生成；回复‘继续’进入本课”。Main Question 应是一个学习者愿意追下去的真实问题，不是定义改写，也不提前复制 Note 答案。`教学载体` 是面向人的轻量 hint，可写 `Micro Example`、`Incremental Example`、`Complete Prototype`、`Diagram / Table / Analogy` 或 `Mixed`，也可表达真实序列，例如 `Incremental Example → Complete Prototype`。它不是新的机器 Truth Source，不写入 state；下一轮可以按当前 Scope 重新判断。
+Note 尚未实际生成时不创建空 Note，也不写死链；写成“Tutorial 尚未生成；回复‘继续’进入本课”。Main Question 应是一个学习者愿意追下去的真实问题，不是定义改写，也不提前复制 Note 答案。`教学载体` 与 `Recommended surface` 都是面向人的轻量 hint，可写 `AI-native Micro Example`、`Guided visual resource + AI explanation` 或其他真实组合。它们不是新的机器 Truth Source，不写入 state；资源失效、用户拒绝或 learner fit 变化时，下一轮按当前 Scope 重新判断。
 
 Example / Prototype 定位是可选项，且必须指向实际存在的 durable 文件；ephemeral Example 不写路径。定位尽量使用稳定的组件 / Section 名或小范围行号。对于单 Concept，Note Core 必须局部自足，Prototype 只能列为 `Optional Deep Context`；Learning Path 不得把跨文件导航写成理解前置。它也不承载 Common / Advanced 教学细节，只告诉用户下一课、Main Question、Core 目标、当前载体、必要导航、暂时忽略什么和 Stop Point。
 

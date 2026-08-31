@@ -1,4 +1,4 @@
-# V0.6.4.3-alpha Topic 状态协议
+# V0.6.4.4-alpha Topic 状态协议
 
 ## 位置与职责
 
@@ -22,7 +22,7 @@
 
 ```json
 {
-  "schema_version": "0.6.4.3-alpha",
+  "schema_version": "0.6.4.4-alpha",
   "topic": "LangGraph",
   "slug": "langgraph",
   "category": "ai",
@@ -218,7 +218,7 @@
 
 ## Adaptive Artifact 与 state 边界
 
-Teaching Artifact Selection 是 `learn-start` / `learn-explain` 的 Scope-local 教学策略，不新增 `teaching_artifact`、`artifact_kind` 或 ephemeral path 状态字段。Micro / Incremental / Complete / Diagram / Mixed 的本轮选择可作为人类导航 hint 写入 `LEARNING_PATH.md`，但不成为机器 Truth Source；下一 Scope 重新判断。
+Teaching Surface / Artifact Selection 是 `learn-start` / `learn-explain` 的 Scope-local 教学策略，不新增 `last_teaching_surface`、`teaching_artifact`、`artifact_kind`、CU trace 或 ephemeral path 状态字段。AI-native / Guided 与 Micro / Incremental / Complete / Diagram / Mixed 的本轮选择可作为人类导航 hint 写入 `LEARNING_PATH.md`，真正使用的资源 metadata 进入 Source Registry；它们不成为机器 Truth Source，下一 Scope 重新判断。
 
 当当前 Survey 只需要 Micro Example、Incremental Example 或 Diagram / Table / Analogy，且没有值得长期保存的 Prototype 时，合法状态例如：
 
@@ -306,7 +306,7 @@ Primer、Preload、Teaching Example、Prototype 和 Walkthrough 都不能单独�
 - `note_path` 永远指向 `notes/<concept-id>.md` 的 canonical current Note，不得指向 `notes/_archive/`；默认 Review 不读取 archive。
 - `source_grounding` 是 Concept 级轻量门禁，不复制 Source metadata。`source_ids` 只能引用本 Topic `sources/registry.json`；`verified` 必须来自成功的 Source/Note 校验，`needs_refresh` 表示 Source changed/unavailable 或 freshness 无法确认，`conflicted` 表示支撑当前 claim 的 Sources 尚未解决冲突。旧 Topic 迁移后一律从 `unverified` 开始，由实际学习 Lazy Grounding。
 - `tutorial_quality` 只在一次真实 Explain 执行 Narrative Contract、Cognitive Load、Minimum Usable Mental Model、Tutorial / Navigation Tax / Learner Surface gates 后写入 split 结构。`structural_status: passed` 只表示 AI / tests 可检查的结构合同成立；`self_sufficiency_status: candidate` 只表示从文档设计上具备独立重学候选条件；`human_validation.status` 默认且只能是 `not_tested`，直到用户确认、note-only relearn、clean-session relearn 或真人实验产生真实证据。AI 写完 Note、migration、Hub 或普通 Source refresh 都不得自动写 human passed。`structural incomplete / self-sufficiency not_ready` 必须列少量缺失项并把 next action 留在当前 lesson。旧 `status: complete / incomplete` 可以由 migration 原样保留为 legacy 字段，但不得解释为 human validation；下次真实 refresh 才替换成 split 结构。
-- `tutorial_issues` 是 append-only 的 Tutorial Artifact 问题，不是用户知识错误。Review 中出现“Note 突然引入 seq、我无法从文档理解”时记录 `kind: tutorial_gap`、摘要与真实 helper 时间；除非另有知识失败证据，不因此自动降低 confidence、写 weak area 或改变 Review schedule。
+- `tutorial_issues` 是 append-only 的教学系统问题，不是用户知识错误。新记录使用 `dialogue_teaching_gap / note_relearning_gap / resource_selection_gap` 区分聊天未教、Note 无法重学和资源选择失败；旧 `tutorial_gap` 原样兼容。记录包含真实摘要与 helper 时间；除非另有 user knowledge gap evidence，不因此自动降低 confidence、写 weak area 或改变 Review schedule。
 - `practice_records` 只保留日期、相对路径、concept ID、练习类型和粗粒度结果。
 - `review_records` 只保留日期、相对路径、covered concept IDs、模式和粗粒度结果。
 - `important_errors` 是重要误解或真实 Bug 的压缩对象数组。更新时先读旧数组，去除同一错误的完全重复项后追加；不得覆盖已有内容。`commit-json` 将它视为 append-only，候选数组遗漏旧项会直接报冲突。
@@ -433,7 +433,7 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 6. eligible schedule 的 `interval_days` 只能是 `1/3/7/14/30/60`，`next_review_on` 必须是合法日期。
 7. 不使用精确数值 confidence；被动阅读不能自动标记 `strong`，字段存在时 medium/high confidence 必须有 demonstrated understanding、verified practice 或 validated review evidence。
 8. 更新后运行标准 JSON 解析；需要完整审计时运行 `learning_data.py validate`。
-9. V0.6.4.3 Topic 必须有 `sources/registry.json`；每个 Concept 必须有合法 `source_grounding`。其中的 Source IDs 必须属于当前 Topic；`last_verified_at` 非空时必须是含时区 ISO 8601。
+9. V0.6.4.4 Topic 必须有 `sources/registry.json`；每个 Concept 必须有合法 `source_grounding`。其中的 Source IDs 必须属于当前 Topic；`last_verified_at` 非空时必须是含时区 ISO 8601。
 10. `teaching_strategy` 非空时 mode、distance、scope 合法，`assessed_at` 使用真实带时区时间；concept scope 只能引用当前 Topic Concept。
 11. Runtime status 为 `passed/failed/unavailable` 时必须有真实 `checked_at`；`passed` 只能来自本轮实际 import / compile / run evidence。
 12. `prototype_status: not_applicable` 时 `prototype_path` 必须为空 / 缺失；它允许与 ephemeral Example 的 `runtime_verification.status: passed` 同时存在。state 不接受 `teaching_artifact` 或任何临时目录路径。

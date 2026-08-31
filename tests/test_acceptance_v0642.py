@@ -283,7 +283,7 @@ class V0642AcceptanceTests(unittest.TestCase):
             self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
             self.assertNotIn("teaching_artifact", migrated)
             self.assertEqual((note.read_bytes(), prototype.read_bytes()), before)
-            backups = list((learn_root / "backups").glob("migration-to-0.6.4.3-*"))
+            backups = list((learn_root / "backups").glob("migration-to-0.6.4.4-*"))
             self.assertEqual(len(backups), 1)
 
     @unittest.skipUnless(java_tools_available(), "JDK is required for the Java gold fixture")

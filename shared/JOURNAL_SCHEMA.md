@@ -1,4 +1,4 @@
-# V0.6.4.3-alpha Weekly Learning Journal 协议
+# V0.6.4.4-alpha Weekly Learning Journal 协议
 
 ## 角色与位置
 

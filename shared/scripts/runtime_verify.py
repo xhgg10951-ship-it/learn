@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal runtime checks for V0.6.4.3-alpha runnable learning claims."""
+"""Minimal runtime checks for V0.6.4.4-alpha runnable learning claims."""
 
 from __future__ import annotations
 

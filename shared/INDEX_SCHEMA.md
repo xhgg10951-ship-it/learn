@@ -1,4 +1,4 @@
-# V0.6.4.3-alpha 全局 Topic 索引协议
+# V0.6.4.4-alpha 全局 Topic 索引协议
 
 ## 角色与边界
 
@@ -10,7 +10,7 @@
 
 其中 `<learn-root>` 是实际发现到的 `.learn/`。`index.json` 只回答“有哪些 Topic、当前激活哪个、最近访问哪个、Topic 在哪里”。Concept、Overview 路径、进度、复习调度和下一动作仍属于各 Topic；不得把它们复制到全局索引。
 
-所有路径都相对 `.learn/`，统一使用 `/` 分隔。不得写入聊天 ID、原工作目录的绝对路径或依赖模型记忆的隐式定位信息。V0.6.4.3 也不在 index 增加 artifact strategy、lesson schema、ephemeral path 或 artifact dashboard 字段；教学载体和 Main Question 的轻量 hint 只属于人类可读 Learning Path。
+所有路径都相对 `.learn/`，统一使用 `/` 分隔。不得写入聊天 ID、conversation ID、transcript、原工作目录绝对路径或依赖模型记忆的隐式定位信息。V0.6.4.4 也不在 index 增加 teaching surface、artifact strategy、lesson schema、ephemeral path 或 resource dashboard 字段；教学载体、Surface 与 Main Question 的轻量 hint 只属于人类可读 Learning Path。
 
 ## `.learn` Discovery
 
@@ -33,7 +33,7 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 
 ```json
 {
-  "schema_version": "0.6.4.3-alpha",
+  "schema_version": "0.6.4.4-alpha",
   "active_topic": "langgraph",
   "created_at": "2026-08-25T10:00:00+08:00",
   "updated_at": "2026-08-25T14:30:00+08:00",
