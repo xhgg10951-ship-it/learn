@@ -1,0 +1,62 @@
+{
+  "simple_java_api": {
+    "concept": "AutoCloseable / try-with-resources",
+    "selected_surface": "ai_native",
+    "artifact": "micro_example",
+    "searches": 0,
+    "reason": "局部 API 可由短代码和关闭顺序直接讲清"
+  },
+  "official_guided": {
+    "concept": "快速变化框架 API",
+    "selected_surface": "official_guided",
+    "primary_resources": ["S101"],
+    "why": "行为依赖当前版本，官方教程范围最匹配",
+    "before": ["只需知道 request lifecycle", "确认当前版本"],
+    "scope": "官方 Guide 的 lifecycle 小节",
+    "focus": ["注册入口", "调用时机"],
+    "ignore": ["扩展点清单", "内部实现"],
+    "carry_questions": ["对象在哪一步创建？", "哪一步释放？"],
+    "after": "AI 重新画出生命周期并解释项目中的选择"
+  },
+  "article_guided": {
+    "concept": "B+ Tree split",
+    "selected_surface": "article_guided",
+    "primary_resources": ["S201"],
+    "supplementary_resources": [],
+    "why": "逐步图示比一次性文字描述更低认知成本",
+    "scope": "只读 insertion 与 first split",
+    "focus": ["何时分裂", "哪个 key 上移"],
+    "ignore": ["删除与合并", "并发控制"],
+    "carry_questions": ["叶子为什么仍保留数据 key？"],
+    "after": "AI 用一个 4-key 例子重建 split 模型"
+  },
+  "video_guided_tls": {
+    "concept": "TLS handshake",
+    "selected_surface": "video_guided",
+    "primary_resources": ["S301"],
+    "purpose": "观察证书认证与密钥协商在时序上的不同职责",
+    "recommended_segment": null,
+    "scope": "只看 ClientHello、Certificate、key agreement 到 symmetric traffic keys",
+    "focus": ["证书证明谁", "密钥协商产生什么"],
+    "ignore": ["cipher suite 编号", "extension 字段全集"],
+    "after": "AI 带用户画出身份认证 → 共享密钥 → 对称传输模型",
+    "core_note_units": ["certificate-authentication", "key-agreement", "symmetric-transport"]
+  },
+  "user_declines": {
+    "initial_surface": "article_guided",
+    "user_request": "不要看文章，直接教我。",
+    "selected_surface": "ai_native",
+    "blocked": false
+  },
+  "integration": {
+    "concept": "RAG / LangGraph integration",
+    "selected_surface": "mixed",
+    "artifact": "complete_prototype",
+    "dialogue_must_cover": ["retrieval flow", "state transition", "observable result"]
+  },
+  "source_roles": {
+    "teaching_resource": {"source_id": "S301", "roles": ["teaching"]},
+    "evidence_source": {"source_id": "S302", "roles": ["evidence"], "authority": "official_docs"},
+    "teaching_resource_is_evidence_replacement": false
+  }
+}

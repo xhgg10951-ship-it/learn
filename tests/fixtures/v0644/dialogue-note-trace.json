@@ -1,0 +1,42 @@
+{
+  "concept": "HTTP 报文、方法与状态码",
+  "conversation_sufficiency": {
+    "main_problem": "浏览器和服务器怎样让一串 TCP 字节具有请求与结果语义？",
+    "learning_bridge": "TCP 负责可靠字节流；HTTP 需要在字节上约定消息结构。",
+    "human_model": "请求说明想对哪个资源做什么，响应说明处理结果。",
+    "teaching_artifact": "一组真实的最小 HTTP request / response",
+    "explanation": "先读请求行和 headers，再由 method 表达意图，最后由 status code 表达结果。",
+    "result": "学习者能读懂最小报文并选择 GET / POST 与一类结果码。",
+    "minimum_usable_mental_model": "method 是意图，status 是结果，headers/body 携带上下文与内容。",
+    "natural_stop": "能读懂一来一回的最小报文即可先停。"
+  },
+  "delivered_cognitive_units": [
+    "CU1-http-message-shape",
+    "CU2-method-as-intent",
+    "CU3-status-as-result",
+    "DIALOGUE-analogy-envelope",
+    "DIALOGUE-second-explanation"
+  ],
+  "persisted_cognitive_units": [
+    "CU1-http-message-shape",
+    "CU2-method-as-intent",
+    "CU3-status-as-result"
+  ],
+  "source_discovered_but_not_taught": [
+    "safe-method",
+    "idempotency",
+    "502-vs-504"
+  ],
+  "deferred_cognitive_units": [
+    "safe-method",
+    "idempotency",
+    "502-vs-504"
+  ],
+  "persistence_failure": {
+    "dialogue_core_delivered": true,
+    "note_write_status": "blocked",
+    "note_path_updated": false,
+    "persistence_success_recorded": false,
+    "reteaching_required": false
+  }
+}
