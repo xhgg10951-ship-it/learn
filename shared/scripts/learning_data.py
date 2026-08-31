@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic helpers for the V0.6.4.4.1-alpha portable .learn data package.
+"""Deterministic helpers for the V0.6.5-alpha personal learning repository.
 
 The script handles discovery, safe migration, optimistic JSON commits,
 section-aware Markdown merges, Topic index synchronization, real-time values,
@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = "0.6.4.4.1-alpha"
+SCHEMA_VERSION = "0.6.5-alpha"
 LEGACY_VERSION = "0.5-alpha"
 PREVIOUS_VERSION = "0.6-alpha"
 PATCH_PREVIOUS_VERSION = "0.6.1-alpha"
@@ -36,6 +36,7 @@ READABILITY_PREVIOUS_VERSION = "0.6.4.1-alpha"
 ARTIFACT_PREVIOUS_VERSION = "0.6.4.2-alpha"
 NARRATIVE_PREVIOUS_VERSION = "0.6.4.3-alpha"
 DIALOGUE_PREVIOUS_VERSION = "0.6.4.4-alpha"
+COHESION_PREVIOUS_VERSION = "0.6.4.4.1-alpha"
 MIGRATABLE_VERSIONS = {
     LEGACY_VERSION,
     PREVIOUS_VERSION,
@@ -47,7 +48,9 @@ MIGRATABLE_VERSIONS = {
     ARTIFACT_PREVIOUS_VERSION,
     NARRATIVE_PREVIOUS_VERSION,
     DIALOGUE_PREVIOUS_VERSION,
+    COHESION_PREVIOUS_VERSION,
 }
+SOURCE_SYNC_POLICIES = {"tracked", "metadata_only", "local_only"}
 SOURCE_GROUNDING_STATUSES = {"verified", "unverified", "needs_refresh", "conflicted"}
 SOURCE_FRESHNESS_STATUSES = {"verified", "not_verified", "not_applicable"}
 TEACHING_MODES = {"novice", "transfer", "fast"}
@@ -339,6 +342,40 @@ def resolve_explicit_learn_root(raw_path: str) -> Path:
     )
 
 
+def learning_home_config_path(environ: dict[str, str] | None = None) -> Path:
+    """Return the platform-appropriate machine-local Learning Home config path."""
+    env = os.environ if environ is None else environ
+    override = env.get("LEARN_CONFIG_PATH")
+    if override:
+        return Path(override).expanduser().resolve()
+    if os.name == "nt":
+        base = env.get("APPDATA")
+        root = Path(base).expanduser() if base else Path.home() / "AppData" / "Roaming"
+        return (root / "learn" / "config.json").resolve()
+    if sys.platform == "darwin":
+        return (Path.home() / "Library" / "Application Support" / "learn" / "config.json").resolve()
+    base = env.get("XDG_CONFIG_HOME")
+    root = Path(base).expanduser() if base else Path.home() / ".config"
+    return (root / "learn" / "config.json").resolve()
+
+
+def configured_learn_root(environ: dict[str, str] | None = None) -> tuple[Path, str] | None:
+    """Resolve LEARN_HOME or the small machine config without searching the disk."""
+    env = os.environ if environ is None else environ
+    raw_home = env.get("LEARN_HOME")
+    if raw_home:
+        return resolve_explicit_learn_root(raw_home), "environment:LEARN_HOME"
+
+    config_path = learning_home_config_path(env)
+    if not config_path.is_file():
+        return None
+    config = require_object(load_json(config_path), str(config_path))
+    raw_configured = config.get("learn_home")
+    if not isinstance(raw_configured, str) or not raw_configured.strip():
+        raise LearnDataError(f"Machine config needs a non-empty learn_home: {config_path}")
+    return resolve_explicit_learn_root(raw_configured), "machine-config"
+
+
 def discover_learn_root(
     explicit: str | None, start: str | None, max_parent_levels: int
 ) -> tuple[Path, str]:
@@ -358,9 +395,30 @@ def discover_learn_root(
             break
         cursor = parent
 
+    configured = configured_learn_root()
+    if configured is not None:
+        return configured
+
     raise LearnDataError(
-        "No .learn directory found in the current directory or bounded parent search; provide --learn-root."
+        "No .learn directory found by explicit path, local/parent search, LEARN_HOME, "
+        "or machine config. Initialize one Personal Learning Home explicitly."
     )
+
+
+def default_source_sync_policy(source: dict[str, Any]) -> str:
+    """Choose the conservative portable default for one Source Registry record."""
+    if isinstance(source.get("url"), str):
+        return "metadata_only"
+    source_type = source.get("type")
+    authority = source.get("authority")
+    relative_path = str(source.get("relative_path") or "").lower()
+    if (
+        authority == "user_provided"
+        and source_type in {"markdown", "text", "code"}
+        and not "/sources/materials/" in f"/{relative_path}"
+    ):
+        return "tracked"
+    return "local_only"
 
 
 def require_object(value: Any, label: str) -> dict[str, Any]:
@@ -1319,7 +1377,7 @@ def finalize_index_timestamp(
 
 
 def unique_backup_dir(learn_root: Path, moment: datetime) -> Path:
-    stem = f"migration-to-0.6.4.4.1-{moment.strftime('%Y%m%d-%H%M%S%z')}"
+    stem = f"migration-to-0.6.5-{moment.strftime('%Y%m%d-%H%M%S%z')}"
     candidate = learn_root / "backups" / stem
     counter = 2
     while candidate.exists():
@@ -1648,6 +1706,11 @@ def command_migrate(args: argparse.Namespace) -> int:
                     )
                 candidate_registry = copy.deepcopy(registry)
                 candidate_registry["schema_version"] = SCHEMA_VERSION
+                for raw_source in candidate_registry.get("sources", []):
+                    if isinstance(raw_source, dict):
+                        raw_source.setdefault(
+                            "sync_policy", default_source_sync_policy(raw_source)
+                        )
                 source_artifacts.append(
                     (
                         registry_path,
@@ -2089,6 +2152,10 @@ def validate_source_registry_summary(
             errors.append(f"{relative}: duplicate source_id {source_id}")
         else:
             source_ids.add(source_id)
+        if source.get("sync_policy") not in SOURCE_SYNC_POLICIES:
+            errors.append(
+                f"{label}: sync_policy must use {sorted(SOURCE_SYNC_POLICIES)}"
+            )
     return errors, warnings, source_ids
 
 

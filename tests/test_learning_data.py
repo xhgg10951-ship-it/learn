@@ -4,9 +4,11 @@ import argparse
 import copy
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,6 +25,57 @@ REAL_OLD_TIME = "2026-08-20T10:00:00+08:00"
 
 def heading_path(*parts: tuple[int, str]) -> list[dict[str, object]]:
     return [{"level": level, "title": title} for level, title in parts]
+
+
+class LearningHomeDiscoveryTests(unittest.TestCase):
+    def test_explicit_and_local_override_configured_learning_home(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            configured = root / "personal" / ".learn"
+            configured.mkdir(parents=True)
+            local = root / "project" / ".learn"
+            local.mkdir(parents=True)
+            explicit = root / "special" / ".learn"
+            explicit.mkdir(parents=True)
+            with mock.patch.dict(os.environ, {"LEARN_HOME": str(configured)}):
+                found, method = ld.discover_learn_root(None, str(local.parent), 8)
+                self.assertEqual(found, local.resolve())
+                self.assertEqual(method, "current")
+                found, method = ld.discover_learn_root(str(explicit), str(local.parent), 8)
+                self.assertEqual(found, explicit.resolve())
+                self.assertEqual(method, "explicit")
+
+    def test_environment_and_machine_config_are_machine_local_fallbacks(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            configured = root / "personal" / ".learn"
+            configured.mkdir(parents=True)
+            unrelated = root / "project"
+            unrelated.mkdir()
+            config_path = root / "machine-config.json"
+            config_path.write_text(
+                json.dumps({"learn_home": str(configured)}), encoding="utf-8"
+            )
+            environment = {
+                "LEARN_CONFIG_PATH": str(config_path),
+                "LEARN_HOME": "",
+            }
+            with mock.patch.dict(os.environ, environment):
+                found, method = ld.discover_learn_root(None, str(unrelated), 0)
+            self.assertEqual(found, configured.resolve())
+            self.assertEqual(method, "machine-config")
+
+    def test_missing_home_never_creates_a_silent_second_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            missing_config = root / "missing-config.json"
+            with mock.patch.dict(
+                os.environ,
+                {"LEARN_HOME": "", "LEARN_CONFIG_PATH": str(missing_config)},
+            ):
+                with self.assertRaises(ld.LearnDataError):
+                    ld.discover_learn_root(None, str(root), 0)
+            self.assertFalse((root / ".learn").exists())
 
 
 class ThreeWayJsonMergeTests(unittest.TestCase):

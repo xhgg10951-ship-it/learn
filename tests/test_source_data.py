@@ -66,6 +66,67 @@ def add_local_source(
 
 class SourceRegistryTests(unittest.TestCase):
 
+    def test_sync_policy_defaults_are_conservative_and_overridable(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            url_source = sd.register_source(
+                learn_root,
+                "python",
+                title="Official docs",
+                source_type="official_docs",
+                authority="official_docs",
+                url="https://example.com/docs",
+            )["source"]
+            owned = learn_root / "topics" / "python" / "owned.md"
+            owned.write_text("owned", encoding="utf-8")
+            owned_source = sd.register_source(
+                learn_root,
+                "python",
+                title="Owned note",
+                source_type="markdown",
+                authority="user_provided",
+                relative_path=owned.relative_to(learn_root).as_posix(),
+            )["source"]
+            material = learn_root / "topics" / "python" / "sources" / "materials" / "book.md"
+            material.parent.mkdir(parents=True)
+            material.write_text("third party", encoding="utf-8")
+            material_source = sd.register_source(
+                learn_root,
+                "python",
+                title="Course material",
+                source_type="markdown",
+                authority="user_provided",
+                relative_path=material.relative_to(learn_root).as_posix(),
+            )["source"]
+            explicitly_tracked = sd.register_source(
+                learn_root,
+                "python",
+                title="Owned source",
+                source_type="text",
+                authority="user_provided",
+                relative_path=material.relative_to(learn_root).as_posix(),
+                sync_policy="tracked",
+            )["source"]
+
+            self.assertEqual(url_source["sync_policy"], "metadata_only")
+            self.assertEqual(owned_source["sync_policy"], "tracked")
+            self.assertEqual(material_source["sync_policy"], "local_only")
+            self.assertEqual(explicitly_tracked["sync_policy"], "tracked")
+
+    def test_tracked_url_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            learn_root = make_package(Path(raw), "python")
+            with self.assertRaises(ld.LearnDataError):
+                sd.register_source(
+                    learn_root,
+                    "python",
+                    title="Remote only",
+                    source_type="web",
+                    authority="community",
+                    url="https://example.com/remote",
+                    sync_policy="tracked",
+                )
+
     def test_video_teaching_metadata_round_trips_without_media_content(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             learn_root = make_package(Path(raw), "tls")

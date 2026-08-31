@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Source Registry helpers for V0.6.4.4.1-alpha .learn topics."""
+"""Deterministic Source Registry helpers for V0.6.5-alpha .learn topics."""
 
 from __future__ import annotations
 
@@ -58,6 +58,7 @@ SOURCE_STATUSES = {
     "unknown",
 }
 SOURCE_ROLES = {"evidence", "teaching"}
+SOURCE_SYNC_POLICIES = ld.SOURCE_SYNC_POLICIES
 MAX_OPTIMISTIC_RETRIES = 5
 SOURCE_INDEX_VERSION = 1
 INDEXABLE_LOCAL_TYPES = {"markdown", "text", "code"}
@@ -232,6 +233,13 @@ def validate_source_record(
         errors.append(f"{label}: invalid authority")
     if source.get("status") not in SOURCE_STATUSES:
         errors.append(f"{label}: invalid status")
+    sync_policy = source.get("sync_policy")
+    if sync_policy not in SOURCE_SYNC_POLICIES:
+        errors.append(
+            f"{label}: sync_policy must use {sorted(SOURCE_SYNC_POLICIES)}"
+        )
+    if sync_policy == "tracked" and not isinstance(source.get("relative_path"), str):
+        errors.append(f"{label}: tracked Source needs a local relative_path")
     try:
         source_locator_key(learn_root, source)
     except ld.LearnDataError as exc:
@@ -935,6 +943,7 @@ def register_source(
     selected_scope: str | None = None,
     recommended_segment: str | None = None,
     reason: str | None = None,
+    sync_policy: str | None = None,
 ) -> dict[str, Any]:
     require_topic(learn_root, topic_id)
     if not isinstance(title, str) or not title.strip():
@@ -945,6 +954,8 @@ def register_source(
         raise ld.LearnDataError(f"Invalid Source authority: {authority!r}")
     if status is not None and status not in SOURCE_STATUSES:
         raise ld.LearnDataError(f"Invalid Source status: {status!r}")
+    if sync_policy is not None and sync_policy not in SOURCE_SYNC_POLICIES:
+        raise ld.LearnDataError(f"Invalid Source sync_policy: {sync_policy!r}")
     resolved_status = status if status is not None else ("current" if checked else "unknown")
     if content_hash is not None and not SHA256_PATTERN.fullmatch(content_hash):
         raise ld.LearnDataError("content_hash must be lowercase SHA-256")
@@ -956,6 +967,15 @@ def register_source(
             learn_root, relative_path
         )
     locator = source_locator_key(learn_root, locator_source)
+    resolved_sync_policy = sync_policy or ld.default_source_sync_policy(
+        {
+            **locator_source,
+            "type": source_type,
+            "authority": authority,
+        }
+    )
+    if resolved_sync_policy == "tracked" and "relative_path" not in locator_source:
+        raise ld.LearnDataError("tracked Source sync_policy needs --relative-path")
     target = ld.resolve_learn_relative(
         learn_root, registry_relative_path(topic_id), ".json"
     )
@@ -998,6 +1018,7 @@ def register_source(
                 "selected_scope": selected_scope,
                 "recommended_segment": recommended_segment,
                 "reason": reason,
+                "sync_policy": resolved_sync_policy,
             }
             sources.append(source)
         else:
@@ -1030,6 +1051,12 @@ def register_source(
                 source["tags"] = normalize_tags(tags)
             if roles is not None:
                 source["roles"] = normalize_roles(roles)
+            if sync_policy is not None:
+                source["sync_policy"] = sync_policy
+            else:
+                source.setdefault(
+                    "sync_policy", ld.default_source_sync_policy(source)
+                )
             if checked:
                 source["last_checked_at"] = ld.iso_now(moment)
             source.setdefault("last_checked_at", None)
@@ -1092,6 +1119,7 @@ def command_register(args: argparse.Namespace) -> int:
         selected_scope=args.selected_scope,
         recommended_segment=args.recommended_segment,
         reason=args.reason,
+        sync_policy=args.sync_policy,
     )
     result.update(
         {
@@ -1251,6 +1279,9 @@ def build_parser() -> argparse.ArgumentParser:
     register.add_argument("--selected-scope")
     register.add_argument("--recommended-segment")
     register.add_argument("--reason")
+    register.add_argument(
+        "--sync-policy", choices=sorted(SOURCE_SYNC_POLICIES)
+    )
     register.add_argument("--tag", action="append")
     register.add_argument(
         "--role",
