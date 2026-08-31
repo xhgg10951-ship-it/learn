@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import io
 import json
 import os
 import re
@@ -21,6 +22,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
+from contextlib import redirect_stdout
 
 import learning_data as ld
 import source_data as sd
@@ -339,6 +341,98 @@ def initialize_personal_repository(
         "git_initialized": initialized_git,
         "managed_gitignore": str(gitignore),
         "snapshot": snapshot,
+    }
+
+
+def import_personal_home(
+    source: Path,
+    destination_repository_root: Path,
+    *,
+    confirmed: bool,
+    config_path: Path | None = None,
+) -> dict[str, Any]:
+    """Explicitly copy a legacy project-local .learn into an independent home."""
+    source_learn = ld.resolve_explicit_learn_root(str(source))
+    destination_root = destination_repository_root.expanduser().resolve()
+    destination_learn = destination_root / ".learn"
+    if not confirmed:
+        return {
+            "status": "confirmation_required",
+            "source": str(source_learn),
+            "destination": str(destination_learn),
+            "mutation": "validate, back up, copy, migrate, configure, initialize Git, initial snapshot",
+        }
+    if destination_learn.exists():
+        raise GitLearningError(
+            f"Import destination already contains .learn and was not overwritten: {destination_learn}"
+        )
+
+    states = ld.load_states(source_learn)
+    if not states:
+        raise GitLearningError("Legacy .learn has no Topic states to import")
+    supported = ld.MIGRATABLE_VERSIONS | {ld.SCHEMA_VERSION}
+    unsupported = [
+        f"{path}:{state.get('schema_version')!r}"
+        for path, state in states
+        if state.get("schema_version") not in supported
+    ]
+    if unsupported:
+        raise GitLearningError("Unsupported source schema: " + ", ".join(unsupported))
+    index_path = source_learn / "index.json"
+    if index_path.exists():
+        ld.require_object(ld.load_json(index_path), str(index_path))
+    source_artifacts = [
+        path
+        for state_path, _ in states
+        for path in (
+            state_path.parent / "sources" / "registry.json",
+            state_path.parent / "sources" / "index.json",
+        )
+        if path.is_file()
+    ]
+    backup = ld.create_backup(
+        source_learn,
+        [path for path, _ in states],
+        include_index=index_path.is_file(),
+        moment=ld.real_now(),
+        from_schemas={str(state.get("schema_version")) for _, state in states},
+        extra_paths=source_artifacts,
+    )
+
+    destination_root.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(source_learn, destination_learn)
+    migration_output = io.StringIO()
+    with redirect_stdout(migration_output):
+        migration_code = ld.command_migrate(
+            argparse.Namespace(
+                learn_root=str(destination_learn),
+                start=None,
+                max_parent_levels=8,
+            )
+        )
+    if migration_code != 0:
+        raise GitLearningError(
+            f"Copied Learning Home migration failed; source remains at {source_learn}"
+        )
+    errors, warnings = validate_learning_repository(destination_learn)
+    if errors:
+        raise GitLearningError(
+            "Copied Learning Home validation failed; source was preserved: "
+            + "; ".join(errors)
+        )
+    initialized = initialize_personal_repository(
+        destination_root,
+        config_path=config_path,
+        auto_commit=True,
+    )
+    return {
+        "status": "imported",
+        "source": str(source_learn),
+        "source_backup": str(backup),
+        "destination": str(destination_learn),
+        "migration": json.loads(migration_output.getvalue()),
+        "validation_warnings": warnings,
+        "repository": initialized,
     }
 
 
@@ -954,6 +1048,14 @@ def build_parser() -> argparse.ArgumentParser:
     initialize.add_argument("--config-path")
     initialize.add_argument("--no-auto-commit", action="store_true")
 
+    import_home = subparsers.add_parser(
+        "import-home", help="Explicitly copy and migrate a legacy .learn into a Personal Repository"
+    )
+    import_home.add_argument("--source", required=True)
+    import_home.add_argument("--repository-root", required=True)
+    import_home.add_argument("--config-path")
+    import_home.add_argument("--confirm", action="store_true")
+
     status = subparsers.add_parser("status", help="Show local repository and sync status")
     add_discovery_arguments(status)
 
@@ -1002,6 +1104,13 @@ def main(argv: list[str] | None = None) -> int:
                 Path(args.repository_root),
                 config_path=Path(args.config_path) if args.config_path else None,
                 auto_commit=not args.no_auto_commit,
+            )
+        elif args.command == "import-home":
+            result = import_personal_home(
+                Path(args.source),
+                Path(args.repository_root),
+                confirmed=args.confirm,
+                config_path=Path(args.config_path) if args.config_path else None,
             )
         else:
             learn_root = resolved_from_args(args)

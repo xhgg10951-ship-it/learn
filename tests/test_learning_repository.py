@@ -125,6 +125,84 @@ class PersonalRepositoryInitializationTests(unittest.TestCase):
                 )
             self.assertFalse((nested / ".git").exists())
 
+    def test_explicit_legacy_import_preserves_source_and_creates_one_initial_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            source = root / "old-project" / ".learn"
+            topic_root = source / "topics" / "python"
+            topic_root.mkdir(parents=True)
+            old_time = "2026-08-20T10:00:00+08:00"
+            ld.write_json_atomic(
+                topic_root / "state.json",
+                {
+                    "schema_version": "0.6.4.4.1-alpha",
+                    "topic": "Python",
+                    "slug": "python",
+                    "category": "programming",
+                    "created_at": old_time,
+                    "updated_at": old_time,
+                    "overview_path": None,
+                    "learning_path_path": None,
+                    "concepts": [],
+                    "deferred_topics": [],
+                    "completed_deep_dives": [],
+                    "weak_areas": [],
+                    "practice_records": [],
+                    "review_records": [],
+                    "pending_review": None,
+                    "teaching_strategy": None,
+                    "next_action": None,
+                },
+            )
+            old_registry = sd.empty_registry("python")
+            old_registry["schema_version"] = "0.6.4.4.1-alpha"
+            ld.write_json_atomic(topic_root / "sources" / "registry.json", old_registry)
+            ld.write_json_atomic(
+                source / "index.json",
+                {
+                    "schema_version": "0.6.4.4.1-alpha",
+                    "active_topic": "python",
+                    "created_at": old_time,
+                    "updated_at": old_time,
+                    "topics": [
+                        {
+                            "id": "python",
+                            "name": "Python",
+                            "category": "programming",
+                            "status": "active",
+                            "created_at": old_time,
+                            "updated_at": old_time,
+                            "last_accessed_at": old_time,
+                            "relative_path": "topics/python",
+                        }
+                    ],
+                },
+            )
+            destination = root / "personal-learning"
+            destination.mkdir()
+            git(destination, "init")
+            git(destination, "config", "user.name", "Test Learner")
+            git(destination, "config", "user.email", "learner@example.test")
+            preview = gl.import_personal_home(
+                source, destination, confirmed=False, config_path=root / "config.json"
+            )
+            self.assertEqual(preview["status"], "confirmation_required")
+            self.assertFalse((destination / ".learn").exists())
+
+            result = gl.import_personal_home(
+                source, destination, confirmed=True, config_path=root / "config.json"
+            )
+            self.assertEqual(result["status"], "imported")
+            self.assertTrue((source / "topics" / "python" / "state.json").is_file())
+            self.assertTrue(Path(result["source_backup"]).is_dir())
+            migrated = ld.load_json(destination / ".learn" / "topics" / "python" / "state.json")
+            self.assertEqual(migrated["schema_version"], ld.SCHEMA_VERSION)
+            self.assertEqual(git(destination, "rev-list", "--count", "HEAD"), "1")
+            self.assertEqual(
+                git(destination, "log", "-1", "--pretty=%s"),
+                "init: import existing learning memory",
+            )
+
 
 class MeaningfulSnapshotTests(unittest.TestCase):
     def test_one_operation_commits_only_explicit_candidates(self) -> None:
