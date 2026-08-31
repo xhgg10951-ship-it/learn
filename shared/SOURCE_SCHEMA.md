@@ -244,7 +244,7 @@ python shared/scripts/source_data.py validate ...
 
 ```json
 {
-  "schema_version": "0.6.4.4.1-alpha",
+  "schema_version": "0.6.5-alpha",
   "index_version": 1,
   "topic_id": "python",
   "created_at": "<helper time>",

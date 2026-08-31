@@ -1,4 +1,4 @@
-# V0.5-alpha ～ V0.6.4.4-alpha → V0.6.4.4.1-alpha 迁移协议
+# V0.5-alpha ～ V0.6.4.4.1-alpha → V0.6.5-alpha 迁移协议
 
 ## 目标与非目标
 
@@ -22,11 +22,11 @@
 - 给旧 Note 自动插入 `[Sxxx]`、Sources Section、evidence anchor 或 Change Log；
 - 删除无把握的数据。
 
-旧 Note 没有 Tutorial-grade Detailed Learning/citation、旧 Overview 没有 Learning Map，迁移后都保持原样；V0.6.4.3 Narrative Note 也保持原字节，不自动获得 Dialogue Sufficiency / Cognitive Parity 判定。只有用户真正重新 Start / Explain / 学习当前 Scope，或明确 refresh tutorial 时，V0.6.4.4 Dialogue-first Contract 才作用于受影响部分。
+旧 Note 没有 Tutorial-grade Detailed Learning/citation、旧 Overview 没有 Learning Map，迁移后都保持原样；V0.6.4.3 Narrative Note 也保持原字节，不自动获得 Dialogue Sufficiency / Cognitive Parity 判定。只有用户真正重新 Start / Explain / 学习当前 Scope，或明确 refresh tutorial 时，V0.6.4.4 Dialogue-first Contract 才作用于受影响部分。V0.6.5 保持 Pedagogy Freeze，不借 migration 重做教学结构。
 
 ## 标准入口
 
-五个 Skill 首次读写发现到的 `.learn/` 时检查 schema。遇到 `0.5-alpha`～`0.6.4.3-alpha`、缺失 index/Source Registry，或 Topic 根目录的明确 legacy 周志时运行：
+五个 Skill 首次读写发现到的 `.learn/` 时检查 schema。遇到 `0.5-alpha`～`0.6.4.4.1-alpha`、缺失 index/Source Registry，或 Topic 根目录的明确 legacy 周志时运行：
 
 ```text
 python shared/scripts/learning_data.py migrate --learn-root <path-to-.learn>
@@ -46,7 +46,7 @@ python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 6. 仅在确有变化时备份到：
 
    ```text
-  .learn/backups/migration-to-0.6.4.4.1-<real-timestamp>/
+  .learn/backups/migration-to-0.6.5-<real-timestamp>/
    ```
 
 7. 以 expected revision 原子写入 state、index、现有 Source Registry / Index 的 schema 与缺失的空 Registry；写后重新解析。Registry 路径若并发出现则停止，绝不覆盖。
@@ -55,22 +55,36 @@ python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 
 备份 manifest 的时间来自 helper 真实系统时间，记录来源 schema、目标 schema 与复制文件。并发冲突时不静默覆盖；已经完成的单文件原子写入可由幂等重跑安全收敛。
 
-## 0.6.4.4-alpha → 0.6.4.4.1-alpha
+## 0.6.4.4.1-alpha → 0.6.5-alpha
+
+这是本版直接迁移，仍是严格 Lazy / safe migration：
+
+- state、global index、Source Registry 与已有 Source Index 的 `schema_version` 升级为 `0.6.5-alpha`，未知字段保留；
+- 每条 Source 只增加保守 `sync_policy`：URL 为 `metadata_only`；`.learn` 内用户拥有且不在 raw materials 的 Markdown / text / code 为 `tracked`；其他 local material 为 `local_only`；
+- 不改写 Note、Overview、Learning Path、Prototype、Practice、Review、Journal、archive 或 raw material 正文；
+- 不修改 confidence、understanding、practice/review evidence、schedule、next action 或 Lesson 边界；
+- 不移动 project-local `.learn`、不初始化 nested Git、不创建 remote、不 push；
+- 只有用户明确执行 Personal Home import 时，才按“validate old → backup old → copy → migrate copy → validate new → configure machine path → Git init/reuse → initial snapshot”执行；源目录保留，不 silent move；
+- 第一次 Git snapshot 只使用 `init: import existing learning memory`，不伪造历史学习日期。
+
+Learning Home 绝对路径只写机器配置，不进入 Personal Repository。`repository.json` 只保存 repository mode 与 `auto_commit`，不进入 Topic state，也不保存 Git SHA、remote、credentials 或 conversation metadata。
+
+## 0.6.4.4-alpha → 0.6.5-alpha
 
 这是本补丁的直接迁移，也是严格 Lazy Migration：
 
-- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.4.4.1-alpha`；全部已知和未知字段保留；
+- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.5-alpha`；全部已知和未知字段保留；
 - Note、Overview、Learning Path、Prototype、Practice、Review、archive 与 Source materials 字节不变；尤其不自动合并旧 B+ Tree Notes 或旧五课路线；
 - 不根据旧 Lesson 标题、Concept family、`seen`、Note 内容或 next action 猜测哪些 Lesson 应合并、哪些 Concept 应改为 Optional；
 - 不新增持久 Lesson / Pace 算法字段，不伪造 Main Question、Target Capability、Required CUs 或 Capability Closure evidence；
 - 只有新 Topic、新 Learning Path、用户明确 refresh，或继续尚未完成路线时，才按当前 Target 做 Lesson Cohesion 与 Core / Optional 判断；
 - 已完成或历史 Learning Path 保持原样，用户旧状态与历史 next action 不批量改写。
 
-## 0.6.4.3-alpha → 0.6.4.4.1-alpha
+## 0.6.4.3-alpha → 0.6.5-alpha
 
 这是本补丁的主要迁移，也是严格 Lazy Migration：
 
-- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.4.4.1-alpha`；全部已知和未知字段保留；
+- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.5-alpha`；全部已知和未知字段保留；
 - Note、Overview、Learning Path、Prototype、Practice、Review、archive 与 Source materials 字节不变；
 - 不检查或猜测旧 Dialogue 是否充分，不创建 CU trace，不增加 `last_teaching_surface`；现有 Path / Note 已足够恢复，因此 state 保持最小；
 - 不把旧 `teaching_delivery: delivered` 重新解释为 Conversation Sufficiency passed；它只保留当时语义；
@@ -78,11 +92,11 @@ python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 - 新 Explain / refresh 才执行 Teaching Surface Selection、Conversation Sufficiency、Cognitive Parity 与 Persistence Fidelity gates；
 - Review 只有获得真实用户反馈时才记录 `dialogue_teaching_gap / note_relearning_gap / resource_selection_gap`，不回溯猜测。
 
-## 0.6.4.2-alpha → 0.6.4.4.1-alpha
+## 0.6.4.2-alpha → 0.6.5-alpha
 
 这是本补丁的主要迁移：
 
-- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.4.4.1-alpha`；全部已知和未知字段保留；
+- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.5-alpha`；全部已知和未知字段保留；
 - Note、Overview、Learning Path、Prototype、Practice、Review、archive 与 Source materials 字节不变；不增加 Main Question，不重排 Part A/B/C，不删除空章节；
 - 旧 `learning_status`、confidence、Practice / Review 记录保持原样，不新增 `learning_evidence`，因为 migration 无法诚实判断 delivery、understanding、practice 或 review 层次；
 - 旧 `tutorial_quality.status: complete / incomplete` 原样保留为 legacy quality，验证器只提示下次 Lazy Refresh；不自动转换 split quality，更不生成 `human_validation: passed`；
@@ -90,43 +104,43 @@ python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 - 下一次用户真正 Explain / refresh 当前 Concept 时，才用 Problem Before Taxonomy、Cognitive Units、Learning Bridge、Learner Surface 与 split quality 最小更新受影响部分；
 - 下一次 Review 明确暴露 Note 本身无法重学时，才记录 `tutorial_gap`；不得回溯猜测。
 
-## 0.6.4.1-alpha → 0.6.4.4.1-alpha
+## 0.6.4.1-alpha → 0.6.5-alpha
 
 这是本补丁的主要迁移：
 
-- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.4.4.1-alpha`；全部已知和未知字段保留；
+- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.5-alpha`；全部已知和未知字段保留；
 - Note、Overview、Learning Path、Prototype、Practice、Review、archive 与 Source materials 字节不变；
 - 不删除历史 Prototype，不根据其存在与否推断新的 Artifact Strategy，也不创建 ephemeral example；
 - 不向 state 增加猜测性的 `teaching_artifact`，不记录临时目录或临时源码路径；
 - 下次用户真正 Start / Explain / 重新学习当前 Scope 时，Skill 才按当前证据选择 Micro、Incremental、Complete Prototype、Diagram / Table / Analogy 或 Mixed；
 - 普通 migration、Hub 列表、due Review 与 Source refresh 都不能触发批量 Note 重排或 Artifact 转换。
 
-## 0.6.4-alpha → 0.6.4.4.1-alpha
+## 0.6.4-alpha → 0.6.5-alpha
 
 这是本补丁的主要迁移：
 
-- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.4.4.1-alpha`；全部已知和未知字段保留；
+- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 只升级为 `0.6.5-alpha`；全部已知和未知字段保留；
 - Note、Overview、Learning Path、Prototype、Practice、Review、archive 与 Source materials 字节不变；
 - 不扫描 Markdown 代码块，不生成 Tutorial Entry、Reading Levels、Stop Point 或新的 `tutorial_quality`；
 - 下次用户真正 Explain / 重新学习该 Concept，或明确 refresh tutorial 时，才完整读取旧 Note 并执行 content-preserving readability rewrite：保留 current knowledge、Sources、用户章节与真实 Personal Evidence，不凭模型补知识；
 - 普通 migration、Hub 列表、due Review 与 Source refresh 都不能触发批量 Tutorial rewrite。
 
-## 0.6.3-alpha → 0.6.4.4.1-alpha
+## 0.6.3-alpha → 0.6.5-alpha
 
 这是本次增量的主要迁移：
 
-- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 升级为 `0.6.4.4.1-alpha`；Source IDs、metadata、roles 缺失状态、chunks 与未知字段保留；
+- state、global index、Source Registry 与已有可重建 Source Index 的 `schema_version` 升级为 `0.6.5-alpha`；Source IDs、metadata、roles 缺失状态、chunks 与未知字段保留；
 - state 缺字段时增加 `learning_path_path: null` 与 `teaching_strategy: null`；
 - 不生成 `LEARNING_PATH.md`，不根据旧 `seen` 猜课程进度或 teaching mode；
 - 不自动给旧 Source 增加 `roles`；缺失 roles 按旧 Evidence 语义兼容，下一次真实使用时才最小标注；
 - 不改 Note / Overview / Prototype / Practice / Review 字节，不给旧 Note 添加 Tutorial Quality、代码阅读顺序或运行结果；
 - 下一次用户真实进入 Topic 时，才基于当前 state、Overview、Notes、Prototype 与 Sources Lazy Build Learning Path；下一次 Explain 才能升级 Tutorial。
 
-## 0.6.2-alpha → 0.6.4.4.1-alpha
+## 0.6.2-alpha → 0.6.5-alpha
 
 这是本次增量升级的主要迁移：
 
-- state 与 index 的 `schema_version` 升级为 `0.6.4.4.1-alpha`；
+- state 与 index 的 `schema_version` 升级为 `0.6.5-alpha`；
 - 每个 Topic 创建唯一空 `sources/registry.json`，时间来自迁移 helper；已有 Registry 不覆盖；
 - 每个缺失新字段的 Concept 增加 `source_grounding: {status: unverified, source_ids: [], last_verified_at: null}`；
 - 旧 `survey.source_verification` 若存在，只保留为历史 metadata，并增加空 `source_ids` 与 `freshness: not_verified`；不把 inline URL 自动导入 Registry；
@@ -135,7 +149,7 @@ python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 
 迁移后的 `unverified` 不是损坏。下一次 Start/Explain/Practice/Review 只对当前 Scope 注册 Sources、补 citation 并验证；Hub 不批量扫描重写。
 
-## 0.6.1-alpha → 0.6.4.4.1-alpha
+## 0.6.1-alpha → 0.6.5-alpha
 
 ### Topic state 与 index
 
@@ -152,7 +166,7 @@ python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 - 不生成 Learning Map 或 Weekly。
 - 不修改 `notes/_archive/`、Prototype、Practice、Review 的内容或 hash。
 
-## 0.6-alpha → 0.6.4.4.1-alpha
+## 0.6-alpha → 0.6.5-alpha
 
 在保留 0.6 已有字段和未知字段的基础上：
 
@@ -163,7 +177,7 @@ python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 
 完成 Survey 但缺 Overview 的 Topic 以后按 Overview 协议做证据化 Lazy Backfill。`overview_path: null` 是合法迁移结果。
 
-## 0.5-alpha → 0.6.4.4.1-alpha
+## 0.5-alpha → 0.6.5-alpha
 
 继续保留 V0.6 已验证的兼容映射：
 
@@ -200,7 +214,7 @@ Legacy 内容不自动合并到当前 `journals/<year>/Wxx.md`，因为无法可
 
 ## 幂等、并发与恢复
 
-- 全部 JSON 已为合法 `0.6.4.4.1-alpha`、每个 Topic 已有 Registry、index 同步且没有待移动 legacy 时，再运行返回 `changed: false`；不建新备份、不刷新时间。
+- 全部 JSON 已为合法 `0.6.5-alpha`、每条 Source 已有合法 `sync_policy`、每个 Topic 已有 Registry、index 同步且没有待移动 legacy 时，再运行返回 `changed: false`；不建新备份、不刷新时间。
 - 每次写入使用读取时的 SHA-256 revision。源变化时停止，不用 mtime 猜测，也不增加持久 revision 字段。
 - 未知未来 schema 必须停止，不能降级。
 - 迁移失败时可从 manifest 指向的 backup 恢复 JSON/legacy 原文；知识与 evidence 正文不会被迁移逻辑改写。

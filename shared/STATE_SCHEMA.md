@@ -1,4 +1,4 @@
-# V0.6.4.4.1-alpha Topic 状态协议
+# V0.6.5-alpha Topic 状态协议
 
 ## 位置与职责
 
@@ -22,7 +22,7 @@
 
 ```json
 {
-  "schema_version": "0.6.4.4.1-alpha",
+  "schema_version": "0.6.5-alpha",
   "topic": "LangGraph",
   "slug": "langgraph",
   "category": "ai",

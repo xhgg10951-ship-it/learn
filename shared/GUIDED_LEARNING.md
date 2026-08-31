@@ -1,4 +1,4 @@
-# V0.6.4.4.1-alpha Lesson Cohesion & Dialogue-First Guided Learning Contract
+# V0.6.5-alpha Lesson Cohesion & Dialogue-First Guided Learning Contract
 
 本协议完整保留 V0.6.4.3 Problem-first Narrative、V0.6.4.2 Adaptive Teaching Artifact 与此前的 Guided Learning / Progressive Tutorial。本版修正新的真人失败：聊天只交付压缩导航，Note synthesis 却第一次完成主要教学。Tutorial Self-Sufficiency 继续成立，并增加对称条件：Dialogue 当前即可完成学习，Note 在聊天消失后仍可完成重学。
 
@@ -520,4 +520,4 @@ Guided 表示 Detail With Direction，不表示 Maximum Detail。Progressive 表
 - START 到 Path 后停止，用户说“继续”才进入第一课；
 - FAST 保留 Map、Triage 与 Decision-Ready Options；
 - Practice 继续使用真实项目 / Prototype 并以实际操作为证据；Review 继续 no hints、evidence-based 且不考 API 拼写；Hub 继续只做导航，不增加 artifact dashboard；
-- 不新增 Skill、UI、数据库、向量数据库或 Git Learning Sync。
+- 不新增 Skill、UI、数据库、向量数据库、自动 push、scheduler 或教学重构；Git 只作为已完成学习结果的基础设施。

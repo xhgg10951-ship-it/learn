@@ -1,14 +1,24 @@
-# AI 学习系统 V0.6.4.4.1-alpha
+# AI 学习系统 V0.6.5-alpha
 
-这是一个 **AI Tutor + Resource Orchestrator + Persistent Personal Learning Memory**。它先选择当前 Scope 最低认知成本的 Teaching Surface，在用户可见对话中完整交付 Core Teaching，再把实际教过且有效的路径提炼进可搬迁的 `.learn/`。
+这是一个 **AI Tutor + Resource Orchestrator + Personal Learning Repository**。它先选择当前 Scope 最低认知成本的 Teaching Surface，在用户可见对话中完整交付 Core Teaching，再把实际教过且有效的路径提炼进长期存在、可审计和可恢复的 `.learn/`。
 
-V0.6.4.4.1 是 V0.6.4.4 之上的 **Lesson Cohesion & Pace Guard** 收尾补丁。Dialogue-first、No Off-Screen Core、Resource Orchestration、Narrative、Adaptive Teaching Artifact、Runtime Verification、五个 Skill、Note Relearn、Source Grounding、chat-agnostic resume、无损迁移与并发安全都保持。
+V0.6.5 保持 V0.6.4.4.1 的 Pedagogy Freeze，不重新设计 Survey、Dialogue、Lesson、Practice、Review 或 Knowledge Map。本版只让已经验证可跨聊天、跨模型恢复的 `.learn` 进一步脱离单个项目与单台机器：**Learning Memory Outlives the Project.**
 
-本补丁只处理一个真人节奏失败：模型把 `One Cognitive Change` 误执行成 `One Step = One Lesson = 一次继续`，使同一 Main Question 的必要后果被拆成多课。现在正式要求：**One Cognitive Change controls Step size, not Lesson size；Capability Closure before Lesson Stop；Every required Continue must buy meaningful capability.**
+系统仓库负责 Skills / schemas / scripts / tests；独立 Personal Learning Repository 负责一位用户的 Topics、Notes、Practice、Reviews、Journals 与 Source metadata；当前工作项目只负责眼前代码和实验。Personal Repository 默认 private。Git 在完整学习 operation 验证后自动创建 meaningful local snapshot，但不会在日常学习中自动 push。
 
 系统也不再假设临时 Markdown 应替代所有博客、官方教程和视频。简单知识默认 AI-native；官方章节、优质文章、视频动画或可运行资源只有在教学收益明显高于导航成本时才进入 Guided Resource。AI 始终负责前置、聚焦、忽略范围、回来后的补洞与综合，不能把用户丢给链接。
 
-系统仍然只有五个 Skill，没有 UI、数据库、服务、第六个 Skill、artifact dashboard、向量数据库、OCR、云同步或 Git Learning Sync；当前版本不是 V0.6.5 或 V0.7。
+系统仍然只有五个 Skill，没有 UI、数据库、服务、第六个 Skill、向量数据库、后台同步、自动 GitHub repo creation、自动 push、scheduler、encryption 或 V0.7 教学重构。
+
+## 三层用户模型
+
+```text
+System Repo              → 怎么学习
+Personal Learning Repo   → 我学过什么（默认 private）
+Current Work Project     → 我现在在哪里写代码 / 做实验
+```
+
+第一次只需通过 `learn-hub` 选择并初始化一个独立 Personal Learning Home；以后在任意项目回复“继续”，系统会按显式路径 → local `.learn` → bounded parent → configured Learning Home 找到同一份记忆。Project-local `.learn` 仍是合法显式覆盖与兼容模式，不会被静默移动。
 
 ## 最短使用方式
 
@@ -116,6 +126,7 @@ Runnable claim 还必须有独立的 Runtime Verification：真实检查当前�
 ```text
 .learn/
 ├── index.json
+├── repository.json             # repository mode + auto_commit；不含 Topic/Git SHA
 ├── backups/
 ├── journals/<ISO-year>/W<week>.md
 └── topics/<topic-id>/
@@ -136,6 +147,7 @@ Runnable claim 还必须有独立的 Runtime Verification：真实检查当前�
 | 文件 | 回答的问题 |
 |---|---|
 | `index.json` | 有哪些 Topic，当前是哪一个？ |
+| `repository.json` | Personal Repository mode 与 auto-commit 覆盖；不保存学习进度或 Git 状态 |
 | `state.json` | 学到哪里、证据怎样、下一动作是什么？ |
 | `OVERVIEW.md` | Topic 当前结构和知识树是什么？ |
 | `LEARNING_PATH.md` | 接下来按什么顺序学，每课看哪里？ |
@@ -161,19 +173,26 @@ python shared/scripts/source_data.py search --learn-root <path-to-.learn> --topi
 python shared/scripts/source_data.py verify --learn-root <path-to-.learn> --topic <topic-id> [--note <relative-note.md>]
 python shared/scripts/source_data.py validate --learn-root <path-to-.learn>
 python shared/scripts/runtime_verify.py --help
+python shared/scripts/git_learning.py init --repository-root <personal-learning-directory>
+python shared/scripts/git_learning.py status
+python shared/scripts/git_learning.py history
 ```
 
-Discovery 顺序是：用户显式路径 → 当前目录 `.learn/` → 最多 8 层父目录。系统不扫描整块磁盘，也不假设 home-level registry。复制整个 `.learn/` 后可以在新工作目录恢复；仓库根 `.gitignore` 排除私人 `.learn/`。
+Discovery 顺序是：用户显式路径 → 当前目录 `.learn/` → 最多 8 层父目录 → `LEARN_HOME` → 平台机器配置。系统不扫描整块磁盘，也不会在找不到 home 时静默创建第二份长期仓库。机器配置只保存 `learn_home` 路径，不进入 Git。
+
+自动 snapshot 使用当前 successful operation 的显式 candidate set，先经过 learning/source validation、sync policy、size 与 secret hard gate，再一次性 commit；从不使用 `git add .`。raw materials、Source index、runtime/cache、compiled output 与 backups 默认不跟踪，`sources/registry.json` 始终保留。Git unavailable、author 未配置或 commit 失败不会把已经成功写入的学习内容判成失败。
+
+远端操作必须由用户明确请求。Push 前检查 remote / branch / conflicts；Pull 在 dirty、unresolved 或 divergence 时阻止，正常路径只允许 fast-forward。系统不 hard reset、不选 ours/theirs、不 force push，也不管理 GitHub token、SSH key 或 remote visibility。
 
 ## 无损迁移
 
 ```text
-0.5-alpha ... 0.6.4.3-alpha / 0.6.4.4-alpha
+0.5-alpha ... 0.6.4.4.1-alpha
                        ↓
-                 0.6.4.4.1-alpha
+                    0.6.5-alpha
 ```
 
-迁移先备份并做 revision 审计，再结构化升级且可重复执行。0.6.4.4 → 0.6.4.4.1 只升级 JSON schema：不合并旧 Notes，不改写旧 Learning Path，不猜旧 Lesson 应怎样重组，不改变旧 next action。新 Topic、新 Path、明确 refresh 或继续未完成路线时才使用新节奏合同。
+迁移先备份并做 revision 审计，再结构化升级且可重复执行。V0.6.4.4.1 → V0.6.5 只升级 JSON schema并增加保守 Source `sync_policy`；不合并旧 Notes、不改写 Learning Path、不改变 mastery。把旧 project-local `.learn` 导入独立 home 必须由用户明确确认，采用 validate → backup → copy → validate → configure → Git init/reuse → single initial snapshot，绝不 silent move。
 
 ## 测试
 
@@ -190,8 +209,9 @@ python -B -m unittest discover -s tests -v
 - [TEST_PROTOCOL_V0.6.4.3.md](TEST_PROTOCOL_V0.6.4.3.md)：P79～P97 Problem-first Narrative、Cognitive Scope、Learner Surface、诚实状态、三类 Gold 与 Human Relearn Gate。
 - [TEST_PROTOCOL_V0.6.4.4.md](TEST_PROTOCOL_V0.6.4.4.md)：P98～P115 Dialogue Sufficiency、No Off-Screen Core、Persistence Fidelity、Teaching Surface、Guided Resource、Cross-Model 与 chat-agnostic regressions。
 - [TEST_PROTOCOL_V0.6.4.4.1.md](TEST_PROTOCOL_V0.6.4.4.1.md)：P116～P124 Lesson Cohesion、Capability Closure、Core / Optional、B+ Tree Gold、Lazy Migration 与 Human Pace Gate。
+- [TEST_PROTOCOL_V0.6.5.md](TEST_PROTOCOL_V0.6.5.md)：A～AI Personal Learning Home、meaningful commit、sync policy、Secret Guard、explicit sync、clone 与 recovery regressions。
 
-当前全量机械回归为 **142/142 passed**，五个现有 Skill 均通过结构校验。自动化只能证明 schema、迁移、显式 CU fixture、Source metadata、runtime fixture、代码分离与 Skill 契约等机械事实。Human Pace Gate 当前为 `NOT RUN`，不能由 B+ Tree planning simulation 冒充真人结果。
+当前全量机械回归为 **170/170 passed**，五个现有 Skill 均通过结构校验。自动化只能证明 schema、迁移、candidate isolation、Source policy、secret fixture、temporary Git repository、clone/recovery fixture、runtime fixture 与 Skill 契约等机械事实。V0.6.5 的六项 Human Gates 均为 `NOT RUN`，不能由自动化冒充真人结果。
 
 ## 设计资料
 
@@ -201,6 +221,7 @@ python -B -m unittest discover -s tests -v
 - [Source Grounding Contract](shared/SOURCE_GROUNDING.md)
 - [Project Evolution](docs/PROJECT_EVOLUTION.md)
 - [Source/Note Separation ADR](docs/adr/0001-source-note-separation.md)
+- [Personal Learning Repository Contract](shared/PERSONAL_REPOSITORY.md)
 - [Reference Review](docs/REFERENCES.md)
 
 开发方式是 **Human-directed, AI-assisted**：用户定义问题与验收标准，AI 协助研究、设计、实现和测试，再以真实使用反馈迭代。Git 文档只引用真实可验证对象；早期没有独立 commit 的版本不会被伪造。
@@ -214,7 +235,11 @@ python -B -m unittest discover -s tests -v
 - URL Source 不默认缓存全文；关键词检索不是语义检索；citation verifier 不证明自然语言蕴含；
 - PDF/document 可读性取决于环境，没有 OCR；
 - Runtime helper 当前只提供 Python import、compile 和最小文件运行；其他语言的 ephemeral example 依赖本机工具链，外部服务、凭据与网络仍可能阻塞；
-- 没有 UI、数据库、向量库、watcher、自动全库 refresh、云同步或 Git Learning Sync；
+- 没有 UI、数据库、向量库、watcher、自动全库 refresh、cloud service、自动 push 或 weekly scheduler；
+- automatic commit message 不能保证永远完美；Secret Guard 是 best-effort，不是完整 DLP；
+- 普通 Git 不能证明 remote 是否 private，remote credentials 不由系统管理；
+- local-only materials 换电脑后可能缺失；Git merge 同字段 / 同 Section 冲突仍可能需要人决策；
+- 不实现多人协作、encryption 或 GitHub repository 自动创建；
 - Artifact / Teaching Surface 是否选对、Dialogue 是否完整、Note 是否偷偷多教、阅读摩擦与 Resource Guided 收益仍需真人判断；本版仍不是最终学习系统。
 
 ## 版本哲学
@@ -227,6 +252,7 @@ V0.6.4.2   Runnable Does Not Mean Complete.
 V0.6.4.3   Teach in Cognitive Order.
 V0.6.4.4   Teach in the Conversation. Persist What Was Taught.
 V0.6.4.4.1 Small Steps, Coherent Lessons.
+V0.6.5     Learning Memory Is a Repository.
 ```
 
-**Every required Continue must buy meaningful capability.** 当前版本止于 **V0.6.4.4.1-alpha**。机械回归、B+ Tree Gold 与无 Blocking defect 已满足后，V0.6.4 教学架构冻结；普通体验问题只进入 Pedagogy Backlog，下一版本是 V0.6.5。
+**The project is temporary. The conversation is temporary. The learning memory is not.** 当前版本止于 **V0.6.5-alpha**。Commit learning milestones automatically; sync remotely deliberately.

@@ -412,6 +412,28 @@ V0.6.4 不追求完美教学。退出条件是：
 
 本补丁的机械证据满足上述工程退出条件；真人 Gate 未运行的部分继续保持诚实标记，不据此延长 V0.6.4 架构迭代。
 
+## V0.6.5-alpha — Personal Learning Repository & Git Versioning
+
+**Observed**：`.learn` 已经可以在干净对话与不同模型之间恢复；conversation 不再是长期事实源。
+
+**Observed**：project-local persistence 对长期、多 Topic、跨项目的个人知识系统已经不够；学习记忆的生命周期长于任何一个 source-code project。
+
+**Design interpretation**：System Repository、Personal Learning Repository 与 Current Work Project 必须分离。公开 system repo 不包含用户真实 `.learn`；Personal Repository 默认 private，一位用户只有一份 machine-configured Learning Home，同时保留显式 project-local override。
+
+**Decision**：引入独立 Personal Learning Repository 与 machine-local discovery。固定顺序为 explicit → current → bounded parent → `LEARN_HOME` → platform config；找不到时要求显式初始化，不静默创建多个 homes。
+
+**Decision**：automatic meaningful local commits, explicit remote sync。Start / Explain / Practice / Review / real refresh 在完整 persistence 与 validation 以后，各自最多一个 commit；timestamp/cache-only 不 commit。Git unavailable / author missing / commit failure 与 learning success 分离。
+
+**Decision**：Synthesis syncs; raw materials stay local by default。Canonical state、Notes、Paths、evidence、Journal 与 Source Registry tracked；Source index/cache、backups、runtime outputs 与 raw third-party materials ignored/local-only。Source `sync_policy` 只允许 `tracked / metadata_only / local_only`。
+
+**Decision**：candidate-only Secret Guard 是 automatic snapshot hard gate；显式 path staging 禁止 `git add .`。Remote operations 没有自动 push、background daemon、scheduler、hard reset、force push 或 automatic side selection。
+
+**Decision**：Recovery 是正式能力。V0.6.5-alpha 优先 confirmed file-level restore：先备份当前文件，再从历史恢复并运行 learning/source validation；失败则由 backup 回滚。整库 hard reset 不在本版范围。
+
+**Decision**：Pedagogy remains frozen。Git commit count 不成为 mastery evidence；不改变 Survey、Dialogue、Lesson Cohesion、Capability Closure、Practice、Review、Knowledge Map、Source/Runtime Grounding 或五 Skill 边界。
+
+**Human Gates**：Personal Repo Daily Use、Git History Readability、Recovery Usability、Cross-project Resume、Cross-device Simulation、Raw Material Safety 均为 **NOT RUN**。自动测试不得改成 PASS。
+
 ## Major Architecture Decisions
 
 | Question | Decision | Evidence |

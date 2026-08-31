@@ -1,4 +1,4 @@
-# V0.6.4.4.1-alpha Source Grounding Contract
+# V0.6.5-alpha Source Grounding Contract
 
 本协议定义五个学习 Skill 共用的证据边界。它只增加 Source Grounding，
 不改变 Survey First、Explain / Practice opt-in、Review 独立和

@@ -1,6 +1,18 @@
-# V0.6.4.4.1-alpha 学习者 QUICKSTART
+# V0.6.5-alpha 学习者 QUICKSTART
 
 你不需要先理解文件结构，也不需要自己选择“新手模式”或“快速模式”。只要说清楚想学什么、已有经验和希望看到的结果。
+
+## 0. 第一次配置 Personal Learning Repository
+
+第一次使用时告诉 `learn-hub`：
+
+    为我初始化个人学习库，放在 <你选择的目录>
+
+Hub 会建立独立的 `personal-learning/.learn/`、安全 Git repository、受控 `.gitignore` 与本机 Learning Home 路径，并建议未来 remote 保持 private。它不会创建 GitHub repository、remote、token 或自动 push。
+
+这一步只需一次。以后从任意项目学习时，系统优先使用显式/project-local `.learn`，否则使用同一 configured Learning Home；不会要求你每次 export 环境变量，也不会在每个项目静默创建新的长期 home。
+
+已有 project-local `.learn` 时，它仍可继续使用。只有你明确要求“迁移到个人学习库”时，Hub 才会先验证和备份旧数据，再复制、迁移、验证、配置并创建一个 initial snapshot；旧目录不会被静默移动或删除。
 
 ## 1. 开始一个新 Topic
 
@@ -57,7 +69,9 @@ START 结束后，只需要回复：
     $learn-hub
     继续
 
-只要 .learn/ 还在，系统会恢复当前 Topic、路线、已学证据和下一步，不依赖旧聊天。
+只要 Personal Learning Repository 还在，系统会通过 Learning Home 恢复当前 Topic、路线、已学证据和下一步，不依赖旧聊天或当前项目路径。
+
+一轮学习完整保存并验证后，系统会自动创建一个本地 meaningful snapshot。你不需要回答 add / commit / branch 问题；Git 失败也不会让已经成功的学习失败。只有你明确说“推送 / 拉取 / 同步到远端”时才会发生 remote 操作。
 
 ## 4. 你始终可以改道
 
@@ -106,15 +120,15 @@ Quick Review 仍然保留，适合已经学会后的快速恢复，不会成为�
 
 看过不等于学会，教程已交付也不等于已理解。系统分开记录 delivery、understanding、practice 和 review；没有真实证据时不会自动把 confidence 升到 medium / high。AI 判断结构完整，也只能把 Note 标为独立重学候选；是否真能重新学会必须由真人验证。
 
-## 8. 你的学习包在哪里
+## 8. 你的学习库在哪里
 
-学习记录保存在项目附近的 .learn/。它是 Personal Learning Memory + Relearning Layer，包含状态、Overview、Learning Path、Notes、Sources、Practice 和 Review evidence；不是替代所有课程的完整百科。复制整个 .learn/ 到另一个工作目录即可搬迁。
+学习记录默认保存在独立 Personal Learning Repository 的 `.learn/`。它包含状态、Overview、Learning Path、Notes、Sources metadata、Practice 和 Review evidence；不是替代所有课程的完整百科。当前项目只是工作环境，不拥有默认长期记忆。
 
-它可能包含私人笔记、原答、本地资料或凭据线索；默认不要提交到公共 Git 仓库。V0.6.4 不实现 Git Learning Sync 或云备份。
+它可能包含私人笔记、原答、弱点和工作相关理解，因此 remote 默认应为 private。Synthesis 与 metadata 进入 Git；下载 PDF、第三方全文、视频、字幕和其他 raw materials 默认 local-only。系统自动做本地 meaningful commits，但 remote sync 必须由你明确请求。
 
 ## 9. 遇到旧学习包
 
-V0.5～V0.6.4.4 的 `.learn/` 可以升级到 V0.6.4.4.1。迁移不会合并旧 Note、改写旧路线、猜测哪些历史 Lesson 应合并、改变旧 next action、回溯聊天或删除旧 Prototype。只有新 Topic、新 Learning Path、继续尚未完成路线或你明确要求 refresh 时，新合同才作用于受影响内容。
+V0.5～V0.6.4.4.1 的 `.learn/` 可以升级到 V0.6.5。迁移不会合并旧 Note、改写旧路线、改变 mastery、回溯聊天、移动目录或自动上传材料。只有你明确要求导入独立 Personal Home 时才复制并配置新位置，旧 `.learn` 保留。
 
 ## 10. 什么时候算这一版有效
 

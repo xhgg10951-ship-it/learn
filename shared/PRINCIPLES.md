@@ -1,4 +1,4 @@
-# AI 学习系统 V0.6.4.4.1-alpha：共享原则
+# AI 学习系统 V0.6.5-alpha：共享原则
 
 本文件是五个 Skill 的共同决策协议。V0.6.4.4.1 完整保留 V0.6.4.4 的 Dialogue-first、No Off-Screen Core、Resource Orchestration，以及 V0.6.4.3 的 Problem-first Narrative、V0.6.4.2 的 Adaptive Teaching Artifact。本版只修正 Lesson 过细造成的无意义“继续”交互，并在通过后冻结 V0.6.4 教学架构。它仍是 alpha，不是 V0.6.5 或 V0.7，也不是最终学习操作系统。
 
@@ -80,6 +80,9 @@ PASS 3 — MASTER：Dialogue Core → Conversation Sufficiency Gate → 按需�
 一个 Skill 不得在没有用户明确意图时吞并另一个 Skill 的职责。推荐下一步不等于自动开始下一步。
 
 ## 持久化与可搬迁边界
+
+- `.learn/` 可以位于独立、默认 private 的 Personal Learning Repository；任何项目都按显式路径 → local / parent → configured Learning Home 发现同一份长期记忆。完整 Git 边界见 [PERSONAL_REPOSITORY.md](PERSONAL_REPOSITORY.md)。
+- Learning State First, Git State Second：Git 只在完整 operation 验证后对显式 candidate set 创建 meaningful local snapshot；Git failure 不回滚正确学习数据，也不改变 mastery。
 
 - `.learn/` 是可搬迁的 **Personal Learning Memory + Relearning Layer**，不是替代所有课程、博客和视频的百科全书。聊天记录、聊天 ID、原工作目录绝对路径和模型记忆都不是恢复前提。
 - 全局 `index.json` 只索引 Topic；每个 Topic 的进度与 Concept 调度只在 `topics/<topic>/state.json`。
