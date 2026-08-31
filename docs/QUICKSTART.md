@@ -1,4 +1,4 @@
-# V0.6.4.4-alpha 学习者 QUICKSTART
+# V0.6.4.4.1-alpha 学习者 QUICKSTART
 
 你不需要先理解文件结构，也不需要自己选择“新手模式”或“快速模式”。只要说清楚想学什么、已有经验和希望看到的结果。
 
@@ -27,11 +27,11 @@
     必要前置
     → 少量可靠资料
     → 自动选择 Teaching Surface 和教学载体
-    → 确定一个 Main Question 和本课认知变化
+    → 确定 Main Question、Target Capability 和多个小认知 Step
     → 最小学习表面
     → 有 runnable claim 时实际运行核验
     → 问题 → 模型 → 载体 → 结果
-    → 形成最小可用心智模型后自然停止
+    → Target Capability 闭环后自然停止
     → 知识地图
     → 推荐学习路线
 
@@ -52,7 +52,7 @@ START 结束后，只需要回复：
 
     继续
 
-系统会进入推荐的下一 Lesson，不会重新让你从 A/B/C/D 里选。关闭聊天、第二天新开一个干净会话时，也可以输入：
+系统会进入推荐的下一 Core Lesson，不会重新让你从 A/B/C/D 里选，也不会把 Optional Deepening 自动当必修。一个 Lesson 可以连续包含多个小认知 Step；系统不会在每个 Step 后强迫你回复“继续”。关闭聊天、第二天新开一个干净会话时，也可以输入：
 
     $learn-hub
     继续
@@ -74,7 +74,9 @@ START 结束后，只需要回复：
 
 ## 5. 一节 Explain 怎样完成教学
 
-Explain 的第一产物是你在当前聊天中的理解机会，不是 Markdown 文件。系统会先在对话里完成：问题、必要桥梁、人话模型、核心认知变化、例子 / 图 / guided resource、结果、最低可用模型和自然停止点。即使 Note 此时写入失败，这一轮也应该已经是一节完整的课。
+Explain 的第一产物是你在当前聊天中的理解机会，不是 Markdown 文件。系统会先在对话里完成：Main Question、Target Capability、必要桥梁、人话模型、多个小认知变化、例子 / 图 / guided resource、结果、最低可用模型和能力闭环。即使 Note 此时写入失败，这一轮也应该已经是一节完整的课。
+
+Core Route 全部完成后，系统会明确告诉你“当前核心路线已完成”，再提供推荐下一 Topic 或 Optional Deepening。Optional 不是低价值，只表示当前目标第一次形成可用能力时并非必需；如果你的目标变成深度面试或写性能分析，它可以重新成为 Core。
 
 只有对话完整后，系统才会把实际教过的核心内容整理进 `notes/<concept>.md`。Note 不应第一次出现聊天从未解释过的新核心知识；它可以比聊天更精炼，但不能比聊天偷偷多教。
 
@@ -112,7 +114,7 @@ Quick Review 仍然保留，适合已经学会后的快速恢复，不会成为�
 
 ## 9. 遇到旧学习包
 
-V0.5～V0.6.4.3 的 `.learn/` 可以升级到 V0.6.4.4。迁移不会重写旧 Note、回溯聊天、猜测旧 Dialogue 是否完整、伪造认知单元 trace、批量注册资源或删除旧 Prototype。只有真正重新 Start / Explain / 学习当前 Scope，或你明确要求 refresh 时，新合同才作用于受影响内容。
+V0.5～V0.6.4.4 的 `.learn/` 可以升级到 V0.6.4.4.1。迁移不会合并旧 Note、改写旧路线、猜测哪些历史 Lesson 应合并、改变旧 next action、回溯聊天或删除旧 Prototype。只有新 Topic、新 Learning Path、继续尚未完成路线或你明确要求 refresh 时，新合同才作用于受影响内容。
 
 ## 10. 什么时候算这一版有效
 

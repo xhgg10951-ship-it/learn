@@ -369,6 +369,49 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 
 **Known Limits**：AI 无法机械证明“教会”；Dialogue / Note 语义包含不能靠字符串测试；外部博客 / 视频质量、Resource ROI 与跨模型稳定性仍需真人实验；资源可能失效；不保存完整第三方资源；不保证 AI 教程替代专业课程；本版仍不是最终学习系统。
 
+## V0.6.4.4.1-alpha — Lesson Cohesion & Pace Guard
+
+**Real Pace Failure**：B+ Tree 真人学习路线被切成五个串行 Lesson。其中“高扇出降低树高与页 I/O”和“有序叶子支持范围扫描”共同回答“为什么数据库索引常使用 B+ Tree”，却被拆开并额外征收一次“继续”。第一课停止时，承诺的能力仍缺关键一半。
+
+**Root Cause**：`One Cognitive Change at a Time` 被误执行为 `One Cognitive Change = One Step = One Lesson = 一次继续`。正确层级是 Cognitive Step 控制单次认知负荷，Lesson 负责形成一个完整可用能力，Knowledge Map 负责细粒度定位与连接。
+
+**Decision**：新增 Lesson Cohesion Pass、Target Capability、Required Cognitive Units、Capability Closure Gate 与 Necessary Consequence Rule。一个 Lesson 可以连续包含多个紧密依赖 Steps；Same Topic 不足以合并 Target Capability 不同的能力。每次必需“继续”必须换来新的独立能力。
+
+**Core vs Optional**：Learning Path 以最小 `Core Route / Optional Deepening` 表达当前 Target 的首次能力边界。`state.next_action` 优先下一 Core；Core 完成后先报告完成，不自动进入 Optional。Optional 是 goal-relative，可在深度面试、明确深入或 Practice / Review 暴露缺口时提升为 Core。
+
+**B+ Tree Gold**：Java 后端首次学习的 planning fixture 将 page fanout + leaf range scan 合并为“为什么数据库索引常用 B+ Tree”；InnoDB 查询路径与联合索引 / 最左前缀保持独立；页分裂、UUID vs 自增、主键长度和写路径 trade-off 默认 Optional。测试不要求固定标题数，只验证能力闭环与路由。
+
+**Migration**：`0.6.4.4-alpha → 0.6.4.4.1-alpha` 严格 Lazy。只升级 JSON schema；不合并旧 Notes，不删除旧五课，不改写历史 Path，不猜旧 Lesson 边界，不改变旧 next action。新规则只在新 Topic、新 Path、明确 refresh 或继续尚未完成路线时作用。
+
+**Mechanical Validation**：V0.6.4.4.1 新增 11 项 Pace / Migration 测试；全量 **142/142 passed**。五个现有 Skill 全部通过 `skill-creator` quick validation。Human Pace Gate 使用新 Topic，当前诚实记录为 **NOT RUN**；B+ Tree planning simulation 不冒充真人学习。
+
+### Pedagogy Freeze Policy
+
+V0.6.4.4.1 机械测试、B+ Tree Gold 通过且没有 Blocking defect 后，V0.6.4 教学架构冻结：
+
+- **P0 — Blocking Failure**：`.learn` 数据损坏、Topic 无法恢复、Skill 无法继续、Note 丢失、migration 破坏、runtime / persistence 致命 bug，立即修复。
+- **P1 — Repeated Pedagogical Failure**：同一教学失败至少在两个不同 Topic 的独立真实学习中重复出现，才进入架构修复；单案例进入 Backlog。
+- **P2 — Polish / Preference**：标题、长度、例子美观、单模型小差异或可再压缩等全部 Backlog only，不阻塞 V0.6.5。
+
+普通观察记录在 [PEDAGOGY_BACKLOG.md](PEDAGOGY_BACKLOG.md)。不继续开发 V0.6.4.4.2 或 V0.6.4.5；下一 Roadmap 是 V0.6.5 Learning Repository / Git Sync。
+
+### V0.6.4 Exit Criteria
+
+V0.6.4 不追求完美教学。退出条件是：
+
+1. 可以快速建立 Topic 地图；
+2. 可以根据 Scope 选择合适 Teaching Surface / Artifact；
+3. Dialogue 本身可以完成当前教学；
+4. Note 可以跨对话重学；
+5. `.learn` 可以跨模型恢复；
+6. 路线不会明显过细或明显知识倾倒；
+7. 状态不伪造掌握；
+8. Source / Runtime 有 grounding；
+9. Resource 可以辅助但不甩锅；
+10. 没有 Blocking defect。
+
+本补丁的机械证据满足上述工程退出条件；真人 Gate 未运行的部分继续保持诚实标记，不据此延长 V0.6.4 架构迭代。
+
 ## Major Architecture Decisions
 
 | Question | Decision | Evidence |

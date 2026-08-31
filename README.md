@@ -1,10 +1,10 @@
-# AI 学习系统 V0.6.4.4-alpha
+# AI 学习系统 V0.6.4.4.1-alpha
 
 这是一个 **AI Tutor + Resource Orchestrator + Persistent Personal Learning Memory**。它先选择当前 Scope 最低认知成本的 Teaching Surface，在用户可见对话中完整交付 Core Teaching，再把实际教过且有效的路径提炼进可搬迁的 `.learn/`。
 
-V0.6.4.4 是 V0.6.4.3 之上的 **Dialogue-First & Resource-Orchestrated Learning Patch**。V0.6.4.3 Narrative、V0.6.4.2 Adaptive Teaching Artifact、Survey First、Runtime Verification、Learning Path、“继续”路由、五个 Skill、Spaced Review、Source Grounding、chat-agnostic resume、无损迁移与并发安全都保持。
+V0.6.4.4.1 是 V0.6.4.4 之上的 **Lesson Cohesion & Pace Guard** 收尾补丁。Dialogue-first、No Off-Screen Core、Resource Orchestration、Narrative、Adaptive Teaching Artifact、Runtime Verification、五个 Skill、Note Relearn、Source Grounding、chat-agnostic resume、无损迁移与并发安全都保持。
 
-本补丁处理新的真人失败：跨对话、跨模型仅靠 `.learn` 恢复已经成功，但部分模型把 Note 当成主要产品，聊天只留下压缩模型和文件导航。现在正式要求：**Conversation Is a First-Class Teaching Surface**，**Teach First. Persist What Was Actually Taught.** Note Core 的 Major Cognitive Units 必须已在本轮对话中教学；Persistence 不得首次扩展 Core。
+本补丁只处理一个真人节奏失败：模型把 `One Cognitive Change` 误执行成 `One Step = One Lesson = 一次继续`，使同一 Main Question 的必要后果被拆成多课。现在正式要求：**One Cognitive Change controls Step size, not Lesson size；Capability Closure before Lesson Stop；Every required Continue must buy meaningful capability.**
 
 系统也不再假设临时 Markdown 应替代所有博客、官方教程和视频。简单知识默认 AI-native；官方章节、优质文章、视频动画或可运行资源只有在教学收益明显高于导航成本时才进入 Guided Resource。AI 始终负责前置、聚焦、忽略范围、回来后的补洞与综合，不能把用户丢给链接。
 
@@ -34,11 +34,11 @@ Target
   → 少量 current Evidence Sources / Teaching Resource
   → Artifact Selection
   → 必要时的 Primer / Conceptual Preview
-  → Main Question + Cognitive Scope
+  → Main Question + Target Capability + Required Cognitive Units
   → Micro / Incremental / Complete Prototype / Diagram / Mixed
   → Runnable 时做 Runtime Verification
   → Problem → Model → Artifact → Result
-  → Minimum Usable Mental Model + Natural Stop
+  → Minimum Usable Mental Model + Capability Closure + Natural Stop
   → Conversation Sufficiency + Cognitive Parity Gates
   → Note synthesis（只持久化已教学内容）
   → Knowledge Map + Triage
@@ -63,7 +63,7 @@ Mode 不是人格标签。同一 Topic 的 Survey、某个 Explain 和一次 Pra
 | Skill | 主要职责 | 停止边界 |
 |---|---|---|
 | `learn-start` | 自适应前置 → 轻量 Teaching Surface / Artifact 选择 → 最小学习表面 → 运行核验 → Map → Path | 不为每个 Map Concept 搜资源，不逐 Concept 深入，不自动进入第一课 |
-| `learn-explain` | 在 Dialogue 中完整教学一个 Concept，通过 Sufficiency / Parity 后忠实生成可重学 Note | 不把最佳解释留给 Note，不静默扩张 Core，不扔链接，不自动宣告掌握 |
+| `learn-explain` | 在 Dialogue 中用多个小 Step 完整教学一个能力闭环 Lesson，通过 Closure / Sufficiency / Parity 后忠实更新对应 Concept Notes | 不把每个 Step 变成等待，不把最佳解释留给 Note，不静默扩张 Core，不自动宣告掌握 |
 | `learn-practice` | modify / rebuild-skeleton / debug / small-feature | `passed` 只来自真实运行证据 |
 | `learn-review` | 无提示题组、原答 evidence、统一评估；区分 knowledge / dialogue / note / resource gap | 教学系统缺口不伪装成 learner weak area |
 | `learn-hub` | 只靠 `.learn` 发现、迁移、恢复、摘要、切换、due、Weekly 与“继续”路由 | 不读取原聊天，不保存 transcript，不变成教学 Dashboard |
@@ -145,6 +145,8 @@ Runnable claim 还必须有独立的 Runtime Verification：真实检查当前�
 
 `seen` 只表示“在 Survey / 地图中见过，尚未正式学习”。只有真实 Explain、Practice 或 Review evidence 才能逐级提升，不能把地图曝光伪装成掌握。
 
+Learning Path 区分 `Core Route` 与 `Optional Deepening`。一个 Lesson 可以覆盖多个细粒度 Concept / Cognitive Steps，但每个 Concept 仍保持自己的 Living Note。`state.next_action` 默认推进下一 Core；Core 完成后先明确报告完成，再由用户选择下一 Topic 或 Optional。Optional 会随 Target 改变而提升为 Core，不是永久低等级。
+
 `teaching_delivery`、`understanding`、`practice` 和 `review` 继续分开。只有 Conversation Sufficiency Gate 通过才记 `teaching_delivery: delivered`；它仍不等于掌握。Review 使用 `user_knowledge_gap / dialogue_teaching_gap / note_relearning_gap / resource_selection_gap` 做归因，后三类不降低 learner confidence 或改变复习调度。
 
 ## 常用数据命令
@@ -166,12 +168,12 @@ Discovery 顺序是：用户显式路径 → 当前目录 `.learn/` → 最多 8
 ## 无损迁移
 
 ```text
-0.5-alpha ... 0.6.4.2-alpha / 0.6.4.3-alpha
+0.5-alpha ... 0.6.4.3-alpha / 0.6.4.4-alpha
                        ↓
-                  0.6.4.4-alpha
+                 0.6.4.4.1-alpha
 ```
 
-迁移先备份并做 revision 审计，再结构化升级且可重复执行。0.6.4.3 → 0.6.4.4 只升级 JSON schema：不改写旧 Note、Overview、Path、Prototype、Practice 或 Review，不回溯旧聊天，不猜 Dialogue 是否完整，不伪造 CU trace，不批量注册资源。历史 Markdown 与 durable artifact 保持原字节。
+迁移先备份并做 revision 审计，再结构化升级且可重复执行。0.6.4.4 → 0.6.4.4.1 只升级 JSON schema：不合并旧 Notes，不改写旧 Learning Path，不猜旧 Lesson 应怎样重组，不改变旧 next action。新 Topic、新 Path、明确 refresh 或继续未完成路线时才使用新节奏合同。
 
 ## 测试
 
@@ -187,8 +189,9 @@ python -B -m unittest discover -s tests -v
 - [TEST_PROTOCOL_V0.6.4.2.md](TEST_PROTOCOL_V0.6.4.2.md)：P62～P78 Artifact Selection、MVP Optional、No Navigation Tax、Ephemeral Runtime 与 Gold regressions。
 - [TEST_PROTOCOL_V0.6.4.3.md](TEST_PROTOCOL_V0.6.4.3.md)：P79～P97 Problem-first Narrative、Cognitive Scope、Learner Surface、诚实状态、三类 Gold 与 Human Relearn Gate。
 - [TEST_PROTOCOL_V0.6.4.4.md](TEST_PROTOCOL_V0.6.4.4.md)：P98～P115 Dialogue Sufficiency、No Off-Screen Core、Persistence Fidelity、Teaching Surface、Guided Resource、Cross-Model 与 chat-agnostic regressions。
+- [TEST_PROTOCOL_V0.6.4.4.1.md](TEST_PROTOCOL_V0.6.4.4.1.md)：P116～P124 Lesson Cohesion、Capability Closure、Core / Optional、B+ Tree Gold、Lazy Migration 与 Human Pace Gate。
 
-自动化只能证明 schema、迁移、显式 CU fixture、Source metadata、runtime fixture、代码分离与 Skill 契约等机械事实。它不能机械证明 Dialogue 已教会，也不能用字符串匹配证明 Note Core 的语义包含。Dialogue First-Learn、Note Relearn、Cross Model 与 Resource Guided 四个真人 Gate 当前全部 `NOT RUN`；机械测试通过只表示可以开始真人 alpha。
+当前全量机械回归为 **142/142 passed**，五个现有 Skill 均通过结构校验。自动化只能证明 schema、迁移、显式 CU fixture、Source metadata、runtime fixture、代码分离与 Skill 契约等机械事实。Human Pace Gate 当前为 `NOT RUN`，不能由 B+ Tree planning simulation 冒充真人结果。
 
 ## 设计资料
 
@@ -223,6 +226,7 @@ V0.6.4.1   Complete Does Not Mean Readable.
 V0.6.4.2   Runnable Does Not Mean Complete.
 V0.6.4.3   Teach in Cognitive Order.
 V0.6.4.4   Teach in the Conversation. Persist What Was Taught.
+V0.6.4.4.1 Small Steps, Coherent Lessons.
 ```
 
-**Use the Best Teaching Surface.** 当前版本止于 **V0.6.4.4-alpha**，不自动开发 V0.6.4.5、V0.6.5、Git Sync、UI 或 Resource Platform。
+**Every required Continue must buy meaningful capability.** 当前版本止于 **V0.6.4.4.1-alpha**。机械回归、B+ Tree Gold 与无 Blocking defect 已满足后，V0.6.4 教学架构冻结；普通体验问题只进入 Pedagogy Backlog，下一版本是 V0.6.5。
