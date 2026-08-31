@@ -377,6 +377,20 @@ class CandidateSafetyTests(unittest.TestCase):
 
 
 class SyncAndRecoveryTests(unittest.TestCase):
+    def test_markdown_conflict_helper_merges_disjoint_sections_only(self) -> None:
+        base = "# Note\n\n## A\n\none\n\n## B\n\ntwo\n"
+        ours = base.replace("one", "one-local")
+        theirs = base.replace("two", "two-remote")
+        merged = gl.merge_markdown_three_way(base, ours, theirs)
+        self.assertIn("one-local", merged)
+        self.assertIn("two-remote", merged)
+        with self.assertRaises(ld.MergeConflict):
+            gl.merge_markdown_three_way(
+                base,
+                base.replace("one", "local"),
+                base.replace("one", "remote"),
+            )
+
     def test_pull_dirty_guard_and_no_automatic_push(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw) / "personal-learning"
@@ -423,6 +437,45 @@ class SyncAndRecoveryTests(unittest.TestCase):
             self.assertEqual(note.read_text(encoding="utf-8"), "Note v1\n")
             self.assertTrue(Path(restored["backup"]).is_file())
             self.assertEqual(Path(restored["backup"]).read_text(encoding="utf-8"), "Note v2\n")
+
+    def test_topic_recovery_replaces_only_confirmed_topic_and_keeps_backup(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw) / "personal-learning"
+            learn_root, _ = initialize(root)
+            candidates = add_topic(learn_root)
+            note = learn_root / "topics" / "python" / "notes" / "model.md"
+            note.parent.mkdir(parents=True)
+            note.write_text("Topic v1\n", encoding="utf-8")
+            candidates.append(note)
+            gl.snapshot_operation(
+                learn_root,
+                operation_type="topic",
+                topic="python",
+                outcome="initialize Python Topic",
+                candidates=candidates,
+            )
+            v1 = git(root, "rev-parse", "HEAD")
+            note.write_text("Topic v2\n", encoding="utf-8")
+            extra = note.parent / "extra.md"
+            extra.write_text("later file\n", encoding="utf-8")
+            gl.snapshot_operation(
+                learn_root,
+                operation_type="explain",
+                topic="python",
+                outcome="add later Topic material",
+                candidates=[note, extra],
+            )
+            preview = gl.restore_topic(
+                learn_root, commit=v1, topic="python", confirmed=False
+            )
+            self.assertEqual(preview["status"], "confirmation_required")
+            restored = gl.restore_topic(
+                learn_root, commit=v1, topic="python", confirmed=True
+            )
+            self.assertEqual(restored["status"], "restored")
+            self.assertEqual(note.read_text(encoding="utf-8"), "Topic v1\n")
+            self.assertFalse(extra.exists())
+            self.assertTrue((Path(restored["backup"]) / "notes" / "extra.md").is_file())
 
     def test_dangerous_automatic_resolution_commands_are_absent(self) -> None:
         source = Path(gl.__file__).read_text(encoding="utf-8")

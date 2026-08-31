@@ -903,6 +903,166 @@ def manual_pull(learn_root: Path) -> dict[str, Any]:
     }
 
 
+def merge_markdown_three_way(base: str, ours: str, theirs: str) -> str:
+    """Merge disjoint Markdown section edits and reject same-section conflicts."""
+    if ours == base:
+        return theirs
+    if theirs == base or ours == theirs:
+        return ours
+    base_title, base_sections = ld.parse_markdown_sections(base)
+    ours_title, ours_sections = ld.parse_markdown_sections(ours)
+    theirs_title, theirs_sections = ld.parse_markdown_sections(theirs)
+    if ours_title != base_title and theirs_title != base_title and ours_title != theirs_title:
+        raise ld.MergeConflict("Concurrent Markdown document-title edits conflict")
+    title = theirs_title if ours_title == base_title else ours_title
+
+    def section_map(sections: list[dict[str, Any]]) -> dict[tuple[tuple[int, str], ...], dict[str, Any]]:
+        return {section["path"]: section for section in sections}
+
+    base_map = section_map(base_sections)
+    ours_map = section_map(ours_sections)
+    theirs_map = section_map(theirs_sections)
+    updates: list[dict[str, Any]] = []
+    for path, base_section in base_map.items():
+        theirs_section = theirs_map.get(path)
+        ours_section = ours_map.get(path)
+        if theirs_section is None:
+            if ours_section is not None:
+                raise ld.MergeConflict(
+                    f"Markdown section deletion needs user choice at {ld.markdown_path_label(path)}"
+                )
+            continue
+        if theirs_section["body"] == base_section["body"]:
+            continue
+        if ours_section is None:
+            raise ld.MergeConflict(
+                f"Markdown section changed after local deletion at {ld.markdown_path_label(path)}"
+            )
+        if ours_section["body"] != base_section["body"] and ours_section["body"] != theirs_section["body"]:
+            raise ld.MergeConflict(
+                f"Concurrent Markdown Section edits conflict at {ld.markdown_path_label(path)}"
+            )
+        updates.append(
+            {
+                "path": ld.markdown_path_payload(path),
+                "mode": "replace",
+                "expected_sha256": ld.markdown_body_hash(ours_section["body"]),
+                "content": theirs_section["body"],
+            }
+        )
+    for path, theirs_section in theirs_map.items():
+        if path in base_map:
+            continue
+        ours_section = ours_map.get(path)
+        if ours_section is not None and ours_section["body"] != theirs_section["body"]:
+            raise ld.MergeConflict(
+                f"Concurrent Markdown Section additions conflict at {ld.markdown_path_label(path)}"
+            )
+        if ours_section is None:
+            updates.append(
+                {
+                    "path": ld.markdown_path_payload(path),
+                    "mode": "replace",
+                    "expected_sha256": None,
+                    "content": theirs_section["body"],
+                }
+            )
+    if not updates:
+        return ours
+    merged, _ = ld.apply_markdown_updates(
+        ours,
+        {"document_title": title, "sections": updates},
+        ld.real_now(),
+    )
+    return merged
+
+
+def conflict_stage_bytes(repo_root: Path, stage: int, relative: str) -> bytes | None:
+    completed = subprocess.run(
+        ["git", "show", f":{stage}:{relative}"],
+        cwd=str(repo_root),
+        capture_output=True,
+        timeout=GIT_TIMEOUT_SECONDS,
+        check=False,
+    )
+    return completed.stdout if completed.returncode == 0 else None
+
+
+def resolve_structured_conflicts(
+    learn_root: Path, requested_paths: Iterable[str] | None = None
+) -> dict[str, Any]:
+    """Resolve only structurally non-conflicting JSON/Markdown additions."""
+    repo_root = find_git_root(learn_root)
+    if repo_root is None:
+        raise GitLearningError("No Git repository is available")
+    unmerged = [
+        line.strip()
+        for line in run_git(["diff", "--name-only", "--diff-filter=U"], repo_root).stdout.splitlines()
+        if line.strip()
+    ]
+    requested: set[str] | None = None
+    if requested_paths:
+        requested = {
+            repo_relative(repo_root, normalize_candidate(learn_root, raw, repo_root))
+            for raw in requested_paths
+        }
+    resolved: list[str] = []
+    blocked: list[dict[str, str]] = []
+    for relative in unmerged:
+        if requested is not None and relative not in requested:
+            continue
+        target = (repo_root / relative).resolve()
+        try:
+            target.relative_to(learn_root.resolve())
+        except ValueError:
+            blocked.append({"path": relative, "reason": "conflict is outside .learn"})
+            continue
+        if target.suffix.lower() not in {".json", ".md"}:
+            blocked.append({"path": relative, "reason": "file type needs user-directed recovery"})
+            continue
+        base_bytes = conflict_stage_bytes(repo_root, 1, relative)
+        ours_bytes = conflict_stage_bytes(repo_root, 2, relative)
+        theirs_bytes = conflict_stage_bytes(repo_root, 3, relative)
+        if ours_bytes is None or theirs_bytes is None:
+            blocked.append({"path": relative, "reason": "delete/modify conflict needs user choice"})
+            continue
+        try:
+            if target.suffix.lower() == ".json":
+                base_value = json.loads((base_bytes or b"{}").decode("utf-8-sig"))
+                ours_value = json.loads(ours_bytes.decode("utf-8-sig"))
+                theirs_value = json.loads(theirs_bytes.decode("utf-8-sig"))
+                merged_value = ld.merge_three_way(base_value, ours_value, theirs_value)
+                payload = ld.json_text(merged_value).encode("utf-8")
+            else:
+                payload = merge_markdown_three_way(
+                    (base_bytes or b"").decode("utf-8-sig"),
+                    ours_bytes.decode("utf-8-sig"),
+                    theirs_bytes.decode("utf-8-sig"),
+                ).encode("utf-8")
+            write_bytes_atomic(target, payload)
+            run_git(["add", "--", relative], repo_root)
+            resolved.append(relative)
+        except (UnicodeDecodeError, json.JSONDecodeError, ld.MergeConflict, ld.LearnDataError) as exc:
+            blocked.append({"path": relative, "reason": str(exc)})
+    remaining = [
+        line.strip()
+        for line in run_git(["diff", "--name-only", "--diff-filter=U"], repo_root).stdout.splitlines()
+        if line.strip()
+    ]
+    validation: dict[str, Any] | None = None
+    if not remaining:
+        errors, warnings = validate_learning_repository(learn_root)
+        validation = {"valid": not errors, "errors": errors, "warnings": warnings}
+    return {
+        "status": "resolved" if resolved and not remaining else "blocked" if remaining else "clean",
+        "resolved": resolved,
+        "blocked": blocked,
+        "remaining": remaining,
+        "validation": validation,
+        "committed": False,
+    }
+
+
 def history(learn_root: Path, path: str | None = None, limit: int = 20) -> dict[str, Any]:
     repo_root = find_git_root(learn_root)
     if repo_root is None:
@@ -1017,6 +1177,84 @@ def restore_file(
     }
 
 
+def restore_topic(
+    learn_root: Path,
+    *,
+    commit: str,
+    topic: str,
+    confirmed: bool,
+) -> dict[str, Any]:
+    learn_root = learn_root.resolve()
+    if not ld.SLUG_PATTERN.fullmatch(topic):
+        raise GitLearningError(f"Invalid Topic id: {topic!r}")
+    if not confirmed:
+        return {"status": "confirmation_required", "topic": topic, "commit": commit}
+    repo_root = find_git_root(learn_root)
+    if repo_root is None:
+        raise GitLearningError("No Git repository is available for recovery")
+    repo_prefix = f".learn/topics/{topic}/"
+    listing = run_git(
+        ["ls-tree", "-r", "--name-only", commit, "--", repo_prefix], repo_root
+    ).stdout.splitlines()
+    historical_paths = [line.strip() for line in listing if line.strip().startswith(repo_prefix)]
+    if not historical_paths:
+        raise GitLearningError(f"Commit {commit} has no Topic {topic!r}")
+
+    current_topic = learn_root / "topics" / topic
+    current_files = [path for path in current_topic.rglob("*") if path.is_file()] if current_topic.exists() else []
+    marker = recovery_backup_path(learn_root, f"topics/{topic}/.topic-restore")
+    backup_topic = marker.parent
+    backup_topic.parent.mkdir(parents=True, exist_ok=True)
+    if current_topic.exists():
+        shutil.copytree(current_topic, backup_topic, dirs_exist_ok=True)
+        shutil.rmtree(current_topic)
+    current_topic.mkdir(parents=True, exist_ok=True)
+
+    restored_files: list[Path] = []
+    try:
+        for relative_repo in historical_paths:
+            suffix = relative_repo[len(repo_prefix) :]
+            target = (current_topic / Path(suffix.replace("/", os.sep))).resolve()
+            try:
+                target.relative_to(current_topic.resolve())
+            except ValueError as exc:
+                raise GitLearningError(f"Unsafe historical Topic path: {relative_repo}") from exc
+            write_bytes_atomic(
+                target, run_git_bytes(["show", f"{commit}:{relative_repo}"], repo_root)
+            )
+            restored_files.append(target)
+        errors, warnings = validate_learning_repository(learn_root)
+        if errors:
+            raise GitLearningError("; ".join(errors))
+    except (GitLearningError, OSError) as exc:
+        shutil.rmtree(current_topic, ignore_errors=True)
+        if backup_topic.exists():
+            shutil.copytree(backup_topic, current_topic)
+        return {
+            "status": "rolled_back",
+            "topic": topic,
+            "reason": f"Topic restore failed validation and current data was recovered: {exc}",
+            "backup": str(backup_topic),
+        }
+
+    snapshot = snapshot_operation(
+        learn_root,
+        operation_type="restore",
+        topic=topic,
+        outcome=f"restore Topic from {commit[:12]}",
+        candidates=[*current_files, *restored_files],
+    )
+    return {
+        "status": "restored",
+        "topic": topic,
+        "commit": commit,
+        "backup": str(backup_topic),
+        "restored_files": [path.relative_to(learn_root).as_posix() for path in restored_files],
+        "validation_warnings": warnings,
+        "snapshot": snapshot,
+    }
+
+
 def configure_auto_commit(learn_root: Path, enabled: bool) -> dict[str, Any]:
     path = repository_config_path(learn_root)
     config = load_repository_config(learn_root)
@@ -1077,6 +1315,12 @@ def build_parser() -> argparse.ArgumentParser:
     pull = subparsers.add_parser("pull", help="Explicitly pull fast-forward-only after safety checks")
     add_discovery_arguments(pull)
 
+    resolve = subparsers.add_parser(
+        "resolve-conflicts", help="Resolve only structurally disjoint .learn JSON/Markdown conflicts"
+    )
+    add_discovery_arguments(resolve)
+    resolve.add_argument("--path", action="append")
+
     log = subparsers.add_parser("history", help="Show recent meaningful learning commits")
     add_discovery_arguments(log)
     log.add_argument("--path")
@@ -1092,6 +1336,14 @@ def build_parser() -> argparse.ArgumentParser:
     restore.add_argument("--commit", required=True)
     restore.add_argument("--path", required=True)
     restore.add_argument("--confirm", action="store_true")
+
+    restore_topic_parser = subparsers.add_parser(
+        "restore-topic", help="Restore one confirmed Topic tree with backup and validation"
+    )
+    add_discovery_arguments(restore_topic_parser)
+    restore_topic_parser.add_argument("--commit", required=True)
+    restore_topic_parser.add_argument("--topic", required=True)
+    restore_topic_parser.add_argument("--confirm", action="store_true")
     return parser
 
 
@@ -1130,15 +1382,24 @@ def main(argv: list[str] | None = None) -> int:
                 result = manual_push(learn_root, args.remote)
             elif args.command == "pull":
                 result = manual_pull(learn_root)
+            elif args.command == "resolve-conflicts":
+                result = resolve_structured_conflicts(learn_root, args.path)
             elif args.command == "history":
                 result = history(learn_root, args.path, args.limit)
             elif args.command == "diff":
                 result = commit_diff(learn_root, args.commit, args.path)
-            else:
+            elif args.command == "restore-file":
                 result = restore_file(
                     learn_root,
                     commit=args.commit,
                     path=args.path,
+                    confirmed=args.confirm,
+                )
+            else:
+                result = restore_topic(
+                    learn_root,
+                    commit=args.commit,
+                    topic=args.topic,
                     confirmed=args.confirm,
                 )
         emit(result)
