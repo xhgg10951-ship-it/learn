@@ -1,4 +1,4 @@
-# V0.6.4.3-alpha Persistent Concept Note 协议
+# V0.6.4.4-alpha Persistent Concept Note 协议
 
 ## 角色与位置
 
@@ -10,7 +10,7 @@
 
 文件名使用 `state.json.concepts[].id`。显示名称变化不改变稳定 ID；同一 Concept 后续 Explain、Practice、Review 都更新同一文件，不创建 `-2`、`-session` 或日期版主 Note。`state.note_path` 只在文件真实存在后记录相对 `.learn/` 的路径，并且永远指向主 Note，不得指向 `_archive/`。
 
-主 Note 是人类可读的 **Canonical Current Knowledge**，同时承担三种互不混淆的内容职责。它是基于证据形成的 synthesis，不是原始证据仓库；证据身份、位置与 freshness 由当前 Topic 的 `sources/registry.json` 管理：
+主 Note 是人类可读的 **Personal Learning Memory + Relearning Layer**，同时承担三种互不混淆的内容职责。它不是 complete replacement textbook，也不复制所有外部深度资料；它是从用户已接受的教学和当前证据形成的 synthesis。证据身份、位置与 freshness 由当前 Topic 的 `sources/registry.json` 管理：
 
 ```text
 Part A — Quick Review       → 已经学会后，约 3 分钟恢复核心模型
@@ -20,7 +20,7 @@ Part C — Personal Evidence  → 回看自己的误解、踩坑与实践证据
 
 它不是第二份进度事实源，不得维护权威的 `learning_status`、`confidence`、`next_action` 或 `next_review_on`；这些机器状态只在 `state.json`。
 
-Part A / B / C 是系统内部的稳定内容身份，不是要求显示给学习者的标题。新建或按 V0.6.4.3 明确刷新后的 Note 默认直接呈现为教程，阅读顺序是：
+Part A / B / C 是系统内部的稳定内容身份，不是要求显示给学习者的标题。新建或按 V0.6.4.4 明确刷新后的 Note 默认直接呈现为教程，阅读顺序是：
 
 ```text
 Entry Hook / Main Question
@@ -134,7 +134,17 @@ Review 默认从 Part A、`state.json` 和真实 Practice / Review evidence 形�
 
 ## Part B — Detailed Learning
 
-Part B 面向“我第一次学 / 已经忘了，需要重新学懂”。V0.6.4.3 把它定义为 **Learner-First Narrative Tutorial**：不是“比摘要长一点”，不是 Complete Knowledge Record，不是 Complete Prototype 的阅读说明，也不是把系统 schema 渲染成 Markdown。它必须保存本轮真实有效、使用 Smallest Useful Learning Artifact 的认知路径，而不只是抽象定义。适用时形成以下逻辑：
+Part B 面向“我第一次学 / 已经忘了，需要重新学懂”。V0.6.4.4 把它定义为 **Dialogue-derived Learner-First Narrative Tutorial**：不是“比摘要长一点”，不是 Complete Knowledge Record，不是 Complete Prototype 的阅读说明，也不是把系统 schema 渲染成 Markdown。它必须保存本轮已经在用户可见 Dialogue 中真实教学过、并且有效的认知路径，而不只是抽象定义。
+
+正式包含关系是：
+
+```text
+Dialogue Cognitive Content ⊇ Note Core Cognitive Content
+```
+
+对话可以有临时类比、第二解释、失败例子和个性化连接；Note 不必逐字复制，但 Note Core 的每个 Major Cognitive Unit 必须已在本轮交付。Persistence 不能首次发现或扩展 Core；只能 synthesize、organize、compress、clarify wording 与 cite。需要新 Major CU 时 Deferred，或回到用户可见 Dialogue 做最多一次短补教。
+
+适用时形成以下逻辑：
 
 ```text
 Entry Hook / Main Question
@@ -161,7 +171,7 @@ Entry Hook / Main Question
 - **Common Usage（按需）**：日常真正高频的变化和组合。
 - **Advanced / Edge Cases（以后再看）**：精确 contract、legacy / alternative syntax、极端边界、容器差异、内部实现、性能和面试深挖，除非它们是理解 Core 的真实前置。
 
-层级是阅读顺序，不是 priority 标签。Core 不回答“这个 Concept 有哪些重要知识都应讲完”，只回答“最低可用理解需要什么”。Core 末尾使用自然语言 Stop Point，明确“已经能解释 / 区分 / 选择 / 写出哪一个最小用法就可以停止”。完整性通过 Common / Interview / Advanced / Reference 分层、渐进和可继续查找获得，不通过删除关键理解，也不通过第一页一次展示所有内容。
+层级是阅读顺序，不是 priority 标签。Core 不回答“这个 Concept 有哪些重要知识都应讲完”，只回答“怎样重建本阶段已经形成的核心理解”。Core Knowledge + High-value Common + Personal Evidence + Deepening Navigation 已足够；不追求百科全书。Core 末尾使用自然语言 Stop Point，明确“已经能解释 / 区分 / 选择 / 写出哪一个最小用法就可以停止”。
 
 ### Cognitive Load Budget
 
@@ -212,13 +222,28 @@ Cards 不是展开后的教程，也不把全部 Reference 重新塞回主线；
 
 禁止把 `用户：… / AI：…` 全文、礼貌往返、反复提问或未采用的冗余解释直接复制进 Note。可以保留推导、类比、对照、代码、运行结果和错误解释，但必须整理成可独立阅读的教材化正文。
 
+### Persistence Fidelity 与 Deepening Resources
+
+写入前按当前 Explain 生命周期的 CU 列表检查 `persisted_core_cognitive_units ⊆ delivered_cognitive_units`。这不是字符串匹配，也不持久化 trace 数据；它只阻止 Note 在屏幕后首次完成主要教学。Note 应保留本轮有效的 Main Problem → Bridge → Human Model → Change → Artifact / Resource → Result 因果链，不能为 taxonomy 整齐改写成定义清单而破坏学习路径。
+
+Note 可以在尾部加入自然标题：
+
+```markdown
+## 想深入时
+
+- 官方文档：适合查精确 API；本轮选读 <scope>
+- 动画 / 视频：适合理解 <visual process>；观察 <focus>
+```
+
+只记录本轮真正使用过或确认高价值的 1 个 primary 与必要的 1 个 supplementary。Core 不依赖链接；资源 `changed / unavailable / superseded` 时不删除核心知识。不得复制整篇博客、课程 PDF、完整字幕或大段第三方教程正文；合理短引用需清楚 attribution，解释和例子由系统重新综合。
+
 ## Tutorial Quality Gate
 
 写完 Part B 后执行结构判据：
 
 > 如果用户两周后忘了聊天，只靠这篇 Note，是否知道从哪里开始，能否先读 Core 从本轮实际前置水平重新学懂 Scope，并知道什么时候可以停止？
 
-先检查 First Screen，再检查适用内容是否包含：Main Question、真实问题、人话模型、因果、Smallest Useful Learning Artifact、One Cognitive Change、紧邻真实结果、使用时机、相邻概念区分、Stop Point、Deferred 边界、至少一个实际错误/反例和前后关系。还必须执行三个门禁：
+先通过 Conversation Sufficiency、Cognitive Parity 与 Persistence Fidelity，再检查 First Screen 和 Note 自足性。适用内容应包含：Main Question、真实问题、人话模型、因果、Smallest Useful Learning Artifact、One Cognitive Change、紧邻真实结果、使用时机、相邻概念区分、Stop Point、Deferred 边界、至少一个实际错误/反例和前后关系。还必须执行三个 Note 门禁：
 
 1. **Tutorial Gate**：是否有代码、setup、组件或上下文只是为了让 Demo 完整，却不帮助理解当前 Scope？有则从 Tutorial 主线删除。
 2. **Navigation Tax Gate**：只读 Note Core，是否必须打开另一个文件、找行号、上下跳转或在大段代码中过滤无关部分，才能建立 Minimum Usable Mental Model？若是，且不是 Integration / system-context / explicit-project / Practice-Debug 例外，则 FAIL；把必要模型、片段和结果放回 Core，Prototype 降为 Optional Deep Context。
@@ -314,9 +339,9 @@ python shared/scripts/learning_data.py merge-markdown \
 ## 各 Skill 的写入边界
 
 - `learn-start`：不为地图批量建 Note。
-- `learn-explain`：写入前定向检索 current Sources；教学与 Scope 完成后一次性提炼 learner-facing Tutorial，Quick Review 后置，真实误解才加入 Personal Evidence。复用本轮有效叙事，不重新研究或重新讲一遍；写入后验证 `[Sxxx]` 与 anchors，只有成功验证的 Source IDs 才能把 Concept 标为 `verified`。
+- `learn-explain`：Sources 首先服务用户可见教学；Dialogue Core 与 Conversation Sufficiency / Cognitive Parity 通过后才一次性提炼 learner-facing Tutorial。复用本轮有效叙事，不重新研究，不新增 Core；写入后验证 `[Sxxx]` 与 anchors，只有成功验证的 Source IDs 才能把 Concept 标为 `verified`。
 - `learn-practice`：只更新 Part A 的实际使用/错误要点和 Part C 的踩坑、证据、代码；只有真实练习形成可复用教学补充时才最小更新 Part B。Source 只核验 API/参数/行为定义，不能代替真实运行证据。
 - `learn-review`：默认从已通过 grounding 门禁的 Part A + state + evidence 出题；Part B 用于答不上后的重新学习建议，不把所有细节都考一遍。评估后只把新暴露的真实误解写入 Part C。
 - `learn-hub`：只定位主 Note；重新学习默认从第一个 learner-facing 问题开始，已经学会后的复习再看 Quick Review；不改正文。
 
-所有教学先完成，再在阶段收尾至多一次更新 Note。Learning First, Persistence After。
+所有 Core 教学先在 Dialogue 中完成，再在阶段收尾至多一次更新 Note。Teach First. Persist What Was Actually Taught.

@@ -1,4 +1,4 @@
-# V0.6.4.3-alpha Topic Source Registry 协议
+# V0.6.4.4-alpha Topic Source Registry 协议
 
 ## 角色与位置
 
@@ -25,7 +25,7 @@ sources/
 
 ```json
 {
-  "schema_version": "0.6.4.3-alpha",
+  "schema_version": "0.6.4.4-alpha",
   "topic_id": "langgraph",
   "created_at": "2026-08-26T16:00:00+08:00",
   "updated_at": "2026-08-26T16:00:00+08:00",
@@ -71,7 +71,7 @@ sources/
 
 ```text
 evidence  → 约束 API、版本、参数与事实正确性
-teaching  → 帮助选择 Micro / Incremental / Complete / Diagram / Mixed 载体、问题入口、认知顺序、example size、类比、负荷断点、Stop Point 与 Deferred 边界
+teaching  → 帮助选择 AI-native / Official / Article / Video / Interactive / Mixed Teaching Surface，以及 Micro / Incremental / Complete / Diagram / Mixed 载体、问题入口、认知顺序、example size、Stop Point 与 Deferred 边界
 ```
 
 一个 Source 可以同时拥有两种 role。未带 roles 的 V0.6.3 Source 继续按原 Evidence 语义使用；迁移不猜测或批量补角色。新注册未显式给 role 时默认 `evidence`。
@@ -89,6 +89,7 @@ official_github
 official_example
 maintainer_material
 technical_blog
+video
 web
 markdown
 text
@@ -170,6 +171,10 @@ document 可以注册 metadata，但 status 必须是 `unknown` / `unavailable`�
 - `language`：稳定语言标签。
 - `tags`：少量稳定字符串。
 - `roles`：可选用途数组，只允许 `evidence / teaching`，去重且非空。
+- `creator`：文章 / 视频 / 课程资源的创建者；不猜测。
+- `selected_scope`：本轮实际选择的窄章节、主题或观察范围。
+- `recommended_segment`：可靠确认后才保存的视频区间 / 章节；无法确认时保持 `null`，不得伪造时间戳。
+- `reason`：为什么它比当前 Scope 的 AI-native 教学更有收益。
 - `evidence`：必要时保存短 anchor metadata，例如
   `{ "anchor": "...", "locator": "section-name" }`。不是网页全文缓存。
 
@@ -225,7 +230,7 @@ python shared/scripts/source_data.py validate ...
 
 ```json
 {
-  "schema_version": "0.6.4.3-alpha",
+  "schema_version": "0.6.4.4-alpha",
   "index_version": 1,
   "topic_id": "python",
   "created_at": "<helper time>",
@@ -257,3 +262,9 @@ python shared/scripts/source_data.py validate ...
 
 关键词搜索只在当前 Topic、当前/changed/unknown 的可读 Source chunks 中执行，可用
 `--source S001` 进一步限定 Scope。V0.6.4 不引入 embedding 或向量数据库。
+
+## Teaching Resource 边界
+
+Registry 只保存 metadata + selected scope + reason，不保存整篇博客、完整视频、字幕、课程 PDF 或聊天记录。`video` 默认 metadata-only，不进入本地全文 index。Teaching Resource 的 `current / changed / unavailable / superseded` 生命周期沿用现有 status；资源不可用不删除 Note Core，下次深入再选择替代资源。
+
+`role = teaching` 不自动证明事实 claim。非权威文章 / 视频用于教学时，Note 中可核验的关键事实仍需独立 Evidence Source。Note 允许在 `## 想深入时` 记录真正使用过或确认高价值的少量资源，但 Core 必须在链接消失后仍可重学。

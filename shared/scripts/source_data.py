@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Source Registry helpers for V0.6.4.3-alpha .learn topics."""
+"""Deterministic Source Registry helpers for V0.6.4.4-alpha .learn topics."""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ SOURCE_TYPES = {
     "official_example",
     "maintainer_material",
     "technical_blog",
+    "video",
     "web",
     "markdown",
     "text",
@@ -282,6 +283,17 @@ def validate_source_record(
                 not isinstance(locator, str) or not locator.strip()
             ):
                 errors.append(f"{evidence_label}: locator must be null or non-empty")
+    for metadata_field in (
+        "creator",
+        "selected_scope",
+        "recommended_segment",
+        "reason",
+    ):
+        metadata_value = source.get(metadata_field)
+        if metadata_value is not None and (
+            not isinstance(metadata_value, str) or not metadata_value.strip()
+        ):
+            errors.append(f"{label}: {metadata_field} must be null or non-empty")
     if isinstance(source.get("relative_path"), str):
         try:
             local_path = ld.resolve_learn_relative(learn_root, source["relative_path"])
@@ -919,6 +931,10 @@ def register_source(
     language: str | None = None,
     tags: list[str] | None = None,
     roles: list[str] | None = None,
+    creator: str | None = None,
+    selected_scope: str | None = None,
+    recommended_segment: str | None = None,
+    reason: str | None = None,
 ) -> dict[str, Any]:
     require_topic(learn_root, topic_id)
     if not isinstance(title, str) or not title.strip():
@@ -978,6 +994,10 @@ def register_source(
                 "language": language,
                 "tags": normalize_tags(tags),
                 "roles": normalize_roles(roles),
+                "creator": creator,
+                "selected_scope": selected_scope,
+                "recommended_segment": recommended_segment,
+                "reason": reason,
             }
             sources.append(source)
         else:
@@ -998,6 +1018,10 @@ def register_source(
                 "revision": revision,
                 "version": version,
                 "language": language,
+                "creator": creator,
+                "selected_scope": selected_scope,
+                "recommended_segment": recommended_segment,
+                "reason": reason,
             }
             for field, value in optional_updates.items():
                 if value is not None:
@@ -1064,6 +1088,10 @@ def command_register(args: argparse.Namespace) -> int:
         language=args.language,
         tags=args.tag,
         roles=args.role,
+        creator=args.creator,
+        selected_scope=args.selected_scope,
+        recommended_segment=args.recommended_segment,
+        reason=args.reason,
     )
     result.update(
         {
@@ -1219,6 +1247,10 @@ def build_parser() -> argparse.ArgumentParser:
     register.add_argument("--revision")
     register.add_argument("--version")
     register.add_argument("--language")
+    register.add_argument("--creator")
+    register.add_argument("--selected-scope")
+    register.add_argument("--recommended-segment")
+    register.add_argument("--reason")
     register.add_argument("--tag", action="append")
     register.add_argument(
         "--role",

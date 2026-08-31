@@ -1,6 +1,6 @@
 ---
 name: learn-start
-description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, a grounded Source set, the preserved smallest useful runtime-checked learning artifact, a matching walkthrough, and a question-led V0.6.4.3-alpha route. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
+description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, lightweight teaching-surface selection, a grounded Source set, the smallest useful runtime-checked artifact, a matching walkthrough, and a question-led V0.6.4.4-alpha route. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
 ---
 
 # Learn Start
@@ -18,7 +18,7 @@ description: Guide the first survey of a new or unfamiliar Topic through adaptiv
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`V0.6.4.2-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.4.3-alpha` 是当前 schema，不重复迁移。
+检测到 `0.5-alpha`～`V0.6.4.3-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.4.4-alpha` 是当前 schema，不重复迁移。
 
 ## 数据发现、创建与稳定 Topic
 
@@ -59,7 +59,7 @@ Mode 只属于当前 Scope。记录选择依据和相近技术，但不把它描
 
 ### 3. Source Verification
 
-先锁定 Survey 核心链的窄 Scope，再检查当前 Topic Registry。复用 current Source；必要时只获取少量来源：通常 1～3 个 Evidence Sources；官方 Tutorial / Guide 确实能改善教学顺序时再加 0～2 个 Teaching Sources。
+先锁定 Survey 核心链的窄 Scope，再检查当前 Topic Registry。复用 current Source；必要时只获取少量来源：通常 1～3 个 Evidence Sources；只有当前 Survey 核心链确实需要外部教学表面时再选 0～1 个 primary Teaching Resource，必要时 1 个 supplementary。不得为每一个 Map Concept 找博客或视频。
 
 Evidence 约束 API、版本和行为；Teaching 帮助判断常见问题入口、初学者的第一个模型、认知负荷断点、最小例子、Deferred 边界与讲法。两者冲突时以 Grounding Contract 为准。START 不是完整研究任务，不能为了“全面”扫描整套文档，也不复制第三方教程结构。
 
@@ -67,7 +67,13 @@ Evidence 约束 API、版本和行为；Teaching 帮助判断常见问题入口�
 
 没有足够 Source  时明确 `Current Sources do not support this claim`，将 Source Verification 记为 blocked / not started，不用模型记忆补齐 Prototype 关键事实。不需要当前来源的稳定 Topic 可标 not applicable。冲突无法解决时不生成确定性结论。
 
-### 4. Artifact Selection（内部判断，不是用户菜单）
+### 4. Teaching Surface Selection（轻量内部判断）
+
+在 Artifact Selection 前判断当前 Survey 核心链更适合 **AI-native、Official-doc Guided、Article-guided、Video-guided、Interactive / Runnable 或 Mixed**。简单或导航成本高的 Scope 默认 AI-native；外部资源只有在视觉 / 互动 / current official tutorial 的教学收益明显更高时使用。Start 仍然要快，不做 Deep Research 或资源推荐列表。
+
+若选择 Guided Resource，必须先给最低前置，再说明窄阅读 / 观看 / 运行范围、Focus、Ignore、带着的问题和 After step；AI 继续负责 Walkthrough、连接与 Map，不能只扔链接。用户拒绝时立即改为 AI-native。无法可靠确认视频内容时不写精确时间戳。
+
+### 5. Artifact Selection（内部判断，不是用户菜单）
 
 在进入代码、文件结构或教学载体前，根据当前 Scope、真实目标、Teaching Sources 与复用价值选择一次：
 
@@ -81,7 +87,7 @@ Evidence 约束 API、版本和行为；Teaching 帮助判断常见问题入口�
 
 这是系统的内部决策，不向用户展示强制模式菜单。先写清“为什么这个载体足以建立当前模型”，再决定是否创建 `prototype/`。Runnable 不等于 Complete；Teaching Example 可以 ephemeral，且临时路径不进入 `.learn/` 或 state。后续 Practice 会复用、多个 Concept 依赖、Integration、用户明确要求或未来重学价值明显时，才允许 `ephemeral → durable`。
 
-### 5. Prerequisite Primer
+### 6. Prerequisite Primer
 
 Primer 只补“读接下来选定教学载体所必需、而当前 evidence 缺失”的最低入口，通常 1～5 点：
 
@@ -91,11 +97,11 @@ Primer 只补“读接下来选定教学载体所必需、而当前 evidence 缺
 
 Primer 不讲当前载体未使用的高级语法、底层 runtime、性能内部或另一门完整课程。Primer 回答前置；Preload 回答新技术自身角色，二者不要混成一篇长课。
 
-### 6. Conceptual Preload
+### 7. Conceptual Preload
 
 在选定载体前或载体刚开始时，一次性交付理解它所需的最小词汇与关系模型。Integration 可能需要 4～8 个角色；Micro / Diagram 只交付当前 Scope 的必要项。它不重复 Primer，不逐个测试、等待确认、插入练习或讲底层。
 
-### 7. Minimal Learning Surface
+### 8. Minimal Learning Surface
 
 按 Artifact Selection 连续交付最小教学表面：
 
@@ -109,7 +115,7 @@ Primer 不讲当前载体未使用的高级语法、底层 runtime、性能内�
 
 外部凭据/网络阻塞时保留准确文件与命令，诚实记录唯一阻塞，继续 Walkthrough / Map；未运行不得声称通过。
 
-### 8. Runtime Verification
+### 9. Runtime Verification
 
 在交付 runnable claim 前，环境允许时实际执行最小验证：获取已安装版本，验证关键 import / API symbol，compile 或运行最小核心路径，并保存真实结果边界。
 
@@ -120,7 +126,7 @@ Runtime Verification = 当前安装版本与环境能否真的这样运行
 
 若 import 路径或 API symbol 错误，根据真实错误与 current Sources 修正后重跑。缺少依赖、网络、凭据或执行权限时输出 `runtime verification unavailable`，状态记为 unavailable / blocked，不得写 verified working。
 
-### 9. Run 与阻塞 Bug
+### 10. Run 与阻塞 Bug
 
 ```text
 报错 → 快速定位 → 修复 → 一句话原因 → 重跑 → 回主线
@@ -128,7 +134,7 @@ Runtime Verification = 当前安装版本与环境能否真的这样运行
 
 只修复阻塞运行的问题。性能、架构、底层与非阻塞告警进入 Map 或 Deferred。
 
-### 10. Artifact-adapted Walkthrough
+### 11. Artifact-adapted Walkthrough
 
 载体完成真实运行（或已诚实说明阻塞）后，按实际载体给出引导，而不是强行创建 Prototype 阅读站点。
 
@@ -152,17 +158,17 @@ mental check 后直接继续下一站：不等待、不评分、不改 confidenc
 
 fast 可用紧凑 Skeleton 定位核心链；如果 evidence 显示某个局部仍陌生，只对该 Scope 使用 Guided 站点，不把整个 Topic 永久降为 novice。
 
-### 11. Knowledge Map
+### 12. Knowledge Map
 
 选定载体通过、诚实 blocked 或真实样例完成后，生成 3～6 个由浅入深的领域，覆盖核心链、常用能力和必要高级能力。每个 Concept 给一句人话并指出有依据的前置或扩展位置；不把 Map 执行成线性课程，不为 Map 批量建 Note。
 
 结构化写入 `state.concepts`，使用稳定 ID、area、顺序与现有字段。所有用户可读状态把 `seen` 显示为“仅在 Survey / 地图中见过，尚未正式学习”。Primer、Prototype 与 Walkthrough 不会把 Concept 提升为 working 或 strong。
 
-### 12. Value Triage
+### 13. Value Triage
 
 每个 Concept 记录 priority、理由、学习成本和适合 Topic 的 value signals，分 HIGH / MEDIUM / LOW / DEFER。技术求职可用 project/interview/dependency/career；语言可用 daily_use/career/exam。使用紧凑表格，不用精确分数。
 
-### 13. Recommended Default Path 与结束 UX
+### 14. Recommended Default Path 与结束 UX
 
 novice / transfer 在 Survey 后生成或最小更新 `LEARNING_PATH.md`，给出一条明确默认路线。除 Concept、教学载体 hint、Core 目标、暂时忽略什么与下一步外，每课尽可能提供一个 **Main Question**，让路线像课程问题链而不是 Concept registry。例如 TCP 三次握手可写“为什么客户端和服务端不能只互相说一次‘我能通信’就开始传数据？”。Main Question 不复制 Note 正文，也不提前给答案。没有 Durable Prototype 时不生成假链接或行号。
 
@@ -178,7 +184,7 @@ fast 保留 3～5 个 Decision-Ready Options，说明解决的问题、会控制
 
 ## 阶段收尾：一次性持久化
 
-Assessment → Artifact Selection → Primer / Preload → Smallest Useful Learning Artifact → Runtime → Artifact-adapted Walkthrough → Map → Path / Options 全部面向用户交付后才收尾。Learning First, Persistence After。
+Assessment → Teaching Surface Selection → Artifact Selection → Primer / Preload → Smallest Useful Learning Artifact → Runtime → Artifact-adapted Walkthrough → Map → Path / Options 全部面向用户交付后才收尾。Survey 教学先发生，再一次性持久化。
 
 ### Overview 与知识树
 
@@ -214,4 +220,4 @@ novice / transfer 完整 Survey 后创建或最小更新唯一 `topics/<slug>/LE
 - Complete Prototype 的 Guided Walkthrough 只走 5～10 个核心站点；其他载体使用适配型短引导；
 - Overview、Learning Path、并发提交都在主流程结束后完成，不增加教学轮次。
 
-最终输出顺序保持：Target / Assessment → Artifact Selection（内部决策）→ Primer / Sources → Preload / 关系图 → Micro / Incremental / Diagram / Complete / Mixed 载体 → Runtime 结果 → Artifact-adapted Walkthrough / FAST Skeleton → Map → Triage → Path / Options。
+最终输出顺序保持：Target / Assessment → Teaching Surface Selection + Artifact Selection（内部决策）→ Primer / Sources → Preload / 关系图 → AI-native 或 Guided Resource + Micro / Incremental / Diagram / Complete / Mixed 载体 → Runtime 结果 → Artifact-adapted Walkthrough / FAST Skeleton → Map → Triage → Path / Options。

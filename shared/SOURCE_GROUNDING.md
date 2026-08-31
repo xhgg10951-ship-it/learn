@@ -1,8 +1,8 @@
-# V0.6.4.3-alpha Source Grounding Contract
+# V0.6.4.4-alpha Source Grounding Contract
 
 本协议定义五个学习 Skill 共用的证据边界。它只增加 Source Grounding，
 不改变 Survey First、Explain / Practice opt-in、Review 独立和
-Learning First, Persistence After 的教学节奏。
+Teach First, Persist What Was Actually Taught 的教学节奏。
 
 ## 目标模型
 
@@ -18,9 +18,9 @@ Topic
 长期知识链是：
 
 ```text
-SOURCE
+EVIDENCE SOURCE + OPTIONAL TEACHING RESOURCE
 → targeted retrieval / verification
-→ EXPLAIN
+→ USER-VISIBLE DIALOGUE TEACHING
 → canonical NOTE
 → REVIEW
 ```
@@ -34,7 +34,9 @@ Sources 与 Notes 是两个生命周期不同的数据层：
 - Source index 是可删除重建的检索缓存，不是事实源；registry 和 Note 才是
   durable data。
 
-V0.6.4 在同一个 Registry 中增加可选 Source 用途：Evidence Source 约束事实，Teaching Source 帮助组织讲法。V0.6.4.2 已要求 Teaching Source 帮助选择 **Micro Example、Incremental Example、Complete Prototype、Diagram / Table / Analogy 或 Mixed**。V0.6.4.3 进一步要求它帮助判断当前 Concept 应从什么真实问题进入、初学者最先需要哪个模型、旧模型在哪里失效、哪些术语会突然增加认知负荷、最小例子怎样证明机制、summary / interview / edge cases 应在何时后置，而不只是登记 role；只吸收 pedagogy / ordering / problem-driven progression，不复制第三方教程正文、标题结构、措辞或示例。Teaching Source 不得覆盖 Evidence Source 的 API / 版本事实；冲突继续按本 Contract 处理。一个 Scope 通常使用 1～3 个 Evidence Sources 与 0～2 个 Teaching Sources，不为“更 Guided”批量搜索博客。
+V0.6.4 在同一个 Registry 中增加可选 Source 用途：Evidence Source 约束事实，Teaching Resource 帮助形成理解。V0.6.4.4 允许 Teaching Resource 参与 AI-native / Official-doc / Article / Video / Interactive / Mixed Teaching Surface Selection，但它首先服务用户可见 Dialogue，而不是 Note completeness。只吸收 pedagogy、ordering、visual advantage 与 problem-driven progression，不复制第三方正文、标题结构、措辞或示例。`role = teaching` 不自动成为事实证据；Teaching Resource 不得覆盖 Evidence Source 的 API / 版本事实。一个 Scope 通常使用 1～3 个 Evidence Sources 与 0～1 个 primary Teaching Resource，必要时 1 个 supplementary，不为“更 Guided”批量搜索博客。
+
+如果 Source retrieval 得到的事实没有在本轮 Dialogue Core 中教学，它不能因为正确或有引用就自动进入 Note Core。Persistence 只综合已经交付的教学；新 Major CU 必须 Deferred 或回到用户可见 Dialogue 补教一次。
 
 Teaching Artifact 变小不降低真实性：Evidence Source 继续约束事实，Teaching Source 只帮助选择载体与顺序，Runtime Verification 继续验证当前环境中的 runnable claim。真实运行 Micro Example 不意味着必须持久化其临时源文件；Source Registry 也不得被用来保存 ephemeral runtime path。
 
