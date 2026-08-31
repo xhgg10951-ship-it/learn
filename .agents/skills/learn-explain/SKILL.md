@@ -1,6 +1,6 @@
 ---
 name: learn-explain
-description: Teach one named or persistently recommended V0.6.4.4.1-alpha Lesson completely in the user-visible dialogue, allowing multiple tightly coupled Concepts and cognitive steps until the target capability closes, then persist only what was actually taught into the corresponding cited relearning Notes. Use for understanding, continuing the Core Route, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
+description: Teach one named or persistently recommended V0.6.5-alpha Lesson completely in the user-visible dialogue, allowing multiple tightly coupled Concepts and cognitive steps until the target capability closes, then persist only what was actually taught into the corresponding cited relearning Notes. Use for understanding, continuing the Core Route, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
 ---
 
 # Learn Explain
@@ -16,9 +16,10 @@ description: Teach one named or persistently recommended V0.6.4.4.1-alpha Lesson
 - [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
+- [Personal Learning Repository 协议](../../../shared/PERSONAL_REPOSITORY.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4.4-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
+只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4.4.1-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -269,6 +270,12 @@ Tutorial 首次成功创建后，把 Lesson 涉及的各 Concept Note 变为真�
 - `tutorial_quality` 在真实 gate 后写 split 结构：`structural_status: passed / incomplete`、`self_sufficiency_status: candidate / not_ready`、本轮 Scope、missing 与真实 checked time；Explain 始终写 `human_validation: {status: not_tested, method: null, validated_at: null, evidence_path: null}`，绝不把 AI 自检写成人类通过；旧 Note 不因迁移得到 split quality。
 
 通过 `learning_data.py commit-json` 三方合并并原子写入。另一会话更新不同 Concept 时保留双方；同一字段冲突时明确停止。所有系统时间使用 helper token，拒绝用户或提示词指定的假时间。写后运行 `sync-index`（不带 `--activate`）、`learning_data.py validate` 与 `source_data.py validate`。
+
+### Meaningful local snapshot
+
+Dialogue delivery、persistence、Note verification、state validation 与 Source validation 全部结束后，才调用一次 `git_learning.py snapshot --type explain --topic <topic-id> --outcome <本课真实形成的理解>`。候选只包含本轮实际写入的 Notes、Overview、Learning Path、state、index、Registry、Journal 或 durable artifact；一个 Lesson 的多文件结果共同组成一个 `learn(<topic>): ...` commit。
+
+Persistence / merge / schema / Source validation blocked 时不 commit 半成品。只有 Registry checked time / hash cache / timestamp 变化而 canonical knowledge 未变时不创建 refresh commit。Git 结果不提升 confidence、understanding 或 strong；Git failure 与已经成立的 Dialogue / learning success 分开，不自动 push。
 
 ## 停止规则
 

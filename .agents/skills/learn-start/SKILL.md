@@ -1,6 +1,6 @@
 ---
 name: learn-start
-description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, lightweight teaching-surface selection, a grounded Source set, the smallest useful runtime-checked artifact, a matching walkthrough, and a cohesive goal-relative V0.6.4.4.1-alpha Core Route with Optional Deepening. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
+description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, lightweight teaching-surface selection, a grounded Source set, the smallest useful runtime-checked artifact, a matching walkthrough, and a cohesive goal-relative V0.6.5-alpha Core Route with Optional Deepening. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
 ---
 
 # Learn Start
@@ -17,14 +17,15 @@ description: Guide the first survey of a new or unfamiliar Topic through adaptiv
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
+- [Personal Learning Repository 协议](../../../shared/PERSONAL_REPOSITORY.md)
 
-检测到 `0.5-alpha`～`V0.6.4.4-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.4.4.1-alpha` 是当前 schema，不重复迁移。
+检测到 `0.5-alpha`～`V0.6.4.4.1-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.5-alpha` 是当前 schema，不重复迁移。
 
 ## 数据发现、创建与稳定 Topic
 
 按 Index 协议寻找 `.learn/`。需要迁移时在教学前运行 `migrate` 与双 `validate`；迁移不生成 Overview、Learning Path、Part B 或 Journal。
 
-用户明确创建第一个 Topic 且没有 `.learn/` 时，在当前工作目录初始化可搬迁包；不创建 home registry。调用 `learning_data.py time`，新 JSON 的所有系统时间使用 `$learn_time` token，不手写日期。
+用户明确创建第一个 Topic但没有 local/parent/configured `.learn/` 时，不在当前项目静默创建长期包；先交给 `learn-hub` 明确初始化独立 Personal Learning Home。Project-local `.learn` 只有用户显式选择时才创建。调用 `learning_data.py time`，新 JSON 的所有系统时间使用 `$learn_time` token，不手写日期。
 
 入口锁定稳定 topic slug：
 
@@ -210,6 +211,12 @@ novice / transfer 完整 Survey 后创建或最小更新唯一 `topics/<slug>/LE
 - novice / transfer 的 next action 默认指向 Core Route 第一课的 `learn-explain`；Optional 不得先于或阻塞 Core。fast 保存最有价值的目标相关默认动作。
 
 使用 `commit-json` 三方合并；`important_errors` 绝不替换。写后 `sync-index`（不带 activate），依次运行 learning/source 双 validate。Overview / Path 成功前不登记路径。若主流程不足以形成诚实文档，保持对应 path 为 null，不生成空模板。
+
+### Meaningful local snapshot
+
+只有 Topic initialization、Overview、Learning Path、state、Registry 与 index 全部成功并通过 learning/source validation 后，调用 `git_learning.py snapshot --type topic --topic <slug> --outcome <meaningful initialization outcome>`。`--candidate` 只列本轮实际创建/修改文件和必要共同 metadata；不得把目录、raw materials 或 unrelated dirty files 当候选，也不得调用 `git add .`。
+
+一次 Start 最多一个 commit，例如 `topic(jvm): initialize GC learning path`。Git unavailable、author 未配置、secret guard block 或 commit failure 只报告 `Learning = SUCCESS / snapshot = unavailable|pending|blocked|failed`，不回滚正确 `.learn`，不把 Start 说成失败，也不自动 push。
 
 ## 硬性速度与边界
 

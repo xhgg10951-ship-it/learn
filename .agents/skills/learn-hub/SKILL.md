@@ -1,6 +1,6 @@
 ---
 name: learn-hub
-description: Discover and safely migrate a portable V0.6.4.4.1-alpha .learn package, show compact evidence-honest Topic, teaching-delivery, Note, and Source health, switch Topics, turn “continue” into the next persisted Core Lesson, keep Optional Deepening non-blocking, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
+description: Discover, initialize, version, sync, recover, and safely migrate a V0.6.5-alpha Personal Learning Repository, show compact evidence-honest Topic/Note/Source health, switch Topics, turn “continue” into the next persisted Core Lesson, keep Optional Deepening non-blocking, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, repository setup/status/history/explicit sync/recovery, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
 ---
 
 # Learn Hub
@@ -15,26 +15,42 @@ description: Discover and safely migrate a portable V0.6.4.4.1-alpha .learn pack
 - [共享状态协议](../../../shared/STATE_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
+- [Personal Learning Repository 协议](../../../shared/PERSONAL_REPOSITORY.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有检测到 `V0.6.4.4-alpha` 或更早旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
+只有检测到 `V0.6.4.4.1-alpha` 或更早旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
 
 ## 发现、迁移与完整性门禁
 
-按固定顺序发现 `.learn/`：用户显式路径 → 当前目录 → 最多 8 层父目录。优先调用从本 Skill 位置解析到的 `../../../shared/scripts/learning_data.py`：
+按固定顺序发现 `.learn/`：用户显式路径 → 当前目录 → 最多 8 层父目录 → `LEARN_HOME` → 平台 machine config。优先调用从本 Skill 位置解析到的 `../../../shared/scripts/learning_data.py`：
 
 ```text
 python shared/scripts/learning_data.py discover
 ```
 
-没有找到时说明边界，不扫描整块磁盘、不创建 home registry。用户要创建第一个 Topic 时交给 `learn-start`。
+没有找到时说明边界，不扫描整块磁盘、不在当前项目静默创建第二个 home。用户要开始长期学习时，先明确选择独立目录并运行 `git_learning.py init --repository-root <path>`；初始化成功后再交给 `learn-start` 创建 Topic。
 
 发现后：
 
-- 任一 state/index 为 `0.5-alpha`～`0.6.4.4-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
-- 已是 `0.6.4.4.1-alpha`：不重复迁移或刷新时间。
+- 任一 state/index 为 `0.5-alpha`～`0.6.4.4.1-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
+- 已是 `0.6.5-alpha`：不重复迁移或刷新时间。
 - index 缺真实 state 条目：调用乐观并发 `sync-index`，保留未知字段。
 - JSON 损坏、未来 schema 或 merge conflict：停止写入并精确报告，不猜测修复。
+
+## Personal Repository orchestration
+
+Hub 是唯一面向用户的 Git 编排入口，但不变成 Git Dashboard：
+
+- **首次 setup**：明确目录后调用 `git_learning.py init`，建立 `.learn`、repo-level README、managed `.gitignore`、machine config 与 local Git；不创建 remote。Git 不存在时 Learning Home 仍可初始化，versioning 单独显示 unavailable。
+- **旧 home 导入**：只有用户明确确认才调用 `import-home --source <old-.learn> --repository-root <new-root> --confirm`。它 validate / backup / copy / migrate / validate / configure / initial snapshot，不移动或删除源目录。
+- **状态**：“学习库状态 / 同步状态”调用 `status`，只展示 repository health、branch、dirty/conflict、remote/upstream 与 ahead/behind；不把这些写进 Topic state。
+- **历史**：“最近学了什么 / 某文件历史 / 某 commit diff”分别使用 `history [--path]` 与 `diff --commit`。Git history 是文件变化审计，不替代 Journal。
+- **关闭自动 commit**：用户明确要求时调用 `auto-commit --enabled false`；学习照常完成。
+- **显式 push**：只有用户明确请求才调用 `push`。没有 remote 时报告“当前只有 local history”；不能创建 remote、管理 credentials 或声称 visibility 是 private。
+- **显式 pull**：只有用户明确请求才调用 `pull`。dirty/staged/unresolved/divergence 时阻止；正常也只 fast-forward，不 hard reset、rebase 或静默 side selection。已有 conflict 只有用户要求处理时才调用 `resolve-conflicts`：JSON 不同字段与 Markdown 不同 Section 可用既有 structured merge 自动合并；同字段 / 同 Section / delete-modify 保持 blocked，请用户选择。
+- **Recovery**：先展示 history/diff。覆盖操作必须收到明确确认；file restore 调用 `restore-file --commit <sha> --path <learn-relative-path> --confirm`，由 helper backup current → restore → validate → snapshot，validation 失败自动从 backup 回滚。Topic restore同样需要确认与 backup；整库 hard reset 不在 V0.6.5-alpha 范围。
+
+Personal Repository 初始化后的日常学习不询问 add/commit。各 teaching Skill 在自己完整成功边界调用一次 snapshot；Hub 只报告“学习状态已保存，并创建本地学习快照”或 snapshot pending/blocked，不展示 SHA 除非用户要求。没有任何正常路径自动 push。
 
 ## Hub 摘要与学习导航
 

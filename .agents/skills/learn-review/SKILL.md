@@ -1,6 +1,6 @@
 ---
 name: learn-review
-description: Run manual, Topic, interview, or due Review against grounded V0.6.4.4.1-alpha current Notes and real evidence, preserving raw responses, distinguishing learner knowledge, dialogue teaching, note relearning, and resource selection gaps, and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
+description: Run manual, Topic, interview, or due Review against grounded V0.6.5-alpha current Notes and real evidence, preserving raw responses, distinguishing learner knowledge, dialogue teaching, note relearning, and resource selection gaps, and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
 ---
 
 # Learn Review
@@ -16,8 +16,9 @@ description: Run manual, Topic, interview, or due Review against grounded V0.6.4
 - [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
+- [Personal Learning Repository 协议](../../../shared/PERSONAL_REPOSITORY.md)
 
-检测到 `0.5-alpha`～`V0.6.4.3-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`～`V0.6.4.4.1-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 范围与稳定目标
 
@@ -160,6 +161,12 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 只建议，不自动启动。普通 Review 不为状态小波动重写 Overview；Learning Map 下次实质变化时从 state 刷新。
 
 写后 `sync-index`（不 activate）、`learning_data.py validate` 与 `source_data.py validate`。单个选择题正确不足以标 strong；Map/Diagnose/Modify/Skeleton 的稳定表现更有证据价值。
+
+### Meaningful local snapshot
+
+阶段 A 的 pending questions 属于未完成 Review，不创建 partial commit。只有阶段 B 原答保存、grounded 评分、evidence/Note/state/index 收尾与双 validation 完成后，调用一次 `git_learning.py snapshot --type review --topic <topic-id> --outcome <真实复习结果>`。跨 Topic due batch 按每个独立 Topic operation 使用明确 candidate/meaningful boundary，不把无关 dirty files 合入。
+
+Git commit 不作为 Review evidence，不推进 schedule 或 mastery。Git failure 只使 snapshot pending/failed，不使已完成 Review 失败，也不自动 push。
 
 ## 结束
 

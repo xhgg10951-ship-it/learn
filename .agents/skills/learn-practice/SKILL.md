@@ -1,6 +1,6 @@
 ---
 name: learn-practice
-description: Create and verify an opt-in hands-on exercise against one stable V0.6.4.4.1-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, guided resource learning, review, or Topic management.
+description: Create and verify an opt-in hands-on exercise against one stable V0.6.5-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, guided resource learning, review, or Topic management.
 ---
 
 # Learn Practice
@@ -15,8 +15,9 @@ description: Create and verify an opt-in hands-on exercise against one stable V0
 - [Topic 索引与发现](../../../shared/INDEX_SCHEMA.md)
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
+- [Personal Learning Repository 协议](../../../shared/PERSONAL_REPOSITORY.md)
 
-检测到 `0.5-alpha`～`V0.6.4.2-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树/路线链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md) 与 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)。
+检测到 `0.5-alpha`～`V0.6.4.4.1-alpha`、缺失 index、legacy Topic 日志或用户明确迁移时才读取 [迁移协议](../../../shared/MIGRATION.md)。得到真实结果、需要写 Note 时读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。新建主 Note 需要加入知识树/路线链接，或 Practice 实质升级核心链/Prototype 时才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md) 与 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -111,6 +112,12 @@ topics/<topic>/practice/<real-compact-time>-<type>/
 - 可为 HIGH/MEDIUM 初始化 1 天 schedule，但不推进 Review 阶梯。
 
 使用 `commit-json`，写后 `sync-index`（不重新 activate）、`learning_data.py validate` 和 `source_data.py validate`。所有 created/updated/completed/practice/source 时间由 helper 生成，拒绝提示词指定的假时间。
+
+### Meaningful local snapshot
+
+练习准备与等待用户提交属于 unfinished operation，不创建 partial commit。只有真实验证、反馈、evidence/Note/state/index 持久化和双 validation 完整结束后，调用一次 `git_learning.py snapshot --type practice --topic <topic-id> --outcome <真实练习结果>`；候选是本次 practice evidence、相关 Note/state/index/Registry 与 durable user artifact 的显式列表。
+
+一次完成的 Practice 最多一个 `practice(<topic>): ...` commit。Git failure 不改变 `passed / partial / blocked / not_verified` 的真实运行判断，不删除 working tree，也不自动 push。
 
 ## Prerequisite Patch
 
