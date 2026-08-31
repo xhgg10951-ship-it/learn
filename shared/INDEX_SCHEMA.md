@@ -1,4 +1,4 @@
-# V0.6.4.4.1-alpha 全局 Topic 索引协议
+# V0.6.5-alpha 全局 Topic 索引与 Learning Home 协议
 
 ## 角色与边界
 
@@ -19,8 +19,10 @@
 1. 用户本轮明确给出的 `.learn` 路径，或包含 `.learn/` 的目录；
 2. 当前工作目录下的 `.learn/`；
 3. 从当前目录向父目录逐层寻找，默认最多 8 层，并在文件系统根停止。
+4. `LEARN_HOME` 指向的 `.learn/` 或包含它的 Personal Repository root；
+5. 平台机器配置中唯一的 `learn_home` 路径。
 
-若仍未找到，说明限制并请用户给出路径；不要扫描整块磁盘，也不要假设存在系统级 registry。V0.6.4 不创建 home-level registry。复制 `.learn/` 到新工作目录后可自动发现；若 `.learn/` 位于完全无关的目录，必须显式提供路径。
+显式路径、project-local `.learn` 与 bounded parent 始终覆盖 global Learning Home。若仍未找到，说明限制并要求显式初始化 Personal Learning Home；不要扫描整块磁盘，也不得在当前每个项目静默创建另一份长期 `.learn`。机器配置只保存路径，不保存任何学习状态。完整规则见 [PERSONAL_REPOSITORY.md](PERSONAL_REPOSITORY.md)。
 
 共享辅助脚本提供同一规则。Skill 执行时必须从自身 `SKILL.md` 位置解析 `../../../shared/scripts/learning_data.py` 的真实位置，不假设它位于当前工作目录；以下简写只适用于本发行包根目录：
 
@@ -33,7 +35,7 @@ python shared/scripts/learning_data.py discover --learn-root <path-to-.learn>
 
 ```json
 {
-  "schema_version": "0.6.4.4.1-alpha",
+  "schema_version": "0.6.5-alpha",
   "active_topic": "langgraph",
   "created_at": "2026-08-25T10:00:00+08:00",
   "updated_at": "2026-08-25T14:30:00+08:00",

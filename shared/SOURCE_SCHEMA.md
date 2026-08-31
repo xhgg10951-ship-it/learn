@@ -1,4 +1,4 @@
-# V0.6.4.4.1-alpha Topic Source Registry 协议
+# V0.6.5-alpha Topic Source Registry 协议
 
 ## 角色与位置
 
@@ -25,7 +25,7 @@ sources/
 
 ```json
 {
-  "schema_version": "0.6.4.4.1-alpha",
+  "schema_version": "0.6.5-alpha",
   "topic_id": "langgraph",
   "created_at": "2026-08-26T16:00:00+08:00",
   "updated_at": "2026-08-26T16:00:00+08:00",
@@ -41,6 +41,7 @@ sources/
       "content_hash": null,
       "revision": null,
       "status": "current",
+      "sync_policy": "metadata_only",
       "version": null,
       "language": "en",
       "tags": ["persistence"],
@@ -49,6 +50,19 @@ sources/
   ]
 }
 ```
+
+## Source sync policy
+
+`sync_policy` 是必填最小枚举，只允许：`tracked / metadata_only / local_only`。它控制 Git candidate selection，不改变 Source 的 evidence/teaching 角色、freshness 或 citation 语义。
+
+- HTTP(S) URL metadata 默认 `metadata_only`；
+- 用户拥有且位于 portable learning core 的 Markdown / text / code 默认 `tracked`；
+- `sources/materials/`、PDF、document、视频、字幕、第三方全文与公司材料默认 `local_only`；
+- 扩展名不证明 ownership；只有用户明确要求同步的自有文件才覆盖为 `tracked`；
+- `tracked` 必须有 `.learn` 内安全 `relative_path`；
+- 无论正文 policy 为何，canonical `sources/registry.json` 本身始终可跟踪。
+
+local-only 正文在另一设备缺失只产生 Source unavailable warning，不得使 Topic、Note、Learning Path 或 portable core 整体失效。
 
 `created_at / updated_at / added_at / last_checked_at` 必须由 helper 的真实系统时间
 生成并包含时区。示例值只用于说明结构，Skill 不得照抄。
