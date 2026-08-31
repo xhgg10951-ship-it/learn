@@ -60,6 +60,12 @@ RUNTIME_VERIFICATION_STATUSES = {
 TUTORIAL_QUALITY_STATUSES = {"incomplete", "complete"}
 TUTORIAL_STRUCTURAL_STATUSES = {"incomplete", "passed"}
 TUTORIAL_SELF_SUFFICIENCY_STATUSES = {"not_ready", "candidate"}
+TUTORIAL_ISSUE_KINDS = {
+    "tutorial_gap",
+    "dialogue_teaching_gap",
+    "note_relearning_gap",
+    "resource_selection_gap",
+}
 HUMAN_VALIDATION_STATUSES = {"not_tested", "partial", "passed", "failed"}
 HUMAN_VALIDATION_METHODS = {
     "user_confirmation",
@@ -2279,8 +2285,10 @@ def validate_state(
                     if not isinstance(issue, dict):
                         errors.append(f"{issue_label}: must be an object")
                         continue
-                    if issue.get("kind") != "tutorial_gap":
-                        errors.append(f"{issue_label}: kind must be tutorial_gap")
+                    if issue.get("kind") not in TUTORIAL_ISSUE_KINDS:
+                        errors.append(
+                            f"{issue_label}: kind must use {sorted(TUTORIAL_ISSUE_KINDS)}"
+                        )
                     if not isinstance(issue.get("summary"), str) or not issue.get("summary", "").strip():
                         errors.append(f"{issue_label}: summary must be a non-empty string")
                     if parse_timestamp(issue.get("recorded_at")) is None:

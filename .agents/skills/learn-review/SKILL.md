@@ -1,6 +1,6 @@
 ---
 name: learn-review
-description: Run manual, Topic, interview, or due Review against grounded V0.6.4.3-alpha current Notes and real evidence, preserving raw responses, distinguishing knowledge failure from tutorial artifact failure, and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
+description: Run manual, Topic, interview, or due Review against grounded V0.6.4.4-alpha current Notes and real evidence, preserving raw responses, distinguishing learner knowledge, dialogue teaching, note relearning, and resource selection gaps, and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
 ---
 
 # Learn Review
@@ -17,7 +17,7 @@ description: Run manual, Topic, interview, or due Review against grounded V0.6.4
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`V0.6.4.2-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
+检测到 `0.5-alpha`～`V0.6.4.3-alpha`、缺失 index、legacy Topic 日志或明确迁移请求时才读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 范围与稳定目标
 
@@ -47,15 +47,17 @@ Part A — Quick Review
 
 Learner-facing Tutorial（Part B responsibility）用于用户不会后的重新学习和核对当前 canonical 解释，不把其中每个例子、实现细节或教程步骤都考一遍。V0.6.4.2 及更早旧 Note 可能尚未达到 Narrative / Learner Surface contract，可使用其仍正确的当前核心章节，但必须先对本批 Scope 做 Lazy Grounding；不得为 Review 伪造或自动扩写 Tutorial。
 
-## Knowledge Failure 与 Tutorial Artifact Failure
+## 四类失败归因
 
-用户重新打开 Note 后表示“我不知道从哪里开始”“这里突然出现 seq”“只看这篇无法理解”时，先判断失败发生在哪一层：
+用户表示“聊天根本没解释”“Note 第一次出现新核心”“只看这篇无法理解”或“外部资源反而增加负担”时，先判断失败发生在哪一层：
 
-- **knowledge failure**：教程入口与必要解释成立，但用户在 recall、diagnose、modify 或 explain 中暴露错误模型；按正常 Review evidence 评估；
-- **tutorial artifact failure**：Note 缺问题入口、跳过必要桥梁、突然增加独立术语、依赖原聊天 / 另一文件，或 learner surface 被系统 metadata 主导；记录 `tutorial_issues[].kind: tutorial_gap`，把 tutorial self-sufficiency 标为 not_ready，并建议后续 refresh；
-- 两者可以同时存在，但必须分别给 evidence，不能把 Note 的教学缺口自动归因于用户没掌握。
+- **user_knowledge_gap**：Dialogue 和 Note 都成立，但用户在 recall、diagnose、modify 或 explain 中暴露错误模型；按正常 Review evidence 评估；
+- **dialogue_teaching_gap**：关键 CU 只在 Note 出现，或当前课必须打开 Note 才完成；记录 `tutorial_issues[].kind: dialogue_teaching_gap`，不伪装成 learner weak area；
+- **note_relearning_gap**：Note 缺问题入口、必要桥梁、核心模型、结果或自然 Stop，依赖原聊天 / 另一文件才能重学；记录 `tutorial_issues[].kind: note_relearning_gap`，并把 self-sufficiency 标为 not_ready；
+- **resource_selection_gap**：外部资源不适配 Scope / learner，导航成本高于收益，资源失效或 Guidance Contract 缺失；记录 `tutorial_issues[].kind: resource_selection_gap`，建议下次重选或 AI-native；
+- 多类可以同时存在，但必须分别给 evidence，不能把教学、Note 或资源缺口自动归因于用户没掌握。
 
-仅有 tutorial gap 时，不把 Concept 加入 `weak_areas`，不降低 confidence，不推进 / 缩短 Review schedule，也不把它写入用户 `important_errors`。真实用户 note-only / clean-session 反馈可以更新 human validation 为 partial / failed；Review 不能因为 AI 自检而写 human passed。
+仅有后三类教学系统 gap 时，不把 Concept 加入 `weak_areas`，不降低 confidence，不推进 / 缩短 Review schedule，也不把它写入用户 `important_errors`。真实用户 note-only / clean-session 反馈可以更新 human validation 为 partial / failed；Review 不能因为 AI 自检而写 human passed。
 
 `state.note_path` 只指主 Note；绝不扫描 `_archive/`。没有 Note 时只能依据已学 state、Prototype 和真实 evidence，不用模型新知识补成“复习”。
 
@@ -145,7 +147,7 @@ python shared/scripts/learning_data.py due --learn-root <path-to-.learn> --limit
 - Concept 的 `last_review`、schedule time/result、learning status 与离散 confidence；
 - 有真实可评分结果时合并 `learning_evidence.review`；只有稳定表现才使用 `validated`，仅 tutorial gap 时保持原值；
 - 读取旧 `important_errors` 后去重追加，绝不替换；
-- 读取旧 `tutorial_issues` 后，对 tutorial artifact failure 以 `kind: tutorial_gap`、真实摘要与 helper time 去重追加；不得混入 `important_errors`；
+- 读取旧 `tutorial_issues` 后，对教学系统 failure 使用 `dialogue_teaching_gap / note_relearning_gap / resource_selection_gap` 的准确 kind、真实摘要与 helper time 去重追加；legacy `tutorial_gap` 继续保留，不得混入 `important_errors`；
 - weak areas、keyed review record、清空对应 pending、具体 next action；
 - evidence 的 `completed_at` 与 state 所有时间使用 `$learn_time` token。
 

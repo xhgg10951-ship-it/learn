@@ -1,6 +1,6 @@
 ---
 name: learn-practice
-description: Create and verify an opt-in hands-on exercise against one stable V0.6.4.3-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, review, or Topic management.
+description: Create and verify an opt-in hands-on exercise against one stable V0.6.4.4-alpha Topic, using Evidence Sources for API facts and real import/compile/run evidence for pass/fail, then preserve real evidence safely. Use when the user explicitly wants to write, change, debug, or practice; do not use for explanation-only, guided resource learning, review, or Topic management.
 ---
 
 # Learn Practice

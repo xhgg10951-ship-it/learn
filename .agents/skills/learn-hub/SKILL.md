@@ -1,6 +1,6 @@
 ---
 name: learn-hub
-description: Discover and safely migrate a portable V0.6.4.3-alpha .learn package, show compact evidence-honest Topic and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
+description: Discover and safely migrate a portable V0.6.4.4-alpha .learn package, show compact evidence-honest Topic, teaching-delivery, Note, and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
 ---
 
 # Learn Hub
@@ -32,7 +32,7 @@ python shared/scripts/learning_data.py discover
 发现后：
 
 - 任一 state/index 为 `0.5-alpha`～`0.6.4.2-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
-- 已是 `0.6.4.3-alpha`：不重复迁移或刷新时间。
+- 已是 `0.6.4.4-alpha`：不重复迁移或刷新时间。
 - index 缺真实 state 条目：调用乐观并发 `sync-index`，保留未知字段。
 - JSON 损坏、未来 schema 或 merge conflict：停止写入并精确报告，不猜测修复。
 
@@ -47,6 +47,7 @@ Next Action: <skill + 可直接调用的 request>
 Today Due: <总数>（默认下一批最多 5）
 Sources: <当前 Topic registry 数量>；Needs Refresh: <unverified/needs_refresh/conflicted Concept 数量>
 Evidence: 已教学 <delivery count>；已验证掌握 <demonstrated/practice/review count>；旧状态未分层 <legacy count>
+Teaching / Note: <teaching delivered count>；<note available count>；Human relearn validated <count / not tested>
 
 学习导航：
 继续学习
@@ -82,7 +83,7 @@ Topic 列表按 active、最近访问、最近更新展示 `name/category/status
 
 这是一次基础设施维护，不改 Concept status、confidence、schedule 或 next action。已有 Overview 但没有 Learning Map 时，不在普通列表中批量补树；等该 Topic 实质学习或用户明确请求。
 
-本轮实际恢复的 Topic 已完成 Survey 但 `learning_path_path` 为空或文件不存在时，读取 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)，只使用 state、Overview、真实 Note / Prototype 路径和 Registry metadata 建立最小默认路线。不得从已消失的聊天、Topic 名称或旧 `seen` 状态编造已学 Tutorial；未生成的 Note 明确写“Tutorial 尚未生成”。写入成功后才设置固定 path。普通 Topic 列表不批量 Backfill。
+本轮实际恢复的 Topic 已完成 Survey 但 `learning_path_path` 为空或文件不存在时，读取 [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)，只使用 state、Overview、真实 Note / Prototype 路径和 Registry metadata 建立最小默认路线。不得读取、寻找或依赖原聊天，不得从 Topic 名称或旧 `seen` 状态编造已学 Tutorial；未生成的 Note 明确写“Tutorial 尚未生成”。写入成功后才设置固定 path。普通 Topic 列表不批量 Backfill。
 
 ## 恢复与 Topic 切换
 
@@ -148,6 +149,7 @@ journals/<ISO-year>/W<ISO-week>.md
 - 不让 Overview/Journal 成为第二份状态事实源；
 - 不把 archive 纳入默认恢复或 due；
 - 不依赖聊天 ID、绝对持久路径或模型记忆；
+- 不读取或保存 conversation transcript、prompt、Share Link 或 conversation ID；chat-agnostic resume 只依赖 `.learn`；
 - 不自动创建 Daily、Topic 周报、数据库、Dashboard、服务或 watcher。
 - 不在普通 Hub 摘要中批量刷新 Sources、扫描全部 Notes 或自动改写 canonical knowledge。
 - 不因用户只说“继续”而重新询问平级菜单；有持久默认 lesson 时直接路由。
