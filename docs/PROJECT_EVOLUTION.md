@@ -327,6 +327,24 @@ AI 是研究、实现和验证的协作者，不是“一次生成即完成”�
 
 **Remaining Limits / Human Gate**：当前结果是 **Mechanical Ready + Human Gate Pending**。P97 必须由真实学习者在原聊天不可用时，只使用 state、Concept Note、Learning Path 和 Sources metadata 执行；在此之前不得报 human passed。本版未新增 UI、数据库、向量库、Source Engine、Agent / Skill、Git Learning Sync、Review Algorithm 或自动全库改写，版本止于 V0.6.4.3-alpha。
 
+## V0.6.4.4-alpha — Dialogue-First & Resource-Orchestrated Learning
+
+**Observed**：跨模型、跨对话仅依靠 `.learn` 恢复同一个计算机网络 Topic 的真人实验已经成功。原聊天不是恢复依赖，Topic isolation、持久化和 Git 也没有暴露新的结构性故障。新的失败发生在第一次教学表面：部分运行把聊天压缩成一个核心模型和文件导航，却在持久化阶段生成明显更完整的 Note。
+
+**Run-scoped observation**：在这次具体 Scope 的真人运行中，Sol 表现出很强的持久化行为，但对话教学偏薄；Terra 的对话教学相对更完整，但 Note 仍比聊天多承载了核心解释。这不是模型绝对排名，只说明同一 Skill Contract 允许不同模型把 Note 当成优化目标。
+
+**Finding**：Persistence became the optimization target. 系统虽然要求 Learning First, Persistence After，却只约束了写文件的时间，没有约束 Core 教学必须先在用户可见对话中发生。于是 Source retrieval 和 Note synthesis 可以在屏幕后第一次发现、扩展并教授主要认知单元。
+
+**Root Cause**：Core teaching could still first appear during Note synthesis. Tutorial self-sufficiency 只保证 Note 脱离聊天可重学，没有对称保证 Dialogue 不依赖未来 Note 才完成当前教学，也没有 `Note Core CU ⊆ Dialogue Delivered CU` 的生命周期门禁。
+
+**Decision**：Conversation becomes a first-class teaching surface. `learn-explain` 必须先完整交付 Dialogue Core，通过 Conversation Sufficiency Gate，才允许持久化；Note Core 只能从本轮已交付 Cognitive Units 中综合、压缩和重排。持久化发现的新 Major CU 必须 Deferred，或最多回到对话补教一次，不能静默扩张 Core。
+
+**Resource decision**：AI 不需要用临时 Markdown 替代所有优秀教程。Start / Explain 在 Artifact Selection 之外增加轻量 Teaching Surface Selection：简单 Scope 默认 AI-native；官方章节、优质文章、视频动画或可运行资源只有在 teaching gain 明显高于导航与时间成本时才进入 Guided Resource。AI 仍负责前置、聚焦、忽略范围、回来后的补洞与综合；资源是 teaching input，不替代 Evidence Source，也不替代 `.learn` 中可重学的核心模型。
+
+**Positioning**：`.learn` 的正式定位是 **Personal Learning Memory + Relearning Layer**，不是 complete replacement textbook。系统组合是 **AI Tutor + Best Teaching Surface + Persistent Personal Learning Memory**。
+
+**Human evidence boundary**：本节只记录已经发生的跨模型恢复与教学偏薄观察。Dialogue First-Learn、Note Relearn、Cross-Model Pedagogy 和 Resource Guided 效果仍需新的真人实验；机械实现与自动测试不得将它们写为 PASS。
+
 ## Major Architecture Decisions
 
 | Question | Decision | Evidence |
