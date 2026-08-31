@@ -163,8 +163,8 @@ class V064AcceptanceTests(unittest.TestCase):
         self.assertLess(start.index("Prerequisite Primer"), start.index("Conceptual Preload"))
         self.assertLess(start.index("Conceptual Preload"), start.index("Minimal Learning Surface"))
         self.assertLess(
-            start.index("### 8. Runtime Verification"),
-            start.index("### 10. Artifact-adapted Walkthrough"),
+            start.index("### 9. Runtime Verification"),
+            start.index("### 11. Artifact-adapted Walkthrough"),
         )
         for required in (
             "Read / 看哪里",

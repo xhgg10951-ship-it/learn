@@ -1,4 +1,4 @@
-# V0.6.4.3-alpha 学习者 QUICKSTART
+# V0.6.4.4-alpha 学习者 QUICKSTART
 
 你不需要先理解文件结构，也不需要自己选择“新手模式”或“快速模式”。只要说清楚想学什么、已有经验和希望看到的结果。
 
@@ -22,11 +22,11 @@
 
 ## 2. START 会发生什么
 
-系统会根据知识类型自动选择小案例、渐进示例、图解或完整 Prototype；不是所有学习都会先生成 MVP。一次 START 通常按这个顺序完成：
+系统会先判断 AI 直接教、官方章节、优质文章、视频 / 动画、可运行资源还是混合方式认知成本最低，再选择小案例、渐进示例、图解或完整 Prototype。简单知识默认 AI 直接教，不会为了有资源功能就强行搜索。一次 START 通常按这个顺序完成：
 
     必要前置
     → 少量可靠资料
-    → 自动选择教学载体
+    → 自动选择 Teaching Surface 和教学载体
     → 确定一个 Main Question 和本课认知变化
     → 最小学习表面
     → 有 runnable claim 时实际运行核验
@@ -72,7 +72,11 @@ START 结束后，只需要回复：
 
 真实必要分叉时，系统会解释差异并请你做一次选择。
 
-## 5. 一节 Explain 会留下什么
+## 5. 一节 Explain 怎样完成教学
+
+Explain 的第一产物是你在当前聊天中的理解机会，不是 Markdown 文件。系统会先在对话里完成：问题、必要桥梁、人话模型、核心认知变化、例子 / 图 / guided resource、结果、最低可用模型和自然停止点。即使 Note 此时写入失败，这一轮也应该已经是一节完整的课。
+
+只有对话完整后，系统才会把实际教过的核心内容整理进 `notes/<concept>.md`。Note 不应第一次出现聊天从未解释过的新核心知识；它可以比聊天更精炼，但不能比聊天偷偷多教。
 
 完成一个概念后，`notes/<concept>.md` 不只是摘要。重新学习时，它会像普通教程一样从问题开始：
 
@@ -84,7 +88,13 @@ START 结束后，只需要回复：
 
 Quick Review 仍然保留，适合已经学会后的快速恢复，不会成为第一次入口。没有真实内容的 Personal Evidence / Advanced 章节不会显示。系统不会复制整段聊天，也不要求你按 Part A / B / C 这类系统模板导航。
 
-## 6. 怎样理解状态
+## 6. 外部资源怎样参与
+
+复杂动态图或快速变化 API 可能使用一个窄的官方章节、文章、视频或互动资源。系统不会只扔一组链接，而会说明：为什么值得看、只看哪里、重点观察什么、什么暂时忽略、带着什么问题，以及看完后怎样继续由 AI 串起模型。默认 1 个主资源，必要时 1 个补充。
+
+如果你不想打开外部资源，直接说“不要看文章 / 视频，直接教我”，系统会切回 AI-native。`.learn` 仍保存最终核心模型，不会只留下一个可能失效的链接；也不会自动保存整篇文章、完整视频或字幕。
+
+## 7. 怎样理解状态
 
 - seen：只在 Survey 或地图中见过，尚未正式学习；
 - working：已经有自报、演示、Practice 或 Review 等理解证据，正在形成能力；
@@ -94,16 +104,16 @@ Quick Review 仍然保留，适合已经学会后的快速恢复，不会成为�
 
 看过不等于学会，教程已交付也不等于已理解。系统分开记录 delivery、understanding、practice 和 review；没有真实证据时不会自动把 confidence 升到 medium / high。AI 判断结构完整，也只能把 Note 标为独立重学候选；是否真能重新学会必须由真人验证。
 
-## 7. 你的学习包在哪里
+## 8. 你的学习包在哪里
 
-学习记录保存在项目附近的 .learn/。它包含状态、Overview、Learning Path、Notes、Sources、Practice 和 Review evidence。复制整个 .learn/ 到另一个工作目录即可搬迁。
+学习记录保存在项目附近的 .learn/。它是 Personal Learning Memory + Relearning Layer，包含状态、Overview、Learning Path、Notes、Sources、Practice 和 Review evidence；不是替代所有课程的完整百科。复制整个 .learn/ 到另一个工作目录即可搬迁。
 
 它可能包含私人笔记、原答、本地资料或凭据线索；默认不要提交到公共 Git 仓库。V0.6.4 不实现 Git Learning Sync 或云备份。
 
-## 8. 遇到旧学习包
+## 9. 遇到旧学习包
 
-V0.5～V0.6.4.2 的 `.learn/` 可以升级到 V0.6.4.3。迁移不会自动重写旧 Note、删除旧 Prototype，或猜测当时的认知范围、understanding、confidence 与 human validation。只有真正重新 Start / Explain / 学习当前 Scope，或你明确要求 refresh 时，旧 Note 才会 Lazy Upgrade。
+V0.5～V0.6.4.3 的 `.learn/` 可以升级到 V0.6.4.4。迁移不会重写旧 Note、回溯聊天、猜测旧 Dialogue 是否完整、伪造认知单元 trace、批量注册资源或删除旧 Prototype。只有真正重新 Start / Explain / 学习当前 Scope，或你明确要求 refresh 时，新合同才作用于受影响内容。
 
-## 9. 什么时候算这一版有效
+## 10. 什么时候算这一版有效
 
-自动测试能检查文件、迁移、路由、Source 状态和运行夹具，但不能证明解释一定好懂。真正的标准是：在原聊天不可用时，你只凭 state、Learning Path、Note 和 Sources metadata 能从真实问题进入，形成核心模型，在自然 Stop Point 讲清它，并愿意继续阅读。这是 P97 Human Relearn Gate，机械验收不会代替它。
+自动测试能检查文件、迁移、显式认知单元 fixture、Source metadata 和运行夹具，但不能证明解释一定好懂。真人必须分别检查：只看聊天是否已经学会 Core；Note 是否首次出现新 Core；删除聊天后只靠 `.learn` 是否能重学；Guided Resource 是否真的降低认知成本。四项都不能由机械验收代替。

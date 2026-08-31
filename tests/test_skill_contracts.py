@@ -30,7 +30,7 @@ class SkillGroundingContractTests(unittest.TestCase):
         for name in EXPECTED_SKILLS:
             with self.subTest(skill=name):
                 text = skill_text(name)
-                self.assertIn("V0.6.4.3-alpha", text)
+                self.assertIn("V0.6.4.4-alpha", text)
                 self.assertIn("../../../shared/GUIDED_LEARNING.md", text)
                 self.assertIn("../../../shared/SOURCE_GROUNDING.md", text)
                 self.assertIn("../../../shared/SOURCE_SCHEMA.md", text)
@@ -45,8 +45,8 @@ class SkillGroundingContractTests(unittest.TestCase):
         self.assertLess(text.index("Prerequisite Primer"), text.index("Conceptual Preload"))
         self.assertLess(text.index("Conceptual Preload"), text.index("Minimal Learning Surface"))
         self.assertLess(
-            text.index("### 8. Runtime Verification"),
-            text.index("### 10. Artifact-adapted Walkthrough"),
+            text.index("### 9. Runtime Verification"),
+            text.index("### 11. Artifact-adapted Walkthrough"),
         )
         self.assertIn("source_data.py register --checked", text)
         self.assertIn("--role evidence [--role teaching]", text)
@@ -56,15 +56,52 @@ class SkillGroundingContractTests(unittest.TestCase):
 
     def test_explain_uses_targeted_retrieval_and_verifies_note(self) -> None:
         text = skill_text("learn-explain")
-        self.assertIn(
-            "Assessment → Position → Scope → Targeted Source Retrieval → Explain → Tutorial Gate → Note → Verify",
-            text,
-        )
+        self.assertIn("→ Teaching Surface Selection", text)
+        self.assertIn("→ User-visible Dialogue Teaching", text)
+        self.assertIn("→ Conversation Sufficiency Gate", text)
+        self.assertIn("→ Cognitive Parity Gate", text)
+        self.assertIn("→ Persistence Fidelity Gate", text)
         self.assertIn("source_data.py verify", text)
         self.assertIn("Tutorial Quality Gate", text)
         self.assertIn("代码阅读顺序", text)
         self.assertIn("Source changed", text)
         self.assertIn("Outside verified sources", text)
+
+    def test_explain_forbids_off_screen_core_and_new_core_in_persistence(self) -> None:
+        text = skill_text("learn-explain")
+        self.assertIn("Do not save your best explanation for the Note", text)
+        self.assertIn("planned_note_core_units ⊆ delivered_cognitive_units", text)
+        self.assertIn("dialogue_delivered = true", text)
+        self.assertIn("最多允许一次很短的 missing-core patch", text)
+        self.assertIn("不能 `Discover / Expand Core Scope / Add New Major Concept", text)
+
+    def test_guided_resources_remain_tutor_led_and_user_overridable(self) -> None:
+        explain = skill_text("learn-explain")
+        start = skill_text("learn-start")
+        for text in (explain, start):
+            self.assertIn("Teaching Surface Selection", text)
+            self.assertIn("AI-native", text)
+        for required in ("Before Reading", "Focus", "Ignore", "After"):
+            self.assertIn(required, explain)
+        self.assertIn("立即切回 AI-native", explain)
+        self.assertIn("不写精确时间戳", start)
+
+    def test_review_distinguishes_four_failure_layers(self) -> None:
+        text = skill_text("learn-review")
+        for kind in (
+            "user_knowledge_gap",
+            "dialogue_teaching_gap",
+            "note_relearning_gap",
+            "resource_selection_gap",
+        ):
+            self.assertIn(kind, text)
+        self.assertIn("不把 Concept 加入 `weak_areas`", text)
+
+    def test_hub_resume_is_explicitly_chat_agnostic(self) -> None:
+        text = skill_text("learn-hub")
+        self.assertIn("不得读取、寻找或依赖原聊天", text)
+        self.assertIn("conversation transcript", text)
+        self.assertIn("chat-agnostic resume 只依赖 `.learn`", text)
 
     def test_practice_keeps_runtime_evidence_as_pass_gate(self) -> None:
         text = skill_text("learn-practice")
@@ -92,7 +129,7 @@ class SkillGroundingContractTests(unittest.TestCase):
         principles = (ROOT / "shared" / "PRINCIPLES.md").read_text(encoding="utf-8")
         state_schema = (ROOT / "shared" / "STATE_SCHEMA.md").read_text(encoding="utf-8")
         note_schema = (ROOT / "shared" / "NOTE_SCHEMA.md").read_text(encoding="utf-8")
-        self.assertIn("Source 是证据，Note 是基于证据形成的可教学综合", principles)
+        self.assertIn("Evidence Source 是事实依据，Teaching Resource 是形成理解的输入", principles)
         self.assertIn('"status": "unverified"', state_schema)
         self.assertIn("Source Changed", note_schema)
         self.assertIn("source_data.py verify", note_schema)
