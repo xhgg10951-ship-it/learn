@@ -1,11 +1,11 @@
 ---
 name: learn-explain
-description: Teach one named or persistently recommended Concept from an existing V0.6.4.3-alpha Topic through a problem-first learner narrative, evidence-based bridges, bounded cognitive units, targeted Sources, and the existing adaptive Artifact Selection, then preserve a cited learner-facing Tutorial. Use for understanding, continuing the default lesson, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
+description: Teach one named or persistently recommended Concept from an existing V0.6.4.4-alpha Topic completely in the user-visible dialogue, selecting the best teaching surface and bounded cognitive units, then persist only what was actually taught as a cited relearning Note. Use for understanding, continuing the default lesson, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
 ---
 
 # Learn Explain
 
-把一个已选择 Concept 按学习者的认知顺序讲清楚，并形成脱离聊天仍像正常教程的 Living Note；不递归扩张成另一门课程，不按 schema 填空，也不把完整知识一次倾倒给用户。V0.6.4.2 的 Artifact Selection 已通过基线，本版不得重新设计。
+把一个已选择 Concept 先在用户可见对话中按认知顺序完整讲清楚，再从已经发生的有效教学形成脱离聊天仍可重学的 Living Note。**Do not save your best explanation for the Note. If an explanation is important enough to be in Core, teach it visibly before persistence.** 不递归扩张成另一门课程，不按 schema 填空，不让聊天退化成 Note 的摘要或文件导航。
 
 开始前完整读取：
 
@@ -18,7 +18,7 @@ description: Teach one named or persistently recommended Concept from an existin
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4.2-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
+只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4.3-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 进入条件与稳定 Topic
 
@@ -62,32 +62,34 @@ Deferred：相邻概念、无关 API、Interview 追问与底层分支
 
 Scope 是停止条件。一个 Concept 可以在同一 Living Note 内有多个 sub-lessons，但不得拆成多个 Note。Depth 不等于字数，不为 deep 生成百科全书。
 
-## 教学工作流
+## 教学工作流：Dialogue 是 Primary Output
 
-V0.6.4.2 的职责链 `Assessment → Position → Scope → Targeted Source Retrieval → Explain → Tutorial Gate → Note → Verify` 全部保留；V0.6.4.3 将其中的 Scope、Explain 与 Gate 细化为：
+V0.6.4.3 的 Narrative 与 V0.6.4.2 的 Artifact Selection 全部保留；本版执行顺序为：
 
 ```text
 Assessment
 → Position
 → Cognitive Scope
-→ Targeted Source Retrieval
-→ Learning Bridge（有 evidence 才使用）
 → Main Problem
+→ Teaching Surface Selection
+→ Targeted Sources / Resource Selection
+→ Learning Bridge（有 evidence 才使用）
 → Narrative Plan
 → Artifact Selection
+→ User-visible Dialogue Teaching
 → Teach One Cognitive Change
 → Result
 → Next Necessary Change（仅按需重复）
 → Minimum Usable Mental Model
-→ Stop
-→ Summary
-→ Optional Common / Interview / Advanced
-→ Structural Gate
+→ Natural Stop
+→ Conversation Sufficiency Gate
+→ Cognitive Parity Gate
+→ Persistence Fidelity Gate
 → Persist
 → Verify
 ```
 
-先查看 Registry 中与 Concept/Scope 匹配的 current Sources；Local Source 用 `source_data.py search` 定位短 evidence，URL Source 只在 freshness 或 Scope 需要时重新获取。通常使用 1～3 个 Evidence Sources 约束事实；解释顺序确实需要时使用 0～2 个 Teaching Sources。Teaching Source 应实际帮助判断这个 Concept 通常从什么问题进入、初学者最先需要哪个模型、哪里会突然增加认知负荷、最小例子怎样证明机制、哪些内容应后置，而不只是登记 role；只吸收 pedagogy / ordering / example strategy，不复制第三方教程正文、标题结构或示例。官方 Tutorial 已足够时不追加博客，Teaching Source 不覆盖官方 API / 版本事实。只补最少 Sources，不扩张为全 Topic 研究；对用户只输出必要 Source IDs，完整 metadata 继续后置在 Note 的 Sources。
+先查看 Registry 中与 Concept/Scope 匹配的 current Sources；Local Source 用 `source_data.py search` 定位短 evidence，URL Source 只在 freshness、Scope 或明确 Teaching Surface 收益需要时重新获取。Source Retrieval 首先服务当前 Dialogue teaching，不以 Note completeness 为目标。通常使用 1～3 个 Evidence Sources 约束事实；普通 Explain 的外部教学资源搜索预算为 0～1 个 primary，复杂 Scope 最多快速比较少量候选，1～2 次检索找不到明显优于 AI-native 的资源就直接教学。查到但没有进入 Dialogue Core 的事实不得自动进入 Note Core。
 
 若 Source status 为 `changed`，先判断支撑当前 claim 的语义是否变化：知识未变只刷新 registry 状态/时间，不改 Note；知识变化才最小更新相关 canonical Section；无法判断则保持 Note 原样并标 `needs_refresh`。Sources 冲突时写清版本、范围与 IDs；无法解决则标 `conflicted`，暂停受影响确定性结论。Sources 未支持的内容只可在对话中明确标为 `Outside verified sources`，默认不写入 Part A/B。
 
@@ -102,6 +104,29 @@ Known Model
 ```
 
 Bridge 不独立扩张成大 Section，不把弱相似包装成用户已掌握，也不从职业、语言或 Topic 名猜背景。没有 evidence 时省略，直接从 Main Problem 开始。本轮实际证明有效的 Bridge 才提炼进 Note。
+
+### Teaching Surface Selection（内部判断，用户可以覆盖）
+
+在决定 AI 生成什么 Artifact 前，根据 `teaching gain / navigation cost / time cost / freshness / learner fit / visual advantage` 选择：**AI-native、Official-doc Guided、Article-guided、Video-guided、Interactive / Runnable 或 Mixed**。
+
+- 单 API、局部机制、小 Concept 默认 AI-native，例如 AutoCloseable / try-with-resources、Comparator.comparing、HTTP 401 vs 403；不要强行搜视频或长文。
+- API / framework 快速变化且官方教程优秀时选 Official-doc Guided；复杂动态、空间或时序知识只有外部资源明显降低认知成本时才选 article / video / interactive。
+- 默认只选 1 个 primary，必要时 1 个 supplementary；不是给 5～10 个链接让用户自行比较。
+- 用户拒绝外部资源时立即切回 AI-native，不争辩、不阻塞。
+
+Guided Resource 必须作为 Tutor 主导的教学段落交付：
+
+```text
+Why this resource
+→ Before Reading / Watching / Running：先建立最低前置
+→ Scope：只读 / 看 / 跑哪里
+→ Focus：只观察什么
+→ Ignore / Deferred：什么目前不用记
+→ Carry Questions：带着什么问题
+→ After：AI 继续解释、补洞、连接已有知识并完成 MUM
+```
+
+视频只有可靠核验具体内容时才给精确时间片；否则描述章节 / 观察范围或改用文字资源，绝不伪造时间戳。External Resource 是 Teaching Input，不自动成为 Evidence Source。不得下载、OCR、ASR、保存全文 / 字幕 / 视频，也不得让 Note Core 只写“去看这个资源”。
 
 ### Artifact Selection（内部判断，不是用户菜单）
 
@@ -152,9 +177,37 @@ Core 只保留为什么存在、人话模型、核心机制、证明机制的小
 
 Core 结束前逐项检查 Minimum Usable Mental Model：真实问题、人话模型、核心机制、最小证明载体、使用时机、相邻概念区分均已建立，才给自然语言 Stop Point。压缩总结、对比表、面试表达与 Deferred 导航只能在这之后出现。结尾给推荐默认下一 lesson 与少量可覆盖方向，然后停止，不自动启动 Practice 或下一次 Explain。用户下次只说“继续”即可进入持久化默认 lesson；这仍不构成 understanding evidence。
 
+### Conversation Sufficiency Gate 与 Cognitive Parity Gate
+
+Natural Stop 后、任何 Note 写入前，内部逐项检查用户刚才真实可见的 Dialogue：
+
+```text
+Main Problem
+Learning Bridge（若适用）
+Human Model
+Core Cognitive Changes
+Teaching Artifact / Example / Diagram / Guided Resource
+Explanation
+Result / Consequence
+Minimum Usable Mental Model
+Natural Stop
+```
+
+并为本轮维护轻量、非持久集合：
+
+```text
+delivered_cognitive_units = {CU1, CU2, ...}
+planned_note_core_units = {CU1, CU2, ...}
+required: planned_note_core_units ⊆ delivered_cognitive_units
+```
+
+这只是当前 Explain 生命周期检查，不写入 `.learn`，不保存聊天 ID、transcript、prompt、conversation metadata 或 chain-of-thought。Dialogue 可以比 Note 丰富，不要求文字一致；但任何将进入 Core 的 Major CU 必须 `dialogue_delivered = true`。如果这一轮完全不生成 Note 时还不算完整 Core Tutorial，立即 FAIL：回到用户可见教学补足，而不是去写更完整的 Note。最多允许一次很短的 missing-core patch；仍不成立则如实结束为 incomplete。
+
 ## 阶段收尾：先教学，后一次持久化
 
-完整教学和 Scope 收尾交付后，才做一次持久化。不得“讲一点 → 写 Note → 再讲一点”。不得为了写 Part B 重新研究、重新生成一轮 Explain；直接复用本轮已核验的推导、类比、例子、代码与结果，去掉重复和聊天语气。
+完整教学、Natural Stop、Conversation Sufficiency 与 Cognitive Parity 都通过后，才做一次持久化。不得“讲一点 → 写 Note → 再讲一点”。Persistence 只能 `Synthesize / Organize / Compress / Clarify wording / Cite`；不能 `Discover / Expand Core Scope / Add New Major Concept / Perform New Deep Dive`。不得为了写 Part B 重新研究、重新生成一轮 Explain；直接复用本轮已核验的推导、类比、例子、代码与结果，去掉重复和聊天语气。
+
+持久化时发现的新事实或新 Major CU 不得静默加入 Core：非必要内容 Deferred；MUM 真缺一环时回到用户可见 Dialogue 做唯一一次短补教，再重新过 Gate。Source Retrieval 未进入本轮 Dialogue Core 的内容不能因为查到了就进入 Note Core。Note write、merge 或 verify 失败时，已完成 Dialogue 仍然成立；报告 persistence blocked，不写虚假 persistence success，不要求用户重新接受同一节教学。
 
 ### 1. Learner-First Tutorial Quality Gate / Structural Gate 与唯一 Concept Note
 
@@ -164,9 +217,11 @@ Core 结束前逐项检查 Minimum Usable Mental Model：真实问题、人话�
 - **Quick Review / Part A responsibility**：服务已经学会后的恢复；只保留一句话、核心区别、怎么选、最常用入口与 1～3 个高频坑，并位于首次 Tutorial 主路径之后。
 - **Personal Evidence / Part C responsibility**：只有本轮真实出现的个人误解、踩坑、Practice 错误或对该用户有效的纠正模型才写；没有 evidence 时整个章节省略，不生成“暂无”。
 
+先做 **Persistence Fidelity Gate**：逐项确认 Note Core 的 Major CU 都在 `delivered_cognitive_units` 中，并保留本轮真正有效的 Main Problem → Bridge → Human Model → Change → Artifact → Result 因果链。不能为了整齐改写成定义 / 分类 / 区别表而破坏这条学习路径。Common / Interview / Advanced 若本轮没有真实教学，只保留 Deferred navigation，不生成新正文。Dialogue 的临时类比和失败解释可以不进 Note；长期值得保留的有效版本可以压缩、重排局部措辞和引用。
+
 系统需要稳定内容身份时可以使用 learner 不可见的 `<!-- learn:part-a -->` / `<!-- learn:part-b -->` / `<!-- learn:part-c -->` comment；Section merge 仍用实际自然标题与 hash。可核验 claim 使用当前 Topic `[Sxxx]` 引用，尽量放在自然段末；唯一 `## Sources` 与 `## Change Log` 位于 Note 尾部，不把“读过一批链接”当作支持关系，也不让 metadata 进入 Core 第一屏。
 
-若经历“解释 A 没懂 → 解释 B → 例子 C 才懂”，不保存聊天顺序和全部 A/B/C；提炼实际有效的解释路径并保留例子 C。禁止空章节、“暂无”、模型猜测或聊天全文。
+若经历“解释 A 没懂 → 解释 B → 例子 C 才懂”，不保存聊天顺序和全部 A/B/C；提炼实际有效的解释路径并保留例子 C。禁止空章节、“暂无”、模型猜测或聊天全文。Note 可在尾部加入 `## 想深入时`，但只保留本轮真正使用或确认高价值的 1 个主资源与必要的 1 个补充资源，写明适用范围；Core 不依赖链接。
 
 写前执行判据：
 
@@ -194,9 +249,9 @@ Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链
 
 - `current_mode: select`、`selected_depth`、`exposure: seen`；
 - 为兼容调度，首次有效 Explain 可把 `learning_status` 设为 `working`，但用户可读含义只能是“已教学，理解未验证”；仅 refresh 时保留既有状态，不降级真实 Practice / Review 结果；
-- 写入 / 合并 `learning_evidence`：`teaching_delivery: delivered`；只有本轮出现用户主动准确解释或 lightweight evidence 时才更新 `understanding`，否则为 / 保持 `unverified`；既有 `practice / review` evidence 原样保留；只说“继续”绝不是 understanding evidence；
+- 只有 Conversation Sufficiency Gate 通过才写入 / 合并 `learning_evidence.teaching_delivery: delivered`；只有本轮出现用户主动准确解释或 lightweight evidence 时才更新 `understanding`，否则为 / 保持 `unverified`；既有 `practice / review` evidence 原样保留；只说“继续”绝不是 understanding evidence；
 - delivery only 时 confidence 保持既有 `unknown / low`，不得新升为 `medium / high`；已有 demonstrated / Practice / Review confidence 不因 refresh Explain 被覆盖；
-- 主 `note_path`；
+- 主 `note_path` 及 Note-related success 只在文件写入、merge 与 verify 真实成功后更新；Note 失败不回滚已成立的 teaching delivery，但 next action 必须如实记录 persistence repair；
 - `source_grounding.status / source_ids / last_verified_at`：verify 成功为 `verified`；Source changed/freshness 不明为 `needs_refresh`；证据冲突为 `conflicted`；未形成可验证引用为 `unverified`；
 - 向 `completed_deep_dives` 去重追加 Concept、depth、Scope 和 `{"$learn_time": "iso"}`；
 - HIGH/MEDIUM 且值得长期记忆、尚无 schedule 时，以真实日期 token 初始化 1 天；不推进 Review 阶梯；

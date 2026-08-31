@@ -1,6 +1,10 @@
-# V0.6.4.3-alpha Guided Learning Contract
+# V0.6.4.4-alpha Dialogue-First Guided Learning Contract
 
-本协议完整保留 V0.6.4.2 Adaptive Teaching Artifact 与此前的 Guided Learning / Progressive Tutorial，只修正一个真实失败：载体已经变小，Lesson Scope 与 learner-facing Note 仍可能一次引入十几个独立模型，并以 taxonomy、summary 或系统 schema 作为第一次入口。Artifact Selection 视为已通过基线，不在本版重做。Tutorial Self-Sufficiency 继续成立；新增原则是：
+本协议完整保留 V0.6.4.3 Problem-first Narrative、V0.6.4.2 Adaptive Teaching Artifact 与此前的 Guided Learning / Progressive Tutorial。本版修正新的真人失败：聊天只交付压缩导航，Note synthesis 却第一次完成主要教学。Tutorial Self-Sufficiency 继续成立，并增加对称条件：Dialogue 当前即可完成学习，Note 在聊天消失后仍可完成重学。
+
+> Teach in the Conversation. Persist What Was Actually Taught.
+
+> Use the Best Teaching Surface.
 
 > Self-Sufficient does not mean all information must appear at once.
 
@@ -18,6 +22,7 @@
 Prerequisite Assessment
 → Teaching Strategy
 → Cognitive Scope Budget
+→ Teaching Surface Selection
 → Teaching Artifact Selection
 → Prerequisite Primer
 → Conceptual Preload
@@ -29,7 +34,7 @@ Prerequisite Assessment
 → 用户只需说“继续”
 ```
 
-Artifact Selection 必须发生在 Prototype generation 之前。START 在适配型 Walkthrough 与 Default Path 后停止，不自动把所有 Concept 教完。正式 Tutorial 由后续 Explain 完成；`learn-start` 与 `learn-explain` 共享本协议，不新增 `learn-example` / `learn-artifact` / `learn-demo` / `learn-mvp` Skill。
+Teaching Surface Selection 与 Artifact Selection 必须发生在 Prototype generation 之前。START 在适配型 Walkthrough 与 Default Path 后停止，不自动为每个 Map Concept 搜资源或把所有 Concept 教完。正式 Tutorial 由后续 Explain 完成；`learn-start` 与 `learn-explain` 共享本协议，不新增任何 Skill。
 
 ## 1. Teaching Strategy Is Scope-Local
 
@@ -113,7 +118,49 @@ Minimum Usable Mental Model 的 Stop Gate 必须同时回答：
 
 `selected_depth: interview / deep` 只扩大 Stop 之后的可选覆盖层，不自动增加 Core Cognitive Units。Interview depth 不等于 Interview dump。
 
-## 4. Adaptive Teaching Artifact
+## 4. Teaching Surface Selection
+
+Teaching Surface 回答“这段知识最适合在哪里形成理解”；Artifact 回答“AI 需要用什么最小载体解释”。两者不同，且都只是当前 Scope 的轻量决策：
+
+| Surface | 适用条件 | Tutor 必须做什么 |
+|---|---|---|
+| **AI-native Teaching** | 单 API、局部机制、小 Concept；外部导航成本高于收益 | 在 Dialogue 中直接完整教学；不为能搜索而搜索 |
+| **Official-doc Guided** | 行为快速变化，且官方 Tutorial / Guide 与当前版本高度相关 | Before Reading 补前置；圈定窄章节；明确 Focus / Ignore；读后继续解释 |
+| **Article-guided** | 一篇高质量教程明显比临时 Markdown 更适合当前 learner / scope | 说明 why、只读哪里、带什么问题、跳过什么；回来补洞并重构模型 |
+| **Video-guided** | 动画、空间变化或时序明显优于静态文字 | 说明目的、可靠范围或不声称时间戳、观察目标、Deferred 与 After step |
+| **Interactive / Runnable** | 动手观察状态、输出或行为是最低成本的理解方式 | 给运行入口、观察点、预期结果和回来后的解释；不吞并 Practice |
+| **Mixed Resource** | AI 模型、外部视觉或官方事实需要组合 | 每个表面只承担明确职责，AI 串起完整教学 |
+
+选择不是搜索排名。内部比较：
+
+```text
+Resource Teaching Gain
+vs Navigation Cost
+vs Time Cost
+vs Freshness
+vs Learner Fit
+vs Visual Advantage
+```
+
+简单 Concept 默认 AI-native。普通 Explain 搜索预算为 0～1 个主资源；复杂 Concept 只快速比较少量候选。1～2 次检索仍没有明显教学收益时回到 AI-native，不做 Deep Research。快速变化技术优先 current official resource；稳定 CS Concept 可以使用经典高质量资源，发布日期不是唯一标准。
+
+### Guided Resource Contract
+
+Guided Resource 不能只给链接。一次默认选择 1 个 primary，必要时再给 1 个 supplementary，并在用户可见对话中完成：
+
+```text
+Why this resource
+→ Before：最低前置 / 当前问题
+→ Read / Watch / Run：窄范围
+→ Focus：只观察什么
+→ Ignore / Deferred：暂时不学什么
+→ Carry Questions：带着什么问题
+→ After：AI 继续解释、补洞、连接和形成 MUM
+```
+
+无法可靠确认视频内容时不伪造时间戳，优先可验证的文字资源。用户说“不想看外部资源，直接教我”时无摩擦切换 AI-native，不把资源设为完成当前学习的阻塞条件。外部资源是 Teaching Input：不自动成为事实 Evidence，不替代 `.learn` Core，也不允许 Note 只留下“去看链接”。不下载或保存完整视频、字幕、博客、课程 PDF，不做 OCR / ASR / embedding 或资源推荐平台。
+
+## 5. Adaptive Teaching Artifact
 
 ### Artifact Before Architecture
 
@@ -171,7 +218,7 @@ Comparable / Comparator 的 Core Gold Flow 是：
 
 `reversed`、`thenComparing`、null handling、TreeSet / TreeMap、一致性、anonymous form 与 overflow 默认进入 Common / Advanced / Follow-up，不因 `selected_depth: interview` 进入第一次认知主线。
 
-## 5. Runnable Does Not Mean Complete
+## 6. Runnable Does Not Mean Complete
 
 Artifact 创建不等于教学；可运行也不等于必须成为 Complete Prototype。交付任何 runnable claim 前，在环境允许时必须执行最小 runtime verification：import、compile、运行最小核心路径或直接相关测试。Micro / Incremental Example 与 Complete Prototype 使用相同的真实性门槛，但不同的持久化门槛。
 
@@ -184,7 +231,7 @@ Runtime Verification = 当前安装版本与真实环境能否这样运行
 
 Runtime Verification 记录“运行了什么、结果是什么、何时核验”；它不自动产生 durable source path。临时 Example 的源码可以在验证后清理，只把长期有教学价值的片段与结果写入 Note。若 Integration Artifact 被保存，才记录真实存在的 `prototype_path`。
 
-## 6. Artifact-adapted Walkthrough
+## 7. Artifact-adapted Walkthrough
 
 `novice` / `transfer` 的载体准备并按需运行后，Walkthrough 必须服从所选 Artifact：
 
@@ -209,7 +256,7 @@ Read / 看哪里
 
 Walkthrough 不是逐行注释。imports、空行、普通样板和不控制核心链的 API 调用应省略。`fast` 可以使用紧凑 Skeleton / Example walkthrough，但仍不得把未运行代码描述为可运行。
 
-## 7. Foundational Guidance Is Default
+## 8. Foundational Guidance Is Default
 
 Deep Dive 继续 opt-in；Foundational Guidance 默认提供。novice / transfer 完成 Survey 后必须给 Recommended Default Path：
 
@@ -237,7 +284,7 @@ Learning Path 是 Living Navigation。Artifact hint 只用于人类导航，不�
 
 用户说“继续”时，Hub 读取入口时锁定的 Topic、`state.next_action` 与 `LEARNING_PATH.md`：有推荐 lesson 时直接路由 `learn-explain`；Practice gate 可直接路由 Practice；due Review 可以提示但不强行覆盖“继续学习”。只有存在真实有价值的分叉才重新询问选择。用户始终可以覆盖默认路线。
 
-## 8. Delivery Is Not Mastery
+## 9. Delivery Is Not Mastery
 
 机器兼容字段继续使用 `exposure / learning_status`，但所有用户可读输出必须按 evidence 分层：
 
@@ -251,7 +298,60 @@ legacy working without evidence      → 旧状态未分层，不声称掌握
 
 START 不得仅因 Preload、Example、Prototype 或 Walkthrough 提升为 working / strong。Explain delivery 不能提升 confidence 到 medium/high，也不能生成 human validation；用户只说“继续”不构成理解证据。
 
-## 9. Adaptive Progressive Tutorial Quality Gate
+## 10. Dialogue-First and Progressive Tutorial Quality Gates
+
+### Dialogue Core Contract
+
+Explain 的 Primary Output 是 **User Understanding Opportunity**；Persistent Note 是 durable secondary output。聊天必须先连续完成当前 Scope 的 Core Teaching，不能只输出目录、核心结论或“详情见 Note”。推荐逻辑为：
+
+```text
+Position
+→ Main Question / Problem
+→ Learning Bridge（有 evidence 才使用）
+→ Human Model
+→ Cognitive Change 1
+→ Teaching Surface + Artifact / Example / Diagram / Guided Resource
+→ Explanation + Result
+→ Next Necessary Change（按需重复）
+→ Minimum Usable Mental Model
+→ Natural Stop
+```
+
+Guided Resource 只是链中的一个 teaching surface；资源使用前后的 AI 教学共同构成 Dialogue Core。Common / Interview / Advanced 若本轮没有真实教学，只能作为 Deferred navigation，不能在屏幕后自动生成完整正文。
+
+### Conversation Sufficiency Gate
+
+进入 Note persistence 前必须检查：
+
+> 如果这一轮完全不生成 Note，用户是否已经在聊天里获得一节完整的 Core Tutorial？
+
+至少确认 Main Problem、适用时的 Bridge、Human Model、每个 Core Cognitive Change、教学载体或 guided resource、Explanation、Result / Consequence、Minimum Usable Mental Model 与 Natural Stop 都已用户可见。若主要教学仍只存在于“准备写入的 Note”，Gate FAIL；不能写 `teaching_delivery: delivered`，也不能把 Tutorial 描述为已完成。
+
+### Cognitive Parity Gate / No Off-Screen Core
+
+在本轮 Explain 生命周期内维护轻量集合，不持久化 transcript：
+
+```text
+delivered_cognitive_units = {CU1, CU2, ...}
+persisted_core_cognitive_units = {CU1, CU2, ...}
+
+required: persisted_core_cognitive_units ⊆ delivered_cognitive_units
+```
+
+每个计划进入 Note Core 的 Major CU 都必须内部确认 `dialogue_delivered = true`。Dialogue 可以比 Note 丰富，含临时类比、第二解释、失败例子、个性化连接与 Debug；Note 只提炼有效且值得重学的版本。禁止用文本相同、聊天 ID、transcript、prompt、Share Link 或 conversation history 冒充语义 traceability。
+
+### Persistence Fidelity / No New Core During Persistence
+
+Persistence 只允许 `Synthesize → Organize → Compress → Clarify wording → Cite`。禁止 `Discover → Expand Core Scope → Add New Major Concept → Perform New Deep Dive`。Source retrieval 首先服务 Dialogue teaching；查到但未进入 Dialogue Core 的事实不能因为“更完整”自动进入 Note Core。
+
+写 Note 时若发现缺少一个 Major CU：
+
+1. 不静默写入 Core；
+2. 优先放入 Deferred；
+3. 若它确实是 MUM 必需，最多回到用户可见 Dialogue 做一次短 missing-core patch，再重新检查 Sufficiency / Parity；
+4. 补一次仍无法成立则把 persistence / structural status 如实标为 blocked / incomplete，避免无限循环。
+
+Note 应保留本轮真正有效的因果路径，而不是为 taxonomy 整齐重排成定义清单。Note write / merge / verify 失败不抹掉已完成 Dialogue：如实报告 persistence blocked，不写成功状态，也不要求用户重学一遍。
 
 Part B responsibility 的正式定义是 **Learner-First Narrative Tutorial**。Explain 在把本轮结构标为 passed 前必须同时检查自足性候选、载体最小性、认知负荷和 learner surface；AI 不能把该检查写成 human validation：
 
@@ -348,7 +448,7 @@ Explain 把 Scope 标为完整前，除既有自足性与阅读性检查外，�
 
 若第 2 项为“是”，且不满足以下任一例外，**Navigation Tax Gate FAIL**：Integration 本身是学习目标；当前 Concept 的意义依赖真实系统上下文；用户明确要求结合项目；Practice / Debug 需要真实代码。失败时应把必要小片段、模型和结果移入 Core；Prototype 仅作为 Optional Deep Context。即使有 Prototype，Core 也不得只写“打开某文件第几行”。
 
-## 10. Evidence and Teaching Sources
+## 11. Evidence and Teaching Sources
 
 仍使用同一个 Topic Source Registry。可选 `roles` 只表达 Source 在当前学习系统中的用途：
 
@@ -357,11 +457,13 @@ Explain 把 Scope 标为完整前，除既有自足性与阅读性检查外，�
 ```
 
 - `evidence`：约束 API、版本、参数与事实，优先官方 API / Reference / Release / Migration / GitHub；
-- `teaching`：帮助判断当前 Scope 更适合 Micro / Incremental / Complete / Diagram / Mixed，哪个概念先讲、example size、怎样由问题驱动逐步增加、Stop Point 与哪些信息应后置，以及哪种解释对当前前置水平更自然；优先官方 Tutorial / Guide / How-to、维护者教程和少量高质量教学资料。
+- `teaching`：帮助判断当前 Scope 更适合哪种 Teaching Surface 与 Micro / Incremental / Complete / Diagram / Mixed Artifact，哪个概念先讲、example size、怎样由问题驱动逐步增加、Stop Point 与哪些信息应后置；优先官方 Tutorial / Guide / How-to、维护者教程和少量高质量教学资料。
 
-Source 可同时承担两种角色。Teaching Source 不降低事实标准；与官方 evidence 冲突时按 Source Grounding Contract 处理。只学习其 pedagogy、ordering 与 example strategy，不复制第三方 Tutorial 正文、页面结构、特定措辞或示例。一个 Scope 通常只需 1～3 个高价值 Evidence Sources 与 0～2 个 Teaching Sources；官方 Tutorial 已足够时不为数量追加博客。
+Source 可同时承担两种角色。Teaching Resource 不降低事实标准，也不因 `role = teaching` 自动成为关键 claim 的 evidence；与官方 evidence 冲突时按 Source Grounding Contract 处理。只学习其 pedagogy、ordering 与 example strategy，不复制第三方 Tutorial 正文、页面结构、特定措辞或示例。一个 Scope 通常只需 1～3 个高价值 Evidence Sources 与 0～1 个 primary Teaching Resource，必要时加 1 个 supplementary；官方 Tutorial 已足够时不为数量追加博客。
 
-## 11. Speed and Boundaries
+Registry 可在现有 Source record 中轻量保存 `creator`、`selected_scope`、`recommended_segment` 与 `reason`；它们是可选 metadata，不建立 Media Database。Note 可在末尾增加自然标题 `## 想深入时`，只保留本轮真正使用过或确认高价值的少量资源；Core 不能依赖这些链接。Resource `changed / unavailable / superseded` 时保留已形成的核心 Note，下次深入重新选择。
+
+## 12. Speed and Boundaries
 
 Guided 表示 Detail With Direction，不表示 Maximum Detail。Progressive 表示连续的小认知步长，不表示每步等待用户。
 
