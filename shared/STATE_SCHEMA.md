@@ -1,4 +1,4 @@
-# V0.6.4.4-alpha Topic 状态协议
+# V0.6.4.4.1-alpha Topic 状态协议
 
 ## 位置与职责
 
@@ -22,7 +22,7 @@
 
 ```json
 {
-  "schema_version": "0.6.4.4-alpha",
+  "schema_version": "0.6.4.4.1-alpha",
   "topic": "LangGraph",
   "slug": "langgraph",
   "category": "ai",
@@ -297,6 +297,16 @@ Primer、Preload、Teaching Example、Prototype 和 Walkthrough 都不能单独�
   ```
 
 不得强制英语、数学或其他非编程 Topic 填写 `project`、`interview`。V0.5 的 `project_value / interview_value / dependency_value` 是迁移后可保留的 legacy 字段；V0.6.4 新写入以 `value_signals` 为准。
+
+## Core Route、Optional 与 next_action
+
+Core / Optional 是相对当前 `target` 的路线判断，最小表达在 `LEARNING_PATH.md` 中，不增加复杂 pace 状态或永久 Concept 等级。一个 Core Lesson 可以覆盖多个 Concept / Cognitive Units；`state.next_action.concept_id` 仍可使用该 Lesson 的入口 Concept，`request` 必须描述完整 Lesson Scope，而不是暗示一 Concept 必然等于一 Lesson。
+
+- Core Lesson N 完成后，默认 next action 是 Core Lesson N+1；
+- Optional Deepening 不得阻塞尚未完成的 Core Route；
+- Core 全部完成后，next action 不自动指向 Optional Concept。可以使用无 `concept_id` 的 `learn-hub` 请求，明确“核心路线已完成，提供下一 Topic 或 Optional 选择”；
+- 用户明确深入、当前 Target 需要、或 Practice / Review 暴露必要缺口时，原 Optional 可以提升为 Core / next action；
+- 用户只说“继续”不表示同意遍历所有 `seen / unseen` Concept，也不构成理解证据。
 
 ## Concept Note 与 Evidence 索引
 

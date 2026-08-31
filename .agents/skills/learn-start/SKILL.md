@@ -1,6 +1,6 @@
 ---
 name: learn-start
-description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, lightweight teaching-surface selection, a grounded Source set, the smallest useful runtime-checked artifact, a matching walkthrough, and a question-led V0.6.4.4-alpha route. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
+description: Guide the first survey of a new or unfamiliar Topic through adaptive prerequisites, lightweight teaching-surface selection, a grounded Source set, the smallest useful runtime-checked artifact, a matching walkthrough, and a cohesive goal-relative V0.6.4.4.1-alpha Core Route with Optional Deepening. Use for first contact, quick start, overview, or a new Topic; do not use for an already selected deep dive, hands-on drill, review, or status lookup.
 ---
 
 # Learn Start
@@ -18,7 +18,7 @@ description: Guide the first survey of a new or unfamiliar Topic through adaptiv
 - [Source Grounding Contract](../../../shared/SOURCE_GROUNDING.md)
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 
-检测到 `0.5-alpha`～`V0.6.4.3-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.4.4-alpha` 是当前 schema，不重复迁移。
+检测到 `0.5-alpha`～`V0.6.4.4-alpha`、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。`V0.6.4.4.1-alpha` 是当前 schema，不重复迁移。
 
 ## 数据发现、创建与稳定 Topic
 
@@ -170,7 +170,9 @@ fast 可用紧凑 Skeleton 定位核心链；如果 evidence 显示某个局部�
 
 ### 14. Recommended Default Path 与结束 UX
 
-novice / transfer 在 Survey 后生成或最小更新 `LEARNING_PATH.md`，给出一条明确默认路线。除 Concept、教学载体 hint、Core 目标、暂时忽略什么与下一步外，每课尽可能提供一个 **Main Question**，让路线像课程问题链而不是 Concept registry。例如 TCP 三次握手可写“为什么客户端和服务端不能只互相说一次‘我能通信’就开始传数据？”。Main Question 不复制 Note 正文，也不提前给答案。没有 Durable Prototype 时不生成假链接或行号。
+novice / transfer 在 Survey 后生成或最小更新 `LEARNING_PATH.md`，先按当前 Target 区分 **Core Route** 与 **Optional Deepening**。每个 Core Lesson 提供 Main Question、Target Capability、Required Cognitive Units、关联 Concepts、教学载体 hint、暂时忽略什么与下一步，让路线优化完整能力而不是复制 Concept registry。Main Question 不复制 Note 正文，也不提前给答案。没有 Durable Prototype 时不生成假链接或行号。
+
+生成路线后执行一次 **Lesson Cohesion Pass**：若相邻 Lesson 回答同一 Main Question，后者是前者的必要结果 / 直接能力后果，或只完成前者会留下关键半个答案，而且合并后仍可保持 One Cognitive Change Steps，则合并。若 Target Capability 不同，即使同属一个 Topic 也保持分开。页分裂、内部实现等是否 Core 必须按当前 Target 判断，不做永久等级。
 
 结尾核心输出：已经跑通/阻塞到哪里、推荐顺序、第一课与：
 
@@ -194,7 +196,7 @@ Assessment → Teaching Surface Selection → Artifact Selection → Primer / Pr
 
 ### Learning Path
 
-novice / transfer 完整 Survey 后创建或最小更新唯一 `topics/<slug>/LEARNING_PATH.md`。它只做路线导航；已有 Note 才链接。每课尽可能写 Main Question、Core 目标与真实认知前置，尚未 Explain 的第一课可以写稳定预期路径，但必须明确“Tutorial 尚未生成”；教学载体 hint 与 Prototype 定位必须来自真实文件，临时 Example 不写路径。整轮最多写一次 Path，成功后才登记 `learning_path_path`。
+novice / transfer 完整 Survey 后创建或最小更新唯一 `topics/<slug>/LEARNING_PATH.md`。它只做路线导航；已有 Note 才链接。按 Core Route / Optional Deepening 组织，每课写 Main Question、Target Capability、Required CUs 与真实认知前置；尚未 Explain 的第一课可以写稳定预期路径，但必须明确“Tutorial 尚未生成”。教学载体 hint 与 Prototype 定位必须来自真实文件，临时 Example 不写路径。整轮最多写一次 Path，成功后才登记 `learning_path_path`。
 
 ### State 与 index
 
@@ -205,7 +207,7 @@ novice / transfer 完整 Survey 后创建或最小更新唯一 `topics/<slug>/LE
 - Source Verification 只保存 status、真实 checked time、source IDs 与 freshness；
 - Concept 初始化 source grounding；只有核心 claim 已被本轮 Sources 支持时才 verified；
 - HIGH 且值得长期记忆的 Concept 可用真实 date token 初始化次日 1 天 schedule；MEDIUM 默认等 Explain / Practice，LOW / DEFER 为 null；
-- novice / transfer 的 next action 默认指向 Path 第一课的 `learn-explain`；fast 保存最有价值的默认动作。
+- novice / transfer 的 next action 默认指向 Core Route 第一课的 `learn-explain`；Optional 不得先于或阻塞 Core。fast 保存最有价值的目标相关默认动作。
 
 使用 `commit-json` 三方合并；`important_errors` 绝不替换。写后 `sync-index`（不带 activate），依次运行 learning/source 双 validate。Overview / Path 成功前不登记路径。若主流程不足以形成诚实文档，保持对应 path 为 null，不生成空模板。
 

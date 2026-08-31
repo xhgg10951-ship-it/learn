@@ -1,6 +1,6 @@
-# AI 学习系统 V0.6.4.4-alpha：共享原则
+# AI 学习系统 V0.6.4.4.1-alpha：共享原则
 
-本文件是五个 Skill 的共同决策协议。V0.6.4.4 完整保留 V0.6.4.3 的 Problem-first Narrative、V0.6.4.2 的 Adaptive Teaching Artifact，以及 Guided Learning、持久化、Source Grounding、chat-agnostic resume、Living Overview、Current Knowledge First、Archive 与并发安全。本版修正“Note 比用户可见教学更完整”的真人失败，并允许 AI 编排少量高价值外部教学资源。它仍是 alpha，不是 V0.6.5 或 V0.7，也不是最终学习操作系统。
+本文件是五个 Skill 的共同决策协议。V0.6.4.4.1 完整保留 V0.6.4.4 的 Dialogue-first、No Off-Screen Core、Resource Orchestration，以及 V0.6.4.3 的 Problem-first Narrative、V0.6.4.2 的 Adaptive Teaching Artifact。本版只修正 Lesson 过细造成的无意义“继续”交互，并在通过后冻结 V0.6.4 教学架构。它仍是 alpha，不是 V0.6.5 或 V0.7，也不是最终学习操作系统。
 
 ## 核心目标
 
@@ -16,7 +16,7 @@ PASS 3 — MASTER：Dialogue Core → Conversation Sufficiency Gate → 按需�
 长期基础设施：Hub / Index / Topic Learning Map / Learning Path / Tutorial-grade Current Concept Notes / Weekly Journal / Spaced Review
 ```
 
-## 四十二条不变量
+## 四十八条不变量
 
 1. **Breadth Before Depth**：第一遍先看完整森林，不逐概念精通。
 2. **Conceptual Preload Before the Learning Artifact**：进入当前载体前一次性交付足以读懂它的最小词汇；纯概念载体不为满足形式强造代码。
@@ -43,7 +43,7 @@ PASS 3 — MASTER：Dialogue Core → Conversation Sufficiency Gate → 按需�
 23. **Complete Prototype Only When Integration Matters**：完整 Prototype 的职责是展示多个组件如何真实连接；只有 Integration 本身是核心学习目标（包括用户明确要做完整 Demo）时优先创建。单个 Example 的长期复用价值可以使它 durable，但不自动使它变成 Complete Prototype。
 24. **One Requirement → One New Idea**：每个新 API / 机制出现前必须有新需求、已出现的问题或旧方案不足作为真实理由；不得因为“还常见”就顺便扩张 Core。
 25. **Teach Before Integrate**：默认先建立 Concept 的 Minimum Usable Mental Model，再按真实需求增加变化；只有集成带来学习价值时才进入完整 Prototype。
-26. **One Cognitive Change at a Time**：One Step 不是 One Topic，而是一个“学前模型 → 学后模型”的主要变化；同一步不得无理由加入多个独立术语、机制或边界。
+26. **One Cognitive Change Controls Step Size, Not Lesson Size**：One Step 是一个“学前模型 → 学后模型”的主要变化；同一步不得无理由加入多个独立模型。一个 Lesson 可以连续包含多个紧密依赖、共同完成同一 Main Question 与 Target Capability 的 Steps，不为每个 Step 强制等待“继续”。
 27. **Problem Before Taxonomy**：第一次学习优先从真实问题、旧模型不足和新机制的必要性进入；定义、特征列表和完整对比表默认只在理解以后用于压缩。
 28. **Summary After Understanding**：大表格、API 清单、面试模板、口诀、Reference、Source metadata 和 edge cases 不抢占首次主路径；默认顺序是 Why → Problem → Model → Example → Result → Next。
 29. **Minimum Usable Mental Model Gate**：Core 只有在读者知道真实问题、有准确人话模型、理解核心机制、看过证明机制的最小载体、知道何时使用，并能区分一个最易混淆的相邻概念时才允许 Stop；不要求同时掌握 Interview Deep Dive。
@@ -60,6 +60,12 @@ PASS 3 — MASTER：Dialogue Core → Conversation Sufficiency Gate → 按需�
 40. **Use the Best Teaching Surface**：按 Resource Teaching Gain、Navigation Cost、Time Cost、Freshness、Learner Fit 与 Visual Advantage 选择 AI-native、Official-doc Guided、Article-guided、Video-guided、Interactive / Runnable 或 Mixed；简单 Scope 默认 AI-native。
 41. **Resource-Orchestrated, Not Resource-Replaced**：Guided Resource 必须包含 Before、Read/Watch Scope、Focus、Ignore、Carry Questions 与 After synthesis；默认 1 个主资源、必要时 1 个补充。资源不能把 Tutor 退化成“自己学去”。
 42. **Resource Is Input, Not Dependency**：外部资源不替代 Evidence Source，也不替代 Note Core。用户拒绝外部资源时无摩擦切换 AI-native；不保存第三方全文、完整字幕或媒体，不让资源失效破坏已形成的核心知识。
+43. **Capability Closure Before Lesson Stop**：Lesson Stop 前必须确认 Main Question 已完整回答、Target Capability 已形成、Required Cognitive Units 已交付。缺少仍属于当前答案不可缺少的 Step 时继续同一 Lesson。
+44. **Necessary Consequence Stays in the Same Lesson**：若 B 是已教学 A 的必要结果或直接能力后果，且 A + B 共同回答同一 Main Question，默认在同一 Lesson 连续教学。
+45. **Same Topic Is Not Same Lesson**：只有 Same Main Question + Same Target Capability + Direct Causal Dependency 才合并。共同属于一个 Topic 或 Concept family 不足以合并独立能力。
+46. **Knowledge Granularity Is Not Teaching Granularity**：Knowledge Map 优化可定位、复习与连接；Lesson 优化一次学习形成完整能力；Cognitive Step 优化单次认知负荷。Knowledge Concept、Lesson、Cognitive Step 不互相等同。
+47. **Core Route Is Goal-Relative**：Core Route 只包含当前 Target 第一次 Capability Closure 必需的 Lesson；Optional Deepening 有价值但默认不阻塞 Core。目标变化、Practice / Review 暴露必要缺口或用户明确深入时，Optional 可以提升为 Core。
+48. **Every Required Continue Must Buy Meaningful Capability**：每次强制“继续”都应换来一个新的、可单独描述的能力；若下一块只补完上一课尚未闭环的必要后果，则应留在同一 Lesson。
 
 ## 职责边界
 
@@ -67,7 +73,7 @@ PASS 3 — MASTER：Dialogue Core → Conversation Sufficiency Gate → 按需�
 |---|---|---|---|
 | `learn-hub` | 发现 `.learn`、迁移、Topic/Source 健康摘要、切换、到期摘要、按 state + Learning Path 处理“继续”、Lazy Backfill、用户触发 Weekly | 教学、出题、读取全部 Source 正文、改 Concept 掌握判断、编造历史知识、自动日记 | 展示状态或直接路由正确 Skill |
 | `learn-start` | 教学策略、Teaching Surface Selection、最低 Primer、小规模 Sources、Preload、Artifact Selection、最小教学载体与按需运行、适配型 Walkthrough、地图、默认路线、阶段末单次 Overview/Path | 为每个 Map Concept 搜资源、无条件创建完整 Prototype、完整研究、把所有 Concept 教完、练习、考试 | Guided 模式给第一课与“继续”；FAST 给决策选项；停止 |
-| `learn-explain` | 一个推荐或用户点名 Concept 的 Teaching Surface Selection、定向 Sources、用户可见 Dialogue Core、Conversation Sufficiency / Cognitive Parity / Persistence Fidelity gates，以及忠实 Note | 把最佳解释留到 Note、静默扩张 Core、扔链接、全库研究、布置练习、正式检验、聊天全文归档 | Dialogue 成立；持久化成功或如实 blocked；更新路线并停止 |
+| `learn-explain` | 一个推荐 Lesson（可串联多个紧密相关 Concept / Cognitive Steps）的 Teaching Surface Selection、定向 Sources、用户可见 Dialogue Core、Capability Closure / Conversation Sufficiency / Cognitive Parity / Persistence Fidelity gates，以及忠实 Note | 把最佳解释留到 Note、把每个 Step 变成一次等待、静默扩张 Core、扔链接、全库研究、布置练习、正式检验、聊天全文归档 | Lesson 能力闭环；持久化成功或如实 blocked；优先推进下一 Core 并停止 |
 | `learn-practice` | `modify`、`rebuild-skeleton`、`debug`、`small-feature`，必要时核验当前 API | 用文档代替真实运行、先讲一整课、默认从空白写完整项目、正式复习测验 | 根据真实操作证据反馈并更新状态 |
 | `learn-review` | 以 current Note + current Sources 为 answer key 的 Map、Explain、Diagnose、Modify、Skeleton 检验 | 测验中提示、考 Source 名称、按未核验/冲突知识评分、顺便扩展教学 | 保存原答，统一评估，给出补强建议 |
 
@@ -103,6 +109,8 @@ PASS 3 — MASTER：Dialogue Core → Conversation Sufficiency Gate → 按需�
 - Detailed Learning 复用本轮已经形成的解释、例子与结果，只做去重和教材化；不得为了写 Note 再做一轮完整研究或 Explain。Note Core 的每个 Major CU 都必须能对应本轮内部 `dialogue_delivered = true`。
 - Resource search 普通 Explain 预算为 0～1 个主资源检索；复杂 Scope 只快速比较少量候选。1～2 次检索没有找到明显高于 AI-native 的教学收益时立即直接教学，不做 Deep Research。
 - Explain 可以连续讲多个小步骤，但每一步默认只增加一个有真实需求理由的主要认知，并按“场景 → 当前问题 → 最小解法 → 结果 → 新需求 / 旧方案不足 → 下一变化”推进；Progressive 不等于每步等待用户。
+- Lesson 以 Target Capability 闭环为停止单位，不以 Concept 数或 Step 数停止。相邻计划课先做 Lesson Cohesion Pass；必要后果不制造额外“继续”，独立能力不因同属一个 Topic 被知识倾倒式合并。
+- `state.next_action` 默认沿 Core Route 前进；Optional Deepening 不得插入未完成 Core 之间。Core 全部完成后先明确“当前核心路线已完成”，再提供下一 Topic 或 Optional 选择，不自动启动 Optional。
 - Tutorial 正文优先使用约 3～12 行、只服务当前认知点的代码块。超过约 15～20 行先判断能否拆分或展示关键 diff；只有 Integration Matters 时才改为 Durable Prototype 路径。runtime-grounded Micro Example 不因运行而必须持久化。
 - Quick Review 服务已经学会后的恢复，不占据重新学习的默认入口；Advanced / edge cases、legacy syntax 与 Source metadata 不抢占 Core 主路径。
 - START 的 Overview 只在完整 Survey 主流程结束后写一次；不得在 Preload、Artifact、Map 之间穿插文档更新。

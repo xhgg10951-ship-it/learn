@@ -1,11 +1,11 @@
 ---
 name: learn-explain
-description: Teach one named or persistently recommended Concept from an existing V0.6.4.4-alpha Topic completely in the user-visible dialogue, selecting the best teaching surface and bounded cognitive units, then persist only what was actually taught as a cited relearning Note. Use for understanding, continuing the default lesson, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
+description: Teach one named or persistently recommended V0.6.4.4.1-alpha Lesson completely in the user-visible dialogue, allowing multiple tightly coupled Concepts and cognitive steps until the target capability closes, then persist only what was actually taught into the corresponding cited relearning Notes. Use for understanding, continuing the Core Route, refreshing an old Tutorial, or deep-diving one Concept; do not use for initial surveys, hands-on exercises, testing, or Topic status lookup.
 ---
 
 # Learn Explain
 
-把一个已选择 Concept 先在用户可见对话中按认知顺序完整讲清楚，再从已经发生的有效教学形成脱离聊天仍可重学的 Living Note。**Do not save your best explanation for the Note. If an explanation is important enough to be in Core, teach it visibly before persistence.** 不递归扩张成另一门课程，不按 schema 填空，不让聊天退化成 Note 的摘要或文件导航。
+把一个已选择 Lesson 先在用户可见对话中按小认知步连续讲到能力闭环，再从已经发生的有效教学更新对应的 Living Note。Lesson 可围绕同一 Main Question 串联多个紧密相关 Concept，但不合并它们的 Note。**Small Steps, Coherent Lessons. Do not save your best explanation for the Note.** 不递归扩张成另一门课程，不按 schema 填空，不让聊天退化成 Note 的摘要或文件导航。
 
 开始前完整读取：
 
@@ -18,18 +18,18 @@ description: Teach one named or persistently recommended Concept from an existin
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4.3-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
+只有目标 Topic 缺失 Overview、创建新 Note 需要加入知识树链接，或核心链确有变化时，才完整读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。检测到 `0.5-alpha`～`V0.6.4.4-alpha`、缺失 index 或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。
 
 ## 进入条件与稳定 Topic
 
-用户点名一个 Concept 并要求理解/深入、明确要求把旧 Note 刷新为当前 Tutorial，或 Hub 根据 `LEARNING_PATH + state.next_action` 把“继续”解析成一个明确推荐 Concept 时进入。第一次接触 Topic / 要全貌交给 `learn-start`；要写、改、Debug 交给 `learn-practice`；要测验交给 `learn-review`。
+用户点名一个 Concept / Lesson 并要求理解或深入、明确要求把旧 Note 刷新为当前 Tutorial，或 Hub 根据 `LEARNING_PATH + state.next_action` 把“继续”解析成一个明确 Core Lesson 时进入。第一次接触 Topic / 要全貌交给 `learn-start`；要写、改、Debug 交给 `learn-practice`；要测验交给 `learn-review`。
 
 按 Index 协议发现与迁移 `.learn/` 后，在入口只解析一次目标：
 
 1. 用户明确 Topic 优先；
 2. 否则使用入口时的 `index.active_topic`；
-3. 用户只说“继续”时，必须从 state next action 取得 concept ID，并用 Learning Path 核对它是当前推荐 lesson；
-4. 定位该 Topic state 与 concept ID，并把它作为本轮稳定的 `session target topic ID`。
+3. 用户只说“继续”时，必须从 state next action 取得 Lesson request / 入口 concept ID，并用 Learning Path 核对它属于当前 Core Route；不得自动进入 Optional；
+4. 定位该 Topic state、Lesson Scope 与关联 concept IDs，并把 Topic 作为本轮稳定的 `session target topic ID`。
 
 之后所有 Note、Overview、state 路径都从该 ID 推导。另一会话切换 `active_topic` 不得使本轮中途换 Topic；收尾同步 index 时也不重新激活目标。可以对 Concept 名做合理模糊匹配并说明；没有对应 state/Concept 时不悄悄新建 Topic。
 
@@ -49,14 +49,17 @@ description: Teach one named or persistently recommended Concept from an existin
 
 用户未指定时使用 `interview`，但 **Depth Controls Coverage, Not First-Screen Density**。先用三句话内说明 Knowledge Map 位置、解决的问题和当前价值，再形成一个可教的 Main Question，而不是 Concept registry 描述。
 
-在正式教学前内部写出 **New Cognitive Units**。每个 Unit 必须能用一句“学前模型 → 学后模型”表达；先判断哪些共同构成 Minimum Usable Mental Model，哪些应进入同一 Note 的后续 sub-lesson、Common、Interview 或 Advanced。数量不是固定上限，但多个互相独立的新模型不能因为都属于同一 Topic 就塞进一个 Step。
+在正式教学前先执行 **Lesson Cohesion Pass**：相邻部分是否回答同一 Main Question；后者是否是前者的必要结果 / 直接能力后果；拆开是否留下半个答案；合并后能否继续保持清晰 Steps。满足合并条件就保持同一 Lesson；Target Capability 不同则分开，即使属于同一 Topic。
+
+随后内部写出 **Target Capability 与 Required Cognitive Units**。每个 Unit 必须能用一句“学前模型 → 学后模型”表达；先判断哪些共同完成本课 Capability Closure，哪些应进入后续独立 Lesson、Common、Interview、Advanced 或 Optional Deepening。数量不是固定上限，但多个互相独立的新模型不能因为都属于同一 Topic 就塞进一个 Step 或 Lesson。
 
 对当前 Core 明确：
 
 ```text
 Main Question：本课最终回答的一个真实问题
+Target Capability：本课结束后用户能做出的完整解释、判断或操作
 学前模型 → 学后模型：每个主要认知变化
-本轮 Core：建立 Minimum Usable Mental Model 必需的 Units
+Required Cognitive Units：建立 Target Capability 必需的 Units
 Deferred：相邻概念、无关 API、Interview 追问与底层分支
 ```
 
@@ -81,6 +84,7 @@ Assessment
 → Result
 → Next Necessary Change（仅按需重复）
 → Minimum Usable Mental Model
+→ Capability Closure Gate
 → Natural Stop
 → Conversation Sufficiency Gate
 → Cognitive Parity Gate
@@ -175,7 +179,9 @@ Core 只保留为什么存在、人话模型、核心机制、证明机制的小
 
 用户在本轮表示没懂时，在 Scope 内换模型、类比或例子继续。记住哪些解释真正建立了理解；不要把每轮失败解释都当长期知识。
 
-Core 结束前逐项检查 Minimum Usable Mental Model：真实问题、人话模型、核心机制、最小证明载体、使用时机、相邻概念区分均已建立，才给自然语言 Stop Point。压缩总结、对比表、面试表达与 Deferred 导航只能在这之后出现。结尾给推荐默认下一 lesson 与少量可覆盖方向，然后停止，不自动启动 Practice 或下一次 Explain。用户下次只说“继续”即可进入持久化默认 lesson；这仍不构成 understanding evidence。
+Core 结束前逐项检查 Minimum Usable Mental Model，并执行 **Capability Closure Gate**：Main Question 是否完整回答、Target Capability 是否形成、Required CUs 是否全部交付、下一 Step 是否仍是当前答案不可缺少的直接后果。只要还有一项缺失，就继续同一 Lesson，不创建下一 Lesson，也不要求用户回复“继续”。
+
+闭环后才给自然语言 Stop Point。压缩总结、对比表、面试表达与 Deferred 导航只能在这之后出现。结尾默认推荐下一 Core Lesson；若 Core Route 已完成，明确说“当前核心路线已完成”，再提供下一 Topic 或少量 Optional Deepening，不能自动把 Optional 当必修。然后停止，不自动启动 Practice 或下一次 Explain；用户下次只说“继续”仍不构成 understanding evidence。
 
 ### Conversation Sufficiency Gate 与 Cognitive Parity Gate
 
@@ -183,13 +189,16 @@ Natural Stop 后、任何 Note 写入前，内部逐项检查用户刚才真实�
 
 ```text
 Main Problem
+Main Question
+Target Capability
 Learning Bridge（若适用）
 Human Model
-Core Cognitive Changes
+Required Cognitive Units
 Teaching Artifact / Example / Diagram / Guided Resource
 Explanation
 Result / Consequence
 Minimum Usable Mental Model
+Capability Closure
 Natural Stop
 ```
 
@@ -241,7 +250,7 @@ required: planned_note_core_units ⊆ delivered_cognitive_units
 
 ### 3. 最小更新 Learning Path
 
-Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链接，并保留 / 更新 Main Question；只有实际存在且对 Integration / Practice 有价值时才保留 Prototype 阅读位置，并把默认“完成后”推进到下一真实 lesson。只更新受影响 Stage；不复制 Tutorial 正文，不写机器状态。Tutorial structural incomplete 时保持当前 lesson 为 next action。使用 Section merge，整轮最多更新一次。
+Tutorial 首次成功创建后，把 Lesson 涉及的各 Concept Note 变为真实相对链接，并保留 / 更新 Main Question、Target Capability 与 Required CUs；只有实际存在且对 Integration / Practice 有价值时才保留 Prototype 阅读位置。Capability Closure 通过后默认推进到下一 Core Lesson，绝不先推进 Optional；Core 全部完成时写清完成状态与可选方向。只更新受影响 Route / Lesson；不复制 Tutorial 正文，不写机器状态。Tutorial 或 Closure incomplete 时保持当前 Lesson 为 next action。使用 Section merge，整轮最多更新一次。
 
 ### 4. 乐观并发提交 state
 
@@ -255,7 +264,7 @@ Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链
 - `source_grounding.status / source_ids / last_verified_at`：verify 成功为 `verified`；Source changed/freshness 不明为 `needs_refresh`；证据冲突为 `conflicted`；未形成可验证引用为 `unverified`；
 - 向 `completed_deep_dives` 去重追加 Concept、depth、Scope 和 `{"$learn_time": "iso"}`；
 - HIGH/MEDIUM 且值得长期记忆、尚无 schedule 时，以真实日期 token 初始化 1 天；不推进 Review 阶梯；
-- 一个具体 next action。
+- 一个具体 next action：优先下一 Core Lesson；Core 全部完成时使用不自动进入 Optional 的完成 / 选择 request。
 - 最近一次 `teaching_strategy` 使用 concept scope、mode、distance、真实依据与 helper assessment time；
 - `tutorial_quality` 在真实 gate 后写 split 结构：`structural_status: passed / incomplete`、`self_sufficiency_status: candidate / not_ready`、本轮 Scope、missing 与真实 checked time；Explain 始终写 `human_validation: {status: not_tested, method: null, validated_at: null, evidence_path: null}`，绝不把 AI 自检写成人类通过；旧 Note 不因迁移得到 split quality。
 
@@ -263,7 +272,7 @@ Tutorial 首次成功创建后，把对应 lesson 的 Note 变为真实相对链
 
 ## 停止规则
 
-- Core Scope 完成且 Stop Point 达到即可停；相邻主题和非必要 Advanced 进入 Deferred。
+- Core Scope 完成、Capability Closure 与 Stop Point 都达到才可停；当前答案的必要后果继续同一 Lesson，相邻独立能力和非必要 Advanced 进入后续 Lesson / Optional / Deferred。
 - Scope 内追问继续本轮；用户选择新 Concept 时开始下一次独立 Explain。
 - 不创建 Session 教材或聊天存档；长期正文只进入唯一 living Note。
 - Foundational Guidance 默认；更深层底层分支继续 opt-in。Tutorial structural gate 结束后停止，等待用户下次说“继续”；human relearn validation 仍独立 pending。

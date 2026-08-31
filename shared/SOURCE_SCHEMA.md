@@ -1,4 +1,4 @@
-# V0.6.4.4-alpha Topic Source Registry 协议
+# V0.6.4.4.1-alpha Topic Source Registry 协议
 
 ## 角色与位置
 
@@ -25,7 +25,7 @@ sources/
 
 ```json
 {
-  "schema_version": "0.6.4.4-alpha",
+  "schema_version": "0.6.4.4.1-alpha",
   "topic_id": "langgraph",
   "created_at": "2026-08-26T16:00:00+08:00",
   "updated_at": "2026-08-26T16:00:00+08:00",
@@ -230,7 +230,7 @@ python shared/scripts/source_data.py validate ...
 
 ```json
 {
-  "schema_version": "0.6.4.4-alpha",
+  "schema_version": "0.6.4.4.1-alpha",
   "index_version": 1,
   "topic_id": "python",
   "created_at": "<helper time>",

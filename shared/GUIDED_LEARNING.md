@@ -1,4 +1,4 @@
-# V0.6.4.4-alpha Dialogue-First Guided Learning Contract
+# V0.6.4.4.1-alpha Lesson Cohesion & Dialogue-First Guided Learning Contract
 
 本协议完整保留 V0.6.4.3 Problem-first Narrative、V0.6.4.2 Adaptive Teaching Artifact 与此前的 Guided Learning / Progressive Tutorial。本版修正新的真人失败：聊天只交付压缩导航，Note synthesis 却第一次完成主要教学。Tutorial Self-Sufficiency 继续成立，并增加对称条件：Dialogue 当前即可完成学习，Note 在聊天消失后仍可完成重学。
 
@@ -84,7 +84,39 @@ CU3: 知道三次过程
   → 能解释为什么两次仍少一个方向的确认
 ```
 
-Core 默认只承载少量互相依赖的主要 Cognitive Units。数量不是固定上限；但 beginner / transfer Scope 若同时出现多个可独立后置的模型，必须拆成同一 Living Note 内的 sub-lessons，或把它们放入 Common / Interview / Advanced。不得为此创建 `concept-1.md`、`concept-2.md`。One Concept → One Living Note 保持不变。
+**One Cognitive Change 控制 Step size，不直接控制 Lesson size。** Core Lesson 可以连续承载多个互相依赖的 Cognitive Units，只要它们共同回答一个 Main Question 并形成同一个 Target Capability。Step 仍一次只改变一个主要模型，但 Step 1 → Step 2 → Step 3 可以在同一 Lesson 连续交付，不为每个 Step 等用户回复“继续”。
+
+Lesson、Concept 与 Step 是三个层次：
+
+```text
+Knowledge Map / Concept → 优化可定位、可复习、可连接
+Lesson                  → 优化一次学习获得完整能力
+Cognitive Step          → 优化单次认知负荷
+```
+
+一个 Lesson 可以串联多个细粒度 Concept；One Concept → One Living Note 仍保持，Lesson 合并不触发 Note 文件合并。反过来，若 beginner / transfer Scope 同时出现多个回答不同能力问题、可独立后置的模型，必须分 Lesson，或放入 Common / Interview / Advanced。不得因为它们同属一个 Topic 就塞进同一 Lesson。
+
+### Lesson Cohesion Pass
+
+Start 生成路线或 Explain 启动前，对相邻计划 Lesson A / B 做一次轻量检查：
+
+1. 是否回答同一个 Main Question？
+2. B 是否是 A 的必要结果或直接能力后果？
+3. 只完成 A 时，是否会让用户误以为能力已形成，但答案仍缺关键一半？
+4. 合并后是否仍能保持清晰的 One Cognitive Change Steps，而不是知识倾倒？
+
+若 Q1 = yes，Q2 或 Q3 = yes，且 Q4 = yes，则合并。若 Target Capability 不同，即使都属于同一 Concept family 也保持独立。**Necessary Consequence Stays in the Same Lesson；Same Topic ≠ Same Lesson。**
+
+每个 Core Lesson 内部至少明确：
+
+```text
+Main Question
+Target Capability
+Required Cognitive Units
+Optional / Deferred Units
+```
+
+Target Capability 是用户完成本课后能做出的解释、判断或操作，不是术语清单。Core / Optional 必须相对当前用户 Target 判断；Optional 表示对本次首次能力闭环非必需，不表示价值低或永久降级。
 
 第一次学习使用 **Problem Before Taxonomy** 与 **Summary After Understanding**：
 
@@ -115,6 +147,8 @@ Minimum Usable Mental Model 的 Stop Gate 必须同时回答：
 4. 哪个最小案例、图或场景证明了机制；
 5. 什么时候会使用；
 6. 与一个最容易混淆的相邻概念怎样区分。
+
+在这六项之外还必须通过 **Capability Closure Gate**：Main Question 已完整回答；Target Capability 已形成；Required Cognitive Units 已全部在 Dialogue 中交付；下一 Cognitive Step 不再是当前答案不可缺少的直接后果。任一项不满足时不得 Stop，也不得把缺失部分变成下一次强制“继续”。
 
 `selected_depth: interview / deep` 只扩大 Stop 之后的可选覆盖层，不自动增加 Core Cognitive Units。Interview depth 不等于 Interview dump。
 
@@ -325,7 +359,7 @@ Guided Resource 只是链中的一个 teaching surface；资源使用前后的 A
 
 > 如果这一轮完全不生成 Note，用户是否已经在聊天里获得一节完整的 Core Tutorial？
 
-至少确认 Main Problem、适用时的 Bridge、Human Model、每个 Core Cognitive Change、教学载体或 guided resource、Explanation、Result / Consequence、Minimum Usable Mental Model 与 Natural Stop 都已用户可见。若主要教学仍只存在于“准备写入的 Note”，Gate FAIL；不能写 `teaching_delivery: delivered`，也不能把 Tutorial 描述为已完成。
+至少确认 Main Problem、Main Question、Target Capability、适用时的 Bridge、Human Model、每个 Required Cognitive Unit、教学载体或 guided resource、Explanation、Result / Consequence、Minimum Usable Mental Model、Capability Closure 与 Natural Stop 都已用户可见。若主要教学仍只存在于“准备写入的 Note”，或 Stop 时能力尚缺必要后果，Gate FAIL；不能写 `teaching_delivery: delivered`，也不能把 Tutorial 描述为已完成。
 
 ### Cognitive Parity Gate / No Off-Screen Core
 
@@ -411,6 +445,12 @@ Scenario
 教学代码块通常约 3～12 行，只服务当前认知点。超过约 15～20 行必须先判断能否拆成递进片段或只展示关键 diff；不能因为代码可运行就改为完整 Prototype。主 Tutorial 只展示当前推荐写法；等价语法、匿名类或 legacy 写法进入 Advanced / Alternative Syntax。只有 Integration Matters 或用户明确要求完整代码时才保存 / 指向完整 runnable implementation，并说明理由。
 
 Progressive 不等于 Interactive micro-course。Explain 可以一次连续交付 Step 1 → Step 2 → Step 3，不在每个小代码块后等待用户回答；用户主动表示不懂时才调整当前 Scope。
+
+### Core Route and Optional Deepening
+
+Learning Path 默认先走当前 Target 的 Core Route。Core Lesson 完成后，`state.next_action` 指向下一 Core Lesson；Optional Deepening 不得插入其中。只有用户明确要求、当前目标本来需要、Practice / Review 暴露必要缺口，或 Core 全部完成后用户主动选择时，Optional 才成为下一教学动作。
+
+Core 全部完成时先告诉用户“当前核心路线已完成”，再提供推荐下一 Topic 或少量 Optional Deepening。此时“继续”不能被解释为遍历 Knowledge Map 中所有尚未教学的 Concept。评价路线节奏使用 **Time / Interaction to Capability**，不追求固定 Lesson 数量。
 
 ### Deferred Information
 

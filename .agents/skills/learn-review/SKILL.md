@@ -1,6 +1,6 @@
 ---
 name: learn-review
-description: Run manual, Topic, interview, or due Review against grounded V0.6.4.4-alpha current Notes and real evidence, preserving raw responses, distinguishing learner knowledge, dialogue teaching, note relearning, and resource selection gaps, and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
+description: Run manual, Topic, interview, or due Review against grounded V0.6.4.4.1-alpha current Notes and real evidence, preserving raw responses, distinguishing learner knowledge, dialogue teaching, note relearning, and resource selection gaps, and pausing affected grading when Sources are stale or conflicted. Use for review, quiz, recall, readiness, interview-check, or due Concepts; do not use for Guided Walkthrough mental checks, teaching, surveying, or Topic management.
 ---
 
 # Learn Review

@@ -1,6 +1,6 @@
 ---
 name: learn-hub
-description: Discover and safely migrate a portable V0.6.4.4-alpha .learn package, show compact evidence-honest Topic, teaching-delivery, Note, and Source health, switch Topics, turn “continue” into the persisted recommended lesson, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
+description: Discover and safely migrate a portable V0.6.4.4.1-alpha .learn package, show compact evidence-honest Topic, teaching-delivery, Note, and Source health, switch Topics, turn “continue” into the next persisted Core Lesson, keep Optional Deepening non-blocking, route due Reviews, lazily backfill navigation, and generate a requested Weekly Journal. Use for continuing learning, Topic status/switching, weekly summaries, or what is due; do not teach, quiz, or run exercises.
 ---
 
 # Learn Hub
@@ -17,7 +17,7 @@ description: Discover and safely migrate a portable V0.6.4.4-alpha .learn packag
 - [Topic Source Registry 协议](../../../shared/SOURCE_SCHEMA.md)
 - [Learning Path 协议](../../../shared/LEARNING_PATH_SCHEMA.md)
 
-只有检测到 `V0.6.4.2-alpha` 或更早旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
+只有检测到 `V0.6.4.4-alpha` 或更早旧 schema、缺失 index、legacy Topic 日志或用户明确要求迁移时，才完整读取 [迁移协议](../../../shared/MIGRATION.md)。只有目标 Topic 缺失 Overview、用户要打开总览或树时，才读取 [Topic Living Overview 协议](../../../shared/OVERVIEW_SCHEMA.md)。只有用户要打开 Note 正文时才读取 [Concept Note 协议](../../../shared/NOTE_SCHEMA.md)。只有用户请求周总结、打开周报，或需要判断是否推荐周报时，才读取 [Weekly Journal 协议](../../../shared/JOURNAL_SCHEMA.md)。
 
 ## 发现、迁移与完整性门禁
 
@@ -31,8 +31,8 @@ python shared/scripts/learning_data.py discover
 
 发现后：
 
-- 任一 state/index 为 `0.5-alpha`～`0.6.4.2-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
-- 已是 `0.6.4.4-alpha`：不重复迁移或刷新时间。
+- 任一 state/index 为 `0.5-alpha`～`0.6.4.4-alpha`、index 缺失，或存在明确 legacy 周志：先 `migrate`，再运行 learning/source 双 validate。
+- 已是 `0.6.4.4.1-alpha`：不重复迁移或刷新时间。
 - index 缺真实 state 条目：调用乐观并发 `sync-index`，保留未知字段。
 - JSON 损坏、未来 schema 或 merge conflict：停止写入并精确报告，不猜测修复。
 
@@ -98,11 +98,14 @@ python shared/scripts/learning_data.py continue --learn-root <path-to-.learn>
 - Survey 未完成 → `learn-start` 从未完成阶段恢复；
 - Practice 待提交 → `learn-practice` 使用真实 evidence 路径；
 - Review 待回答 → `learn-review` 重现同一题组；
-- `select` + 推荐 lesson → 直接路由 `learn-explain` 的 concept / scope，不重新给 A/B/C/D 菜单；
+- `select` + 推荐 lesson → 核对它属于当前 Core Route，再直接路由 `learn-explain` 的完整 Lesson scope，不重新给 A/B/C/D 菜单；
 - `select` + Practice gate → 直接路由 `learn-practice`；
+- Core Route 已完成 → 明确告知“当前核心路线已完成”，提供推荐下一 Topic 或 Optional Deepening；除非用户主动选择，不自动进入 Optional；
 - 其他明确 next action → 交给指定 Skill；只有 state 与 Path 存在真实必要分叉时才询问一个短选择。
 
 Hub 仍然不教学；“直接路由”表示把持久化 request 交给正确 Skill。到期 Review 可以提示，但不能强行覆盖用户明确的“继续学习”。用户点名别的 Concept、先 Practice 或只准备面试时按覆盖意图路由，并在对应 Skill 收尾时最小更新 Path。
+
+每次必需的“继续”都应推进到新的独立能力。若 Path 的下一项只是补完当前 Main Question 的必要后果，先报告路线 cohesion 缺口，并交给 Start / Explain 最小合并受影响 Lesson；Hub 不把这个拆分当作正常进度。
 
 用户明确切换 Topic 时调用 `sync-index --activate <topic-id>`；该命令会对 index 做 revision 检查和重试，只更新“最近激活”与真实访问时间，不修改 Topic state `updated_at`。其他会话已经锁定的 session target 不受这次切换影响。
 
